@@ -224,6 +224,27 @@ Yang dites: `siang.mjs`, `petaacak.mjs`, `lipat.mjs`, `temanmalam.mjs`, `savelam
 - **Zoom dua kali lebih jauh**, dari 115 ke 230. Di jarak terjauh dengan 12 kerajaan: laptop 122 gambar per detik, tiruan HP lambat 42.
 - Tulisan "0/5 pekerja" di tambang kosong tidak muncul kalau dilihat dari jauh.
 
+## 26. Pasukan mendatangi bangunan yang diserang (26 Desember 2026)
+
+Hanya mode Bertahan Malam. Nomor 25 dipakai cabang `fix/patah-patah`.
+
+- Pasukan yang sedang bebas dalam 45 petak datang ke bangunan yang dipukul, juga yang pernah diperintah pemain dan pengikut hero yang heronya tidak sedang menjalankan perintah. Dulu mereka berdiri saja.
+- Kalau penyerang terakhirnya mati, terbang, atau tidak bisa dicapai, mereka melawan musuh terdekat di sekitar bangunan itu. Lawan dikejar paling jauh 16 petak dari bangunan.
+- Sesudahnya mereka pulang ke tempat semula, dan boleh dipanggil lagi di jalan pulang. Yang sedang menjalankan perintah pemain tidak dipanggil.
+- Siang hari yang datang secukupnya, malam hari semuanya.
+
+Malam ke-5, benih 1 sampai 12, rata-rata sebelum dan sesudah (`diam.mjs`):
+
+| Pasukan | Terlama tanpa lawan (detik, paling buruk) | Kerusakan Balai |
+|---|---|---|
+| pengikut hero | 4,5 jadi 1 | 810 jadi 1254 |
+| pernah diperintah, dekat Balai | 0 jadi 0 | 87 jadi 6 |
+| pernah diperintah, 20 petak dari Balai | 35 jadi 0,5 | 3804 jadi 976 |
+
+Belum beres: kerusakan Balai untuk pengikut hero tidak turun. Angkanya sangat bergantung acak (simpangan sekitar 900).
+
+Alat baru: `diam.mjs` (pasukan yang diam) dan `bela.mjs` (datang, pulang, dan tidak mengganggu perintah). `temanmalam.mjs` punya `BK_TANPA_GAMBAR=1` untuk komputer tanpa kartu grafis.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

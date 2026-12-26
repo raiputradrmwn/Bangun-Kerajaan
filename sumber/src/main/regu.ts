@@ -63,14 +63,13 @@ const stepRegu = (f, m) => {
     bisa = (u, e) => !e.dead && !e.hid && canHit(u.type, e) && !(e === u.shun && S.time < u.shunT),
     /* yang dilawan u untuk membela b: penyerang terakhirnya. Kalau ia sudah mati, terbang, atau tidak bisa dicapai, lawan lain yang terdekat di sekitar b */
     lawan = (u, b) => {
-      if (bisa(u, b.last)) return b.last;
       let L = D.get(b);
       if (!L)
         D.set(
           b,
           (L = foes(b.x, b.z, 10, b).filter(e => e.k === 'unit' && (e.raid != null || e.task?.t === 'atk')))
         );
-      let q = null;
+      let q = bisa(u, b.last) ? b.last : null;
       for (const e of L) if (bisa(u, e) && (!q || away(e, u.x, u.z) < away(q, u.x, u.z))) q = e;
       return q;
     },
