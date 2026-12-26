@@ -98,6 +98,12 @@ Versi sambungan main bersama naik ke 5. **Semua pemain harus memuat ulang halama
 
 Yang sudah dites: simpanan lama, permainan 11 bot, main bersama lewat sambungan tiruan, dan layar monitor, laptop, HP tegak, serta HP miring. Yang belum: HP asli dan main bersama lewat internet.
 
+## 12. Kotak hasil, kartu berkah, dan tempat setor (26 Desember 2026)
+
+- Peringkat pulau di kotak hasil tidak lagi jadi kotak kuning yang menutupi tulisan dan tombol. Nama kelasnya bentrok dengan tanda tingkat item di tas hero. Tombolnya sekarang menempel di bawah kotak, dan nomor urut di HP tampil benar.
+- Kartu "Pilih satu berkah" tidak ikut tampil di layar awal.
+- Pekerja yang jalannya ke tempat setor terdekat tertutup tembok mencoba tempat setor lain dulu. Dulu ia langsung menganggur.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

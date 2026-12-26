@@ -167,6 +167,7 @@ dd {
 .home #app > header,
 .home #app > footer,
 .home #heroes,
+.home #berkah,
 .home #tip {
   display: none;
 }
@@ -3321,19 +3322,27 @@ body:has(> #nl-badge-frame) {
   font-weight: 700;
   cursor: pointer;
 }
-#end:has(.pl) {
+#end:has(.pulau) {
   width: min(560px, calc(100vw - 24px));
 }
-.sk0.pl li {
+/* peringkatnya bisa 12 baris: tombolnya menempel di bawah supaya selalu terlihat */
+#end:has(.pulau) .row {
+  position: sticky;
+  bottom: -18px;
+  margin: 12px -20px -18px;
+  padding: 12px 20px 18px;
+  background: var(--wood);
+}
+.sk0.pulau li {
   grid-template-columns: 22px 12px minmax(0, 1fr) auto 92px;
 }
-.sk0.pl i {
+.sk0.pulau i {
   width: 12px;
   height: 12px;
   border-radius: 3px;
   background: var(--c);
 }
-.sk0.pl em:last-child {
+.sk0.pulau em:last-child {
   display: block;
   text-align: right;
 }
@@ -3346,10 +3355,13 @@ body:has(> #nl-badge-frame) {
   #hm-o {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sk0.pl li {
+  .sk0.pulau li {
     grid-template-columns: 20px 12px minmax(0, 1fr) auto;
   }
-  .sk0.pl em:last-child {
+  .sk0.pulau em:first-child {
+    display: block;
+  }
+  .sk0.pulau em:last-child {
     display: none;
   }
   #app:has(#r-coal:not([hidden])) > #toast {

@@ -118,7 +118,7 @@ const pulauH = () => {
   const l = peringkat();
   return l.length < 2
     ? ''
-    : `<h3>Peringkat pulau</h3><ol class="sk0 pl">${l
+    : `<h3>Peringkat pulau</h3><ol class="sk0 pulau">${l
         .map(
           ([f, n, k, on], i) =>
             `<li${f ? '' : ' class="on"'} style="--c:${TC[purse(f).col][1]}"><em>${i + 1}</em><i></i><b>${f ? purse(f).name : 'Kamu'}</b><span>${on ? 'bertahan' : `tumbang malam ke-${n + 1}`}</span><em>${k} monster</em></li>`

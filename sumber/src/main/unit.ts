@@ -29,7 +29,7 @@ const idle = u => {
   u.dest = -1;
 };
 const toDrop = u => {
-  const d = depot(u, u.carry.k);
+  const d = depot(u, u.carry.k, u.task.tutup);
   if (!d) {
     idle(u);
     toast('Belum ada tempat setor.');
@@ -38,6 +38,16 @@ const toDrop = u => {
   u.drop = d;
   u.task.st = 'ret';
   go(u, box(d), 1);
+};
+/* jalan ke tempat setor tertutup: coba tempat setor lain yang terdekat, baru menyerah kalau semuanya tertutup */
+const setorLain = u => {
+  const k = u.task;
+  (k.tutup ||= []).push(u.drop);
+  if (depot(u, u.carry.k, k.tutup)) toDrop(u);
+  else {
+    idle(u);
+    toast('Jalan ke tempat setor tertutup.');
+  }
 };
 const gold = (u, m) => {
   leave(u);
@@ -388,6 +398,7 @@ export {
   resume,
   shaking,
   tani,
+  setorLain,
   toDrop,
   walkTo,
   wood,

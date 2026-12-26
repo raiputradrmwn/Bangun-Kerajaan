@@ -57,11 +57,17 @@ const nearest = (u, l) => {
   }
   return b;
 };
-const depot = (u, k) =>
+/* lewat = tempat setor yang jalannya sudah terbukti tertutup */
+const depot = (u, k, lewat = []) =>
   nearest(
     u,
     kini.blds.filter(
-      b => b.done && owner(b, u) && !b.duel && (b.type === 'hall' || b.type === 'pos' || (k === 'wood' && b.type === 'mill'))
+      b =>
+        b.done &&
+        owner(b, u) &&
+        !b.duel &&
+        !lewat.includes(b) &&
+        (b.type === 'hall' || b.type === 'pos' || (k === 'wood' && b.type === 'mill'))
     )
   );
 /* free: 2 = contoh hero dari tabel Data, tidak memakan populasi dan tidak dihitung sebagai hero terpilih */

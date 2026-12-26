@@ -31,6 +31,7 @@ import {
   onJob,
   resume,
   shaking,
+  setorLain,
   toDrop,
   walkTo,
   wood
@@ -328,10 +329,8 @@ const stepUnit = (u, dt) => {
           k.st = 'go';
           go(u, box(m), 1);
         } else idle(u);
-      } else if (u.reach === false) {
-        idle(u);
-        toast('Jalan ke tempat setor tertutup.');
-      } else toDrop(u);
+      } else if (u.reach === false) setorLain(u);
+      else toDrop(u);
     } else if (m.gold <= 0 && k.st !== 'in') {
       const o = nearest(
         u,
@@ -382,10 +381,8 @@ const stepUnit = (u, dt) => {
         deposit(u);
         wood(u, t.dead ? nextTree(t.x, t.z, u.foe) : t);
         if (!u.task) toast('Pohon di sekitar sini habis.');
-      } else if (u.reach === false) {
-        idle(u);
-        toast('Jalan ke tempat setor tertutup.');
-      } else toDrop(u);
+      } else if (u.reach === false) setorLain(u);
+      else toDrop(u);
     } else if (t.dead) {
       if (u.carry.k === 'wood' && u.carry.n >= loadOf('wood', u.foe)) toDrop(u);
       else {
