@@ -37,7 +37,7 @@
    <div id="r-crew" title="Pekerja: jumlahnya / paling banyak. Batasnya naik bersama level Balai Utama."><svg class="i"><use href="#s-crew"/></svg><b id="v-crew">5/70</b></div>
    <div id="r-pop" title="Populasi pasukan dan hero: terpakai / kapasitas. Pekerja tidak ikut dihitung."><svg class="i"><use href="#s-pop"/></svg><b id="v-pop">0/12</b></div>
   </div>
-  <div id="clk"><span><i id="v-fase">Bertahan</i><b id="v-time">0:00</b></span><span id="v-raid" hidden></span></div>
+  <div id="clk"><span><i id="v-fase">Bertahan</i><b id="v-time">0:00</b></span><span id="v-raid" hidden></span><span id="v-tot" title="Lamanya kamu bermain">Main<b id="v-main">0:00</b></span></div>
   <div id="ctl">
    <details id="d-side" hidden><summary title="Daftar kerajaan" aria-label="Daftar kerajaan"><span id="dots"></span></summary><ul id="sides" aria-label="Kerajaan"></ul></details>
    <button id="b-home" title="Kembali ke Balai Utama (H)" aria-label="Kembali ke Balai Utama"><svg class="i" aria-hidden="true"><use href="#s-home"/></svg></button>
@@ -54,6 +54,7 @@
  </footer>
  <div id="tip" hidden></div>
  <div id="heroes" role="group" aria-label="Hero"></div>
+ <div id="ajak" role="group" aria-label="Ajakan aliansi" hidden></div>
  <div id="berkah" role="group" aria-label="Berkah pagi" hidden></div>
 
 
@@ -82,7 +83,7 @@
   <div id="h-start"><h1>Bangun Kerajaan</h1><div id="h-b"><div class="hb"><button id="h-cont" hidden>Lanjutkan</button><button class="go" id="h-malam-b">Bertahan Malam</button><button id="h-solo">Perang kerajaan</button><button id="h-team">Main dengan teman</button></div><div class="hb b2"><button id="h-how">Cara main</button><button id="h-set">Setting</button></div></div><button id="h-snd" class="ib"></button></div>
   <div id="h-malam" class="pn" hidden>
    <h2>Bertahan Malam</h2>
-   <p>Siang hari bangun kota dan cari harta. Malam hari monster datang dari segala arah. Kalahkan boss malam ke-10 untuk menang. Kerajaan lain di pulau ini sekutumu, dan tiap kota diserang sendiri. Kalau Balai Utamamu hancur, permainan selesai.</p>
+   <p>Siang hari bangun kota dan cari harta. Malam hari monster datang dari segala arah. Kalahkan boss malam ke-10 untuk menang. Semua kerajaan mulai sendiri, lalu boleh bersekutu paling banyak bertiga. Kamu kalah kalau Balai Utamamu hancur dan tidak ada sekutu yang masih berdiri.</p>
    <h3>Pilih hero pertamamu</h3>
    <div id="hm-l" role="radiogroup" aria-label="Hero pertama"></div>
    <p id="hm-d"></p>
@@ -180,7 +181,7 @@
   <h3>Langkah awal</h3>
   <ol>
    <li>Pilih pekerja, lalu suruh ke tambang emas. Satu tambang paling banyak 5 pekerja.</li>
-   <li>Latih pekerja lagi di Balai Utama dan suruh menebang pohon. Pekerja punya hitungan sendiri, terpisah dari populasi pasukan dan hero: paling banyak 70 di Balai level 1, 140 di level 2, dan 210 di level 3. Tiap Balai Utama naik level, mereka juga memotong kayu lebih cepat dan membawa lebih banyak.</li>
+   <li>Latih pekerja lagi di Balai Utama dan suruh menebang pohon. Pekerja punya hitungan sendiri, terpisah dari populasi pasukan dan hero: paling banyak 70 di Balai level 1, 140 di level 2, dan seterusnya sampai 350 di level 5. Tiap Balai Utama naik level, mereka juga memotong kayu lebih cepat dan membawa lebih banyak.</li>
    <li>Bangun Rumah supaya populasi pasukan dan hero bertambah, dan Gudang Kayu di dekat hutan (paling banyak 2). Setelah Balai naik level, Rumah juga bisa dinaikkan. Tiap bangunan yang selesai ikut memperluas area membangunmu. Rumah boleh saling menempel, bangunan lain berjarak minimal 1 petak supaya pasukan bisa lewat, dan 3 petak dari Balai Utama. Balai Utama baru hanya bisa dibangun di dekat tambang emas.</li>
    <li>Bangun Barak untuk melatih pasukan, lalu Altar Hero. Hero pertama gratis.</li>
    <li>Buat Bangunan Serbaguna, lalu ubah menjadi Toko Item untuk membeli item seharga 200 emas, atau Kamp Pelatihan yang memulihkan pasukan di dekatnya dan dijaga sepasang pasukan. Di Balai level 1 kamu bisa punya satu Toko Item dan satu Kamp Pelatihan. Tiap Balai naik level, Kamp Pelatihan bertambah satu.</li>
@@ -198,8 +199,11 @@
    <p>Saat tidak ada yang dipilih, panel bawah menunjukkan jumlah pekerja menurut kegiatannya. Tekan salah satunya untuk memilih mereka. Kartu Balai Utama di kanan bawah mengarahkan kamera ke Balai, dan panah kuningnya menaikkan level. Kotak warna di kanan atas membuka daftar kerajaan. Di komputer, arahkan kursor ke kartu untuk melihat nama, harga, dan keterangannya.</p>
    <h3>Aliansi</h3>
   <p>Kerajaan di aliansi yang sama tidak bisa saling menyerang, tetapi bisa saling membantu: pasukannya melawan musuh yang sama, pekerjanya bisa ikut membangun dan memperbaiki, dan Penyembuh, perisai, serta aura juga berlaku untuk pasukan sekutu.</p>
+  <p>Di Bertahan Malam semua kerajaan mulai sendiri. Buka daftar kerajaan di kanan atas, tekan salah satu, lalu pilih Ajak bersekutu atau Menyerah. Yang diajak boleh menerima atau menolak, dan satu aliansi paling banyak 3 kerajaan. Yang menyerah memberikan separuh emas dan batu baranya. Kamu menang kalau semua lawan tumbang, atau jadi juara di malam ke-10 kalau kerajaan atau aliansimu mengalahkan monster paling banyak.</p>
   <h3>Wilayah dan tambang</h3>
-   <p>Tambang yang ada Balai Utamamu di dekatnya menjadi milikmu, dan tanah di sekitar bangunanmu menjadi wilayahmu. Warnanya terlihat di peta mini. Untuk mengambil tambang bebas, pilih tambangnya lalu tekan Bangun Balai di sini. Kalau masih ada penjaganya, kalahkan dulu. Tambang milik kerajaan lain baru bisa diambil setelah Balai Utamanya hancur, dan kamu tidak bisa membangun di wilayah mereka.</p>
+   <p>Tambang yang ada Balai Utamamu di dekatnya menjadi milikmu, dan tanah di sekitar bangunanmu menjadi wilayahmu. Warnanya terlihat di peta mini. Untuk mengambil tambang bebas, pilih tambangnya lalu tekan Bangun Balai di sini. Kalau masih ada penjaganya, kalahkan dulu. Tambang milik kerajaan lain baru bisa diambil setelah Balai Utamanya hancur, dan kamu tidak bisa membangun di wilayah mereka. Di Bertahan Malam, Pos Tambang juga menguasai tambangnya, jadi Pos itu harus dihancurkan dulu. Garis berwarna di tanah menunjukkan batas tiap kerajaan.</p>
+  <h3>Makanan dan istirahat</h3>
+  <p>Di Bertahan Malam, petani di Sawah dan nelayan di Dermaga menghasilkan makanan untuk memulihkan yang terluka. Dermaga dibangun di tepi air dan tidak jauh dari Balai atau Pos Tambang. Siang hari pekerja beristirahat bergantian sebentar di bangunan terdekat, lalu berjalan lebih cepat selama satu menit.</p>
   <h3>Bertempur</h3>
    <p>Pasukan yang sedang berjalan melawan musuh yang menghadang di depannya, lalu melanjutkan perjalanan. Kalau kamu suruh mundur, mereka mundur tanpa berhenti. Yang diam menyerang musuh terdekat dalam 8 petak. Matikan tombol Serang otomatis kalau kamu mau mereka hanya mengikuti perintahmu.</p>
   <h3>Mengikuti hero</h3>

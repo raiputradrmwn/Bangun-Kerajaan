@@ -2,7 +2,7 @@
 import { kini, nanti } from '../inti/kini';
 import { $, fmt } from '../inti/dasar';
 import { BONGKAR } from '../main/tembok';
-import { B, HL, HO, MW, PACE, PGH, TW, UP, UW, gunT, hitT, homePop } from '../data/bangunan';
+import { B, HL, HO, MW, PACE, PGH, TKB, TKT, TW, UP, UW, gunT, hitT, homePop } from '../data/bangunan';
 import { MONS, RK, TIER, U, callBy, dec, lives, per } from '../data/unit';
 import { HERO_LV, HERO_MAX, HX, KIN, KINS, LEND, SKILL, SK_LV } from '../data/hero';
 import { PLUS_MAX, PLUS_P, CLS, GOODS, ITEM, TR } from '../data/item';
@@ -164,7 +164,7 @@ const charSheet = () => {
     else if (!o.from) L.push(['Berasal dari', U.worker.n]);
     else L.push(['Dilatih di', `${B[o.from].n}${o.lv > 1 ? `, butuh Balai level ${o.lv}` : ''}`], ['Lama latih', num(o.time) + ' detik']);
     if (o.max) L.push(['Paling banyak', `${o.max}, bisa dibuat lagi kalau hancur`]);
-    if (o.crew) L.push(['Paling banyak', `${[1, 2, 3].map(l => HL[l].men).join(' / ')} di Balai level 1 / 2 / 3, terpisah dari populasi`]);
+    if (o.crew) L.push(['Paling banyak', `${TKB.map(l => HL[l].men).join(' / ')} di Balai ${TKT}, terpisah dari populasi`]);
     else if (o.pop === 0) L.push(['Populasi', 'tidak memakan populasi']);
     if (t === 'worker') L.push(['Kalau diserang', `lari ${RUN.lo} sampai ${RUN.hi} petak tiap serangan`]);
     if (o.shy) L.push(['Kalau diserang', `menjauh ${dec(o.shy)} petak tiap serangan, kecuali sedang terbang ke tujuan`]);
@@ -241,10 +241,10 @@ const GUIDE = {
       ['Populasi', o.cap],
       ['Letak', `${tune.hallGap} sampai ${hallR()} petak dari tambang`]
     ],
-    [2, 3]
+    TKB.slice(1)
       .map(l => [
         `Level ${l}`,
-        `${fmt(HL[l].hp)} HP, sampai ${HL[l].men} pekerja, ${HL[l].cap} populasi${plusT(l)}${gunT(HL[l])}, ${opensT(l)}${l === GIFT.lv ? `, serta mendapat satu ${U[GIFT.t].n} gratis (sekali saja)` : ''}. Biaya ${priceT(HL[l])}.`
+        `${fmt(HL[l].hp)} HP, sampai ${HL[l].men} pekerja, ${HL[l].cap} populasi${plusT(l)}${gunT(HL[l])}, ${opensT(l) || 'pekerja dan pasukan lebih banyak'}${l === GIFT.lv ? `, serta mendapat satu ${U[GIFT.t].n} gratis (sekali saja)` : ''}. Biaya ${priceT(HL[l])}.`
       ])
       .concat([
         [
@@ -341,13 +341,13 @@ const GUIDE = {
       ['Yang bisa lewat', 'Pasukanmu dan sekutu. Untuk musuh gerbangnya tertutup sampai dirobohkan.']
     ]
   ],
-  multi: () => [[['Paling banyak', seqT(HL, 'mult') + ' di Balai level 1, 2, 3']], []],
+  multi: () => [[['Paling banyak', `${seqT(HL, 'mult')} di Balai ${TKT}`]], []],
   shop: o => [
     [],
     [
       [
         'Stok tiap item',
-        `Paling banyak ${seqT(HL, 'stock')} di Balai level 1, 2, 3. Terisi lagi kalau itemnya jatuh, hilang, atau tidak dipakai lagi.`
+        `Paling banyak ${seqT(HL, 'stock')} di Balai ${TKT}. Terisi lagi kalau itemnya jatuh, hilang, atau tidak dipakai lagi.`
       ],
       [
         'Penerima',
@@ -414,7 +414,7 @@ const bldSheet = () => {
         o,
         kindD(k) + '.',
         [
-          ['Paling banyak', k === 'camp' ? `${listing([1, 2, 3].map(l => '' + campsAt(l)))} di Balai level 1, 2, 3` : o.max],
+          ['Paling banyak', k === 'camp' ? `${listing(TKB.map(l => '' + campsAt(l)))} di Balai ${TKT}` : o.max],
           ['Lama upgrade', num(o.time) + ' detik'],
           ...L
         ],

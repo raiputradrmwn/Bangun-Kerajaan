@@ -218,6 +218,9 @@ export const nanti = {
   heroBot: undefined as any,
   stepKerja: undefined as any,
   stepRegu: undefined as any,
+  /* main/sekutu */
+  fajarSekutu: undefined as any,
+  stepSekutu: undefined as any,
   tandai: undefined as any,
   ulangMalam: undefined as any,
   upah: undefined as any,

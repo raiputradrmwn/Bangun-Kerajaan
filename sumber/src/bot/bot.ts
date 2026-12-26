@@ -19,7 +19,7 @@ import { guards } from '../main/monster';
 import { datangHero } from '../main/malam';
 import { raidSoon } from '../main/raid';
 import { perish } from '../main/langkahUnit';
-import { dugOut, gapTo, hallR, maxed, setOcc, upLv, whyNot } from '../main/bangunan';
+import { dugOut, gapTo, hallR, maxed, setOcc, tuan, upLv, whyNot } from '../main/bangunan';
 import { addBld, equip, pry, research } from '../main/toko';
 import { train } from '../main/perintah';
 
@@ -554,7 +554,7 @@ const manage = (b, L, W, A) => {
     G -= g - b.gold;
     K -= w - b.wood;
   }
-  if (halls.length && hl < D.hall && now > (hl < 2 ? 270 : 600) && n('smith')) {
+  if (halls.length && hl < D.hall && now > [0, 270, 600, 1100, 1700][hl] && n('smith')) {
     const h = halls.find(h => h.lv === hl);
     if (h.up == null)
       buy(HL[hl + 1], () => {
@@ -612,8 +612,8 @@ const heroBot = (b, malam) => {
   if (t) datangHero(f, t, h.x - 1, h.z + 5);
 };
 nanti.heroBot = heroBot;
-/* tambang m sudah dipakai Balai pihak lain selain f */
-const taken = (m, f) => kini.blds.some(o => o.type === 'hall' && !o.duel && (o.foe || 0) !== f && gapTo(m, o.i, o.j, o.s) <= hallR());
+/* tambang m sudah dipakai Balai atau Pos Tambang pihak lain selain f */
+const taken = (m, f) => (tuan(m) ?? f) !== f;
 nanti.taken = taken;
 
 /* yang bisa bertempur dari pihak lain, bukan monster. lairPow = kekuatan isi sarang di daftar d */
@@ -648,15 +648,7 @@ const planOf = (b, A) => {
       s = 1e9;
     for (const m of kini.mines) {
       const d = far(m.i + 2, m.j + 2);
-      if (
-        m.n < MAPS[kini.MAPK].spawns.length ||
-        m.kind === 'coal' ||
-        m.gold <= 0 ||
-        d > 130 ||
-        d > s ||
-        kini.blds.some(h => h.type === 'hall' && !h.duel && gapTo(m, h.i, h.j, h.s) <= hallR())
-      )
-        continue;
+      if (m.n < MAPS[kini.MAPK].spawns.length || m.kind === 'coal' || m.gold <= 0 || d > 130 || d > s || tuan(m) != null) continue;
       const l = [...dens].filter(([i]) => LAIRS[i][3] === m.n);
       if (might(l.flatMap(a => a[1])) * 1.2 > P) continue;
       s = d;

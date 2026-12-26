@@ -6,7 +6,8 @@ import { B, TW } from '../data/bangunan';
 import { U, dec } from '../data/unit';
 import { ITEM } from '../data/item';
 import { BERKAH, JENIS, KAPAK, MLM, TB, TBH, TEMPA, TL } from '../data/malam';
-import { S, guest } from '../inti/kerajaan';
+import { NET, S, TC, guest, mates, purse } from '../inti/kerajaan';
+import { sfx } from '../suara/bunyi';
 import { ICON } from '../gambar/adegan';
 import { mid } from '../peta/jalur';
 import { LAIRS } from '../peta/peta';
@@ -18,6 +19,7 @@ import { raiders } from '../main/raid';
 import { hurts } from '../main/perintah';
 import { PENUH, PR, TUGAS, geser, hitung, kru, muatT, tambang, target } from '../main/pekerjaan';
 import { arahT, isiT, pilihBerkah, rencana, tentara } from '../main/malam';
+import { SEKUTU, anggota, perintahSekutu, tolakAjak } from '../main/sekutu';
 import { JURUS, jurus, siap, tugaskan } from '../main/regu';
 import { posTambang, naikMenara, naikTembok, beliKapak, tempa } from '../main/tempa';
 import { cancelPlace, startPlace } from '../main/perintah';
@@ -50,8 +52,14 @@ const petunjuk = (): any[] => {
   if (S.wood < bayar) return [`Simpan ${bayar} kayu untuk Api Balai malam ini.`];
   if (popUsed() >= popCap() - 1) return ['Populasi penuh. Bangun Rumah supaya bisa menambah pasukan.', 'b:house', 'Bangun Rumah'];
   if (P.length < 4 + m.n * 2) return ['Tambah pasukan di Barak sebelum malam.', 'ke:rax', 'Ke Barak'];
-  if (!n('sawah'))
-    return ['Bangun Sawah di dalam kota. Makanannya memulihkan pasukan yang terluka di mana pun.', 'b:sawah', 'Bangun Sawah'];
+  if (!n('sawah') && !n('dermaga'))
+    return [
+      'Bangun Sawah di dalam kota, atau Dermaga di tepi air. Makanannya memulihkan yang terluka di mana pun.',
+      'b:sawah',
+      'Bangun Sawah'
+    ];
+  if (m.n === 1 && !S.team && kini.bots.some(b => !b.out) && !m.aj?.some(a => a[0] === 0))
+    return ['Semua kerajaan mulai sendiri. Ajak tetangga bersekutu, paling banyak 3 kerajaan.', 'daftar', 'Cari sekutu'];
   if (!n('tower')) return ['Bangun Menara Jaga di sisi datangnya monster.', 'b:tower', 'Bangun Menara'];
   const t = tambang(0),
     sisa = t.reduce((a, x) => a + x.gold, 0);
@@ -63,7 +71,9 @@ const petunjuk = (): any[] => {
   const w = tawananku();
   if (w)
     return [`${U[w[0]].n} ditawan di ${arahDari(h, w[1], w[2])}, dijaga ${U[LAIRS[w[3]][0]].n}. Kalahkan penjaganya.`, 'tawan', 'Lihat'];
-  if (hallLv(0) === 2 && m.n >= 5) return ['Naikkan Balai ke level 3 sebelum boss malam ke-10.', 'ke:hall', 'Ke Balai'];
+  const lv = hallLv(0);
+  if ((lv === 2 && m.n >= 4) || (lv === 3 && m.n >= 6) || (lv === 4 && m.n >= 8))
+    return [`Naikkan Balai ke level ${lv + 1} untuk menambah pekerja, Rumah, dan pasukan.`, 'ke:hall', 'Ke Balai'];
   return ['Kuatkan pertahanan: Tembok, Obor, jebakan, dan naikkan level menara.'];
 };
 
@@ -84,8 +94,11 @@ const kerjaBlok = () => {
   return `<div class="kh"><b>Pekerja ${l.length}</b><span class="mau">sampai ${langkah('mau:-1', '−', 'Kurangi jumlah pekerja yang dilatih', S.mau <= 0)}<b>${Math.min(S.mau, cap)}</b>${langkah('mau:1', '+', 'Tambah jumlah pekerja yang dilatih', S.mau >= cap)}</span>${n ? `<button data-a="idle" class="id">${n} menganggur</button>` : ''}<button data-a="oto" aria-pressed="${!P}" title="Pembagian pekerja diatur sendiri mengikuti kebutuhan">Otomatis</button><button data-a="lind" aria-pressed="${!!S.lindung}" title="Saat malam pekerja masuk ke Balai, Rumah, dan Pos Tambang">Berlindung</button></div><div class="kt">${PR.map(
     k => {
       const o = TUGAS[k],
-        kosong = (k === 'c' && !tambang(0, 'coal').length) || (k === 's' && !tally('sawah')) || (k === 'g' && !tambang(0).length);
-      return `<div class="ko${kosong ? ' off' : ''}" title="${o.n}: ${o.s}"><button data-a="lihat:${k}" aria-label="Lihat ${o.n}"><img src="${ICON[o.i]}" alt=""><b>${c[k]}${c[k] !== T[k] ? `<i>/${T[k]}</i>` : ''}</b></button><span>${{ g: 'Emas', w: 'Kayu', s: 'Sawah', c: 'Batu bara', b: 'Tukang' }[k]}</span><div>${langkah('geser:' + k + '-', '−', 'Kurangi ' + o.n, !T[k])}${langkah('geser:' + k + '+', '+', 'Tambah ' + o.n, kosong || T[k] >= Math.min(l.length, muatT(0, k)))}</div></div>`;
+        kosong =
+          (k === 'c' && !tambang(0, 'coal').length) ||
+          (k === 's' && !tally('sawah') && !tally('dermaga')) ||
+          (k === 'g' && !tambang(0).length);
+      return `<div class="ko${kosong ? ' off' : ''}" title="${o.n}: ${o.s}"><button data-a="lihat:${k}" aria-label="Lihat ${o.n}"><img src="${ICON[o.i]}" alt=""><b>${c[k]}${c[k] !== T[k] ? `<i>/${T[k]}</i>` : ''}</b></button><span>${{ g: 'Emas', w: 'Kayu', s: 'Makanan', c: 'Batu bara', b: 'Tukang' }[k]}</span><div>${langkah('geser:' + k + '-', '−', 'Kurangi ' + o.n, !T[k])}${langkah('geser:' + k + '+', '+', 'Tambah ' + o.n, kosong || T[k] >= Math.min(l.length, muatT(0, k)))}</div></div>`;
     }
   ).join('')}</div>`;
 };
@@ -107,7 +120,7 @@ const kosongH = wd => {
     g = l.filter(u => !u.task && !u.pin).length;
   return `<div class="kr">${tip}${tab === 'k' ? kerjaBlok() + pasukanBlok() : ''}<div class="kx"><button data-a="tab:k" aria-pressed="${tab === 'k'}">Pekerja ${l.length}${g ? `<i>${g}</i>` : ''}</button><button data-a="tab:b" aria-pressed="${tab === 'b'}">Bangun</button></div></div>`;
 };
-const DAFTAR = ['house', 'rax', 'sawah', 'tower', 'wall', 'gate', 'pos', 'mill', 'smith', 'multi', 'obor', 'duri', 'hall'];
+const DAFTAR = ['house', 'rax', 'sawah', 'dermaga', 'tower', 'wall', 'gate', 'pos', 'mill', 'smith', 'multi', 'obor', 'duri', 'hall'];
 const SINGKAT = {
   mill: 'Gudang',
   smith: 'Pandai',
@@ -152,10 +165,10 @@ const bangunH = wd => {
 const kruH = us => {
   const l = us.filter(u => u.type === 'worker');
   return l.length
-    ? PR.filter(k => k !== 'b' && (k !== 'c' || tambang(0, 'coal').length) && (k !== 's' || tally('sawah')))
+    ? PR.filter(k => k !== 'b' && (k !== 'c' || tambang(0, 'coal').length) && (k !== 's' || tally('sawah') || tally('dermaga')))
         .map(
           k =>
-            `<button class="ld" data-a="beri2:${k}" aria-pressed="${l.every(u => u.pr === k && u.pin !== 2)}" title="${TUGAS[k].n}: ${TUGAS[k].s}"><img src="${ICON[TUGAS[k].i]}" alt="">${{ g: 'Emas', w: 'Kayu', s: 'Sawah', c: 'Batu bara' }[k]}</button>`
+            `<button class="ld" data-a="beri2:${k}" aria-pressed="${l.every(u => u.pr === k && u.pin !== 2)}" title="${TUGAS[k].n}: ${TUGAS[k].s}"><img src="${ICON[TUGAS[k].i]}" alt="">${{ g: 'Emas', w: 'Kayu', s: 'Makanan', c: 'Batu bara' }[k]}</button>`
         )
         .join('')
     : '';
@@ -278,7 +291,9 @@ const jamH = clock => {
     w = m.f === 'm' ? null : m.A && rencana(0),
     k = `${m.f === 'm' ? 'Malam' : 'Siang'} ${m.f === 'm' ? m.n : m.n + 1}`,
     r = m.f === 'm' ? `<b>${n} monster</b>` : w ? `<b>${w.k === 'biasa' ? 'Dari ' + arahT(0) : JENIS[w.k].n + ', ' + arahT(0)}</b>` : '',
-    s = [k, t, r].join();
+    /* lamanya bermain, berhenti saat kalah */ tot = clock(S.out ? S.end || S.time : S.time),
+    s = [k, t, r, tot].join();
+  if ($('v-main').textContent !== tot) $('v-main').textContent = tot;
   if (jm === s && $('v-fase').textContent === k) return;
   jm = s;
   $('v-fase').textContent = k;
@@ -287,6 +302,7 @@ const jamH = clock => {
   $('v-raid').hidden = !r;
   $('v-raid').classList.toggle('now', m.f === 'm');
   $('clk').classList.toggle('mlm', m.f === 'm');
+  $('clk').classList.add('mode-m');
   $('clk').title = w ? isiT([...w.b, ...w.L]) : '';
 };
 
@@ -365,12 +381,105 @@ $('berkah').addEventListener('click', e => {
   nanti.ui(true);
 });
 
+/* ===== ALIANSI ===== daftar kerajaan: baris yang ditekan membuka tombolnya. pil = kerajaan yang sedang dibuka */
+let pil = -1;
+const sekutuH = l => {
+  const m = kini.mlm,
+    n = anggota(0).length;
+  return (
+    `<li class="aku"><b>${S.team ? `Aliansimu ${n} dari ${SEKUTU.maks}` : 'Belum bersekutu'}</b>${S.team && !S.out ? '<button data-aj="ajk">Keluar</button>' : `<span>paling banyak ${SEKUTU.maks}</span>`}</li>` +
+    [...l]
+      .sort((a, b) => +!!purse(a).out - +!!purse(b).out || (+!!b - +!!a && +mates(0, b) - +mates(0, a)) || 0)
+      .map(f => {
+        const P = purse(f),
+          a = m.aj || [],
+          dari = a.some(x => x[0] === f && x[1] === 0),
+          ke = a.some(x => x[0] === 0 && x[1] === f),
+          t = P.out
+            ? 'kalah'
+            : P.off
+              ? 'terputus'
+              : !f
+                ? ''
+                : mates(0, f)
+                  ? 'Sekutu'
+                  : dari
+                    ? 'Mengajakmu'
+                    : ke
+                      ? 'Menunggu'
+                      : P.team
+                        ? 'Aliansi ' + P.team
+                        : 'Lawan',
+          nm = f ? P.name : NET.role ? P.name + ' (kamu)' : 'Kamu',
+          isi = `<i></i><b>${nm}</b><span>${t}</span>`;
+        if (!f || P.out || S.out || mates(0, f))
+          return `<li${P.out ? ' class="out"' : mates(0, f) && f ? ' class="kawan"' : ''} style="--c:${TC[P.col][1]}">${isi}</li>`;
+        const no = pil === f && !dari ? tolakAjak(0, f) : '';
+        return `<li class="bk" style="--c:${TC[P.col][1]}"><button data-pil="${f}" aria-expanded="${pil === f || dari}">${isi}</button>${
+          dari
+            ? `<div><button class="id" data-aj="ajt:${f}">Terima</button><button data-aj="ajx:${f}">Tolak</button></div>`
+            : pil !== f
+              ? ''
+              : no
+                ? `<p>${no}</p>`
+                : `<div><button class="id" data-aj="aj:${f}">Ajak bersekutu</button><button data-aj="ajs:${f}">Menyerah</button></div><p>Kalau menyerah, separuh emas dan batu baramu diberikan. Bot selalu menerima.</p>`
+        }</li>`;
+      })
+      .join('')
+  );
+};
+/* tombol aliansi. Di layar teman perintahnya dikirim ke pembuat room dengan nomor lab */
+const aturSekutu = s => {
+  const [k, g] = s.split(':');
+  if (guest()) {
+    nanti.cmdOut('a', k + (g != null ? ':' + (+g || kini.SLOT + 2) : ''), 0, []);
+    if (k === 'ajt' || k === 'ajx') kini.mlm.aj = kini.mlm.aj.filter(a => !(a[0] === +g && a[1] === 0));
+  } else perintahSekutu(0, k, +g);
+  pil = -1;
+  nanti.ui(true);
+};
+$('sides').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.aj) aturSekutu(b.dataset.aj);
+  else {
+    pil = pil === +b.dataset.pil ? -1 : +b.dataset.pil;
+    nanti.ui(true);
+  }
+});
+/* ajakan yang datang: satu kartu kecil, yang paling lama didahulukan. Kartu berkah menunggu sampai ini dijawab */
+let ak = '';
+const paintAjak = () => {
+  const el = $('ajak'),
+    a = kini.mlm && !S.out && kini.mlm.aj?.find(a => a[1] === 0 && a[2] > S.time),
+    s = a ? a[0] + ',' + a[3] : '';
+  if (s !== ak) {
+    ak = s;
+    el.hidden = !a;
+    if (a) {
+      const P = purse(a[0]);
+      sfx('good');
+      el.innerHTML = `<p style="--c:${TC[P.col][1]}"><i></i><span><b>${P.name}</b> ${a[3] ? 'menyerah dan mau bergabung denganmu. Separuh emas dan batu baranya jadi milikmu.' : 'mengajakmu bersekutu.'}</span></p><div><button class="id" data-aj="ajt:${a[0]}">Terima</button><button data-aj="ajx:${a[0]}">Tolak <em></em></button></div>`;
+    }
+  }
+  if (a) {
+    const t = String(Math.ceil(a[2] - S.time)),
+      o = el.querySelector('em');
+    if (o.textContent !== t) o.textContent = t;
+  }
+};
+$('ajak').addEventListener('click', e => {
+  const k = e.target.closest('[data-aj]')?.dataset.aj;
+  if (k) aturSekutu(k);
+});
+
 /* ===== TOMBOL ===== */
 let nl = 0;
 /* yang hanya mengubah layar ini, tidak dikirim ke pembuat room */
-const LOKAL = ['tab', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke'];
+const LOKAL = ['tab', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke', 'daftar'];
 const actM = (k, v, e, a) => {
   if (k === 'tab') tab = tab === v ? '' : v;
+  else if (k === 'daftar') $('d-side').open = true;
   else if (k === 'lahan') kini.place?.t === 'lahan' ? cancelPlace() : startPlace('lahan');
   else if (k === 'lihat') {
     const l = kru(0).filter(u => u.pr === v),
@@ -447,4 +556,4 @@ const actM = (k, v, e, a) => {
 };
 nanti.actM = actM;
 
-export { actM, bangunH, jamH, jurusH, kosongH, kruH, menaraH, paintBerkah, reguH, smithH, tambangM };
+export { actM, bangunH, jamH, jurusH, kosongH, kruH, menaraH, paintAjak, paintBerkah, reguH, sekutuH, smithH, tambangM };

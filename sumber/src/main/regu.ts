@@ -15,6 +15,7 @@ import { attack, away, enlist } from '../tempur/serangan';
 import { foes, heroes, zap } from './hero';
 import { berjalan } from './barisan';
 import { balai, milik, tentara } from './malam';
+import { penguasa } from './bangunan';
 
 const JAUH = 55;
 /* tempat berjaga ke-i dari n: menghadap arah datangnya wave kalau sudah diumumkan */
@@ -197,7 +198,7 @@ const tujuan = (f, m, h, K, R, isi, cx, cz) => {
     seram = [];
   LAIRS.forEach(([t, x, z], i) => {
     const D = kini.lairs[i].on && isi.get(i);
-    if (!D) return;
+    /* yang di dalam wilayah kerajaan lain tidak didatangi sendiri */ if (!D || penguasa(x, z, f) >= 0) return;
     if (nanti.might(D) * 1.5 > P) {
       seram.push([x, z]);
       return;
@@ -206,7 +207,7 @@ const tujuan = (f, m, h, K, R, isi, cx, cz) => {
     /* sarang yang menjaga hero tertawan didahulukan */
     l.push({ x, z, i, v: (jarak(x, z) + bekas(x, z)) * (tawanan.some(a => a[3] === i) ? 0.5 : 1) });
   });
-  for (const [x, z] of m.peti) l.push({ x, z, p: 1, v: jarak(x, z) * 0.8 });
+  for (const [x, z] of m.peti) if (penguasa(x, z, f) < 0) l.push({ x, z, p: 1, v: jarak(x, z) * 0.8 });
   for (const a of tawanan) if (!isi.has(a[3])) l.push({ x: a[1], z: a[2], v: jarak(a[1], a[2]) * 0.5 });
   l.sort((a, b) => a.v - b.v);
   let o = l.find(o => {

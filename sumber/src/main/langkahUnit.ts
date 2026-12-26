@@ -136,8 +136,8 @@ const stepWreck = dt => {
   }
 };
 
-/* Sawah: makanan tiap sekian detik untuk satu petani */
-const SAWAH = { tiap: 4, makan: 4 };
+/* makanan tiap sekian detik untuk satu petani di Sawah, atau ikan untuk satu nelayan di Dermaga */
+const SAWAH = { tiap: 4, makan: 4, ikan: 6 };
 /* satu pohon ditebang 8 detik (4 detik dengan Kapak Baja), kayunya langsung masuk */
 const LHN = { t: 8, w: 10 };
 const stepLahan = (u, k, t, dt) => {
@@ -424,16 +424,21 @@ const stepUnit = (u, dt) => {
       if (adjTo(u, b)) {
         k.st = 'work';
         u.t = u.pn = 0;
-        look(u, b);
+        b.type === 'dermaga' ? (u.face = ((b.rot || 0) * Math.PI) / 2) : look(u, b);
       } else idle(u);
     } else {
       u.t = (u.t + dt * 0.8) % 1;
       if ((u.pn += dt) >= SAWAH.tiap) {
         u.pn = 0;
-        const n = Math.round(SAWAH.makan * (1 + berkah('panen', u.foe) / 100));
+        const ikan = b.type === 'dermaga',
+          n = Math.round((ikan ? SAWAH.ikan : SAWAH.makan) * (1 + berkah('panen', u.foe) / 100));
         purse(u.foe).makan = (purse(u.foe).makan || 0) + n;
-        say(b.x, 1.2, b.z, '+' + n, '#b9e07a');
-        puff(u.x + Math.sin(u.face) * 0.8, 0.3, u.z + Math.cos(u.face) * 0.8, 'leaf', 3, 0.7, 0.06, 1);
+        say(b.x, ikan ? 2 : 1.2, b.z, '+' + n, ikan ? '#a9dcec' : '#b9e07a');
+        if (ikan) {
+          const g = u.face,
+            s = 1 - (+u.id.slice(1) % 3);
+          puff(b.x + Math.sin(g) * 4.2 + Math.cos(g) * s, 0.1, b.z + Math.cos(g) * 4.2 - Math.sin(g) * s, 'air', 4, 0.8, 0.08, 2);
+        } else puff(u.x + Math.sin(u.face) * 0.8, 0.3, u.z + Math.cos(u.face) * 0.8, 'leaf', 3, 0.7, 0.06, 1);
       }
     }
   } else if (k.t === 'sembunyi') {

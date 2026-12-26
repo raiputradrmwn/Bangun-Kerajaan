@@ -207,7 +207,7 @@ const paintLobby: (() => void) & { h?: string } = () => {
             Array.from({ length: TEAMS + 1 }, (_, t) => [t, t ? 'Aliansi ' + t : nil]),
             'Aliansi' + of
           )
-        : `<span>${lob.mlm ? 'Sekutu' : r.team ? 'Aliansi ' + r.team : nil}</span>`
+        : `<span>${lob.mlm ? 'Di dalam permainan' : r.team ? 'Aliansi ' + r.team : nil}</span>`
     }</td><td class="x">${edit && i ? `<button data-x="${i}" title="Hapus" aria-label="Hapus ${nm}">×</button>` : ''}</td></tr>`;
   }).join('');
   if (paintLobby.h !== h) {
@@ -224,7 +224,7 @@ const paintLobby: (() => void) & { h?: string } = () => {
   $('l-note').textContent = !n
     ? ''
     : lob.mlm
-      ? `${n} dari ${full} tempat terisi. Semua kerajaan bersekutu melawan monster malam.`
+      ? `${n} dari ${full} tempat terisi. Semua mulai sendiri. Aliansi dibuat di dalam permainan, paling banyak 3 kerajaan.`
       : full < 2
         ? 'Peta ini untuk satu pemain, jadi tanpa lawan.'
         : n < 2
@@ -401,7 +401,7 @@ const seats = (rows, n = cap()) => {
 };
 const rowBot = (r, slot) => [slot, r.l, null, null, null, null, 0, 0, null, r.team, r.col, r.name, r.id];
 const startGame = rows => {
-  if (lob.mlm) rows = rows.map(r => ({ ...r, team: 1 }));
+  if (lob.mlm) rows = rows.map(r => ({ ...r, team: 0 }));
   const host = NET.role === 'host',
     at = seats(rows),
     me = rows[0];

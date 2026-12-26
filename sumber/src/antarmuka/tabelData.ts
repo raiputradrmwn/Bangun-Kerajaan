@@ -1,7 +1,7 @@
 /* Tabel data yang bisa diubah, untuk peta uji coba. */
 import { kini, nanti } from '../inti/kini';
 import { $, fmt } from '../inti/dasar';
-import { B, HL, HO, MW, PACE, PGH, TW, UP, UW, hitT, homePop } from '../data/bangunan';
+import { B, HL, HO, MW, PACE, PGH, TKB, TKT, TW, UP, UW, hitT, homePop } from '../data/bangunan';
 import { MONS, RK, TIER, U, WITH, brood, callBy, dec, lives } from '../data/unit';
 import { HERO_LV, HERO_MAX, HX, KIN, KINS, LEND, SKILL, SK_LV, XPR } from '../data/hero';
 import { CLS, DROP, ITEM, LOOT, TR, lootSum, odds } from '../data/item';
@@ -343,7 +343,7 @@ const eco = () => [
   ['Modal awal', `${START.gold} emas, ${START.wood} kayu, ${CREW.length} pekerja menunggu perintah`],
   ['Tambang di spot utama', fmt(MAIN_GOLD) + ' emas'],
   ['Tambang lain', fmt(EXTRA_GOLD) + ' emas'],
-  ['Emas per angkut, Balai level 1 sampai 3', [1, 2, 3].map(l => tune.goldLoad + HL[l].load).join(', ')],
+  ['Emas per angkut, Balai ' + TKT, TKB.map(l => tune.goldLoad + HL[l].load).join(', ')],
   ['Letak Balai Utama', `${tune.hallGap} sampai ${hallR()} petak dari tepi tambang yang masih berisi emas`],
   [
     U.airship.n,
@@ -356,7 +356,7 @@ const eco = () => [
   ...['smith', 'mill'].map(t => [B[t].n, `Maksimal ${B[t].max}, termasuk yang sedang dibangun. Bisa dibangun lagi kalau ada yang hancur`]),
   [
     B.multi.n,
-    `Paling banyak ${nanti.seqT(HL, 'mult')} di Balai level 1, 2, 3. Dari jumlah itu ${MW.shop.n} paling banyak ${MW.shop.max} dan ${MW.camp.n} paling banyak ${listing([1, 2, 3].map(l => '' + campsAt(l)))}. Bot tidak membangunnya`
+    `Paling banyak ${nanti.seqT(HL, 'mult')} di Balai ${TKT}. Dari jumlah itu ${MW.shop.n} paling banyak ${MW.shop.max} dan ${MW.camp.n} paling banyak ${listing(TKB.map(l => '' + campsAt(l)))}. Bot tidak membangunnya`
   ],
   [
     'Penjaga ' + MW.camp.n,
@@ -402,10 +402,10 @@ const eco = () => [
     'Mengikuti hero',
     'Pasukan, mesin, kapal, dan hero bisa disuruh mengikuti hero 1 atau 2: ikut berjalan, menyerang target yang sama, dan ikut mundur. Target hero selalu didahulukan, baik unit, monster, maupun bangunan. Yang tidak bisa mengenainya menyerang musuh lain di dekat target itu. Pekerja tidak bisa. Tombol Semua ikut tidak mengajak Kapal Udara. Berlaku sampai ada perintah lain. Kalau heronya gugur, pengikutnya menunggu di tempat lalu menyusul setelah ia bangkit'
   ],
-  ['Kayu per angkut, Balai level 1 sampai 3', [1, 2, 3].map(l => tune.woodLoad + HL[l].loadW).join(', ')],
-  ['Lama memotong kayu per angkut, Balai level 1 sampai 3', [1, 2, 3].map(l => dec(HL[l].chop)).join(', ') + ' detik'],
+  ['Kayu per angkut, Balai ' + TKT, TKB.map(l => tune.woodLoad + HL[l].loadW).join(', ')],
+  ['Lama memotong kayu per angkut, Balai ' + TKT, TKB.map(l => dec(HL[l].chop)).join(', ') + ' detik'],
   ['Isi kayu per pohon', tune.treeWood],
-  ['Batas pekerja', `${[1, 2, 3].map(l => HL[l].men).join(', ')} di Balai level 1, 2, 3. Dihitung sendiri, tidak memakan populasi`],
+  ['Batas pekerja', `${TKB.map(l => HL[l].men).join(', ')} di Balai ${TKT}. Dihitung sendiri, tidak memakan populasi`],
   [
     'Batas populasi',
     `Untuk pasukan dan hero. Pemain ${tune.maxPop}, bot Sulit ${tune.botPop}, Normal ${Math.floor(tune.botPop * BOT[2].pop + 1e-6)}, Mudah ${Math.floor(tune.botPop * BOT[1].pop + 1e-6)} (Rumah +${tune.housePop} tiap levelnya, Balai sesuai level)`

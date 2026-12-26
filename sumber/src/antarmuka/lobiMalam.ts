@@ -4,10 +4,11 @@ import { $ } from '../inti/dasar';
 import { U } from '../data/unit';
 import { MLM } from '../data/malam';
 import { MAPS } from '../peta/peta';
-import { NET, S, TC, guest, purse } from '../inti/kerajaan';
+import { NET, S, TC, guest, mates, purse } from '../inti/kerajaan';
 import { ICON } from '../gambar/adegan';
 import { sfx } from '../suara/bunyi';
 import { JURUS } from '../main/regu';
+import { listing } from '../tempur/hp';
 import { K } from './masukan';
 import { lasts } from './panel';
 import { cap, keepSave, lastMap, leaveHome, mem, okMap, rowBot, seats, toHome, view } from './lobi';
@@ -86,15 +87,15 @@ $('h-malam-b').onclick = () => {
 };
 $('hm-back').onclick = () => view('start');
 const mulai = () => {
-  /* semuanya satu aliansi. Tingkat botnya campuran, jadi ada yang tumbang lebih dulu */
-  const rows = Array.from({ length: banyak }, (_, i) => ({ l: i ? 1 + (i % 3) : 0, id: '', name: '', col: i % TC.length, team: 1, w: 0 })),
+  /* semuanya mulai sendiri. Tingkat botnya campuran, jadi ada yang tumbang lebih dulu */
+  const rows = Array.from({ length: banyak }, (_, i) => ({ l: i ? 1 + (i % 3) : 0, id: '', name: '', col: i % TC.length, team: 0, w: 0 })),
     at = seats(rows, cap(peta));
   leaveHome();
   nanti.load(null, {
     map: peta,
     slot: at[0],
     bots: rows.slice(1).map((r, i) => rowBot({ ...r, name: `Bot ${BOT[r.l].n} ${i + 2}` }, at[i + 1])),
-    me: [1, 0, mem.get('name') || 'Kamu'],
+    me: [0, 0, mem.get('name') || 'Kamu'],
     mode: 'malam',
     hero
   });
@@ -121,11 +122,11 @@ const pulauH = () => {
     : `<h3>Peringkat pulau</h3><ol class="sk0 pulau">${l
         .map(
           ([f, n, k, on], i) =>
-            `<li${f ? '' : ' class="on"'} style="--c:${TC[purse(f).col][1]}"><em>${i + 1}</em><i></i><b>${f ? purse(f).name : 'Kamu'}</b><span>${on ? 'bertahan' : `tumbang malam ke-${n + 1}`}</span><em>${k} monster</em></li>`
+            `<li${f ? '' : ' class="on"'} style="--c:${TC[purse(f).col][1]}"><em>${i + 1}</em><i></i><b>${f ? purse(f).name : 'Kamu'}</b><span>${on ? (f && mates(0, f) ? 'sekutumu' : 'bertahan') : `tumbang malam ke-${n + 1}`}</span><em>${k} monster</em></li>`
         )
         .join('')}</ol>`;
 };
-/* menang = boss malam ke-10 kalah, atau Balai terakhir hancur. Setelah menang boleh lanjut tanpa akhir */
+/* menang = malam ke-10 terlewati (m.menang 1, m.jr = juaranya) atau semua lawan tumbang (2). Selain itu Balai terakhir hancur. Setelah menang boleh lanjut tanpa akhir */
 let ulang = false;
 const hasilMalam = menang => {
   const m = kini.mlm;
@@ -138,10 +139,31 @@ const hasilMalam = menang => {
   mem.set('skor', l.slice(0, 10));
   sfx(menang ? 'win' : 'lose');
   for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close();
-  $('e-h').textContent = menang ? `Kamu bertahan ${MLM.tamat} malam` : 'Balai Utama hancur';
+  const jr: number[] = m.jr || [0],
+    lama = lasts(Math.round(S.end || S.time)),
+    juara = jr.includes(0),
+    tim = jr.length > 1,
+    namaJ = listing(jr.map(f => purse(f).name));
+  $('e-h').textContent = !menang
+    ? 'Balai Utama hancur'
+    : m.menang === 2
+      ? tim
+        ? 'Aliansimu menang'
+        : 'Kamu menang'
+      : juara && kini.bots.length
+        ? tim
+          ? 'Aliansimu juara'
+          : 'Kamu juara'
+        : `Kamu bertahan ${MLM.tamat} malam`;
   $('e-p').textContent = menang
-    ? `Boss sudah kalah dan kotamu masih berdiri. ${S.kl} monster kalah dalam ${lasts(Math.round(S.time / 60) * 60)}. Kamu bisa lanjut tanpa akhir untuk skor yang lebih tinggi.`
-    : `Kamu melewati ${lewat} malam dan mengalahkan ${S.kl} monster dalam ${lasts(Math.round(S.time / 60) * 60)}.`;
+    ? `${
+        m.menang === 2
+          ? 'Semua kerajaan lain sudah tumbang.'
+          : juara || !kini.bots.length
+            ? `Malam ke-${MLM.tamat} terlewati${kini.bots.length ? ` dan ${tim ? 'aliansimu' : 'kamu'} mengalahkan monster paling banyak` : ''}.`
+            : `Juaranya ${tim ? 'aliansi ' : ''}${namaJ}, karena mengalahkan monster paling banyak.`
+      } Kamu mengalahkan ${S.kl} monster dalam ${lama}. Kamu bisa lanjut tanpa akhir untuk skor yang lebih tinggi.`
+    : `Kamu melewati ${lewat} malam dan mengalahkan ${S.kl} monster dalam ${lama}.${NET.role === 'host' ? ' Biarkan halaman ini terbuka supaya temanmu bisa lanjut main.' : ''}`;
   $('e-s').innerHTML = pulauH() + skorH(skor(), a);
   $('e-s').hidden = false;
   $('e-stay').hidden = false;

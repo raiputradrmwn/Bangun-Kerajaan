@@ -41,7 +41,7 @@ const SIDES = { 0: S },
 const BOT = {
     1: { n: 'Mudah', pop: 1 / 3, hall: 1, tower: 3, hero: 1, rk: ['F', 'E'], work: 8, ex: 1, tb: 0, k: '#8fd16a' },
     2: { n: 'Normal', pop: 2 / 3, hall: 2, tower: 5, hero: 2, rk: ['F', 'E', 'D', 'C'], work: 12, ex: 1, tb: 600, k: '#ffc93a' },
-    3: { n: 'Sulit', pop: 1, hall: 3, tower: 7, hero: 2, rk: ['F', 'E', 'D', 'C', 'B'], work: 14, ex: 2, tb: 420, k: '#c79bff' }
+    3: { n: 'Sulit', pop: 1, hall: 5, tower: 7, hero: 2, rk: ['F', 'E', 'D', 'C', 'B'], work: 14, ex: 2, tb: 420, k: '#c79bff' }
   },
   BOTT = { hunt: 300, gap: 120, war: 1500, lv: 3 },
   XPK = { unit: 10, hero: 20 };
@@ -50,7 +50,7 @@ const BOT = {
 kini.voice = 0;
 kini.demo = false; /* demo = pemandangan di belakang layar awal, bukan permainan. NET = sambungan main dengan teman: role 'host' = menghitung permainan untuk semua, 'guest' = hanya menampilkan dan mengirim perintah, '' = main sendiri. proxy = pihak teman yang perintahnya sedang dijalankan host */
 /* VNET = nomor aturan main bersama. Naikkan kalau data yang dikirim atau aturannya berubah: halaman yang nomornya berbeda tidak bisa satu room, supaya jenis bangunan dan itemnya tidak tertukar */
-const VNET = 5;
+const VNET = 6;
 const NET: any = {
     role: '',
     proxy: 0,
