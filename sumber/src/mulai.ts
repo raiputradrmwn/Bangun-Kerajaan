@@ -6,7 +6,7 @@ import { MONS, RK, TIER, U, WITH, brood, lives, per } from './data/unit';
 import { HX, KIN, KINS, LEND, SKILL, skLv } from './data/hero';
 import { DROP, gabung, sisa, GOODS, ITEM, LOOT, TR, haul, odds } from './data/item';
 import { BOT, BOTT, NET, S, SIDES, TC, XPK, ally, guest, hostile, mates, owner, popMax, purse, sideN, tune } from './inti/kerajaan';
-import { HALL, LAIRS, MAPS, MINES, WORLD, free, world } from './peta/peta';
+import { HALL, LAIRS, MAPS, MINES, WORLD, free, siapPeta, world } from './peta/peta';
 import { R } from './gambar/render';
 import { GEO, TOP, mesh, unitModel } from './gambar/model';
 import { ICON, cam, eye, scene } from './gambar/adegan';
@@ -125,6 +125,8 @@ import {
   whyNot
 } from './main/bangunan';
 import { campT, guardsOf, muster, stepCamp, stepWard, strays } from './main/kamp';
+import { dagang } from './main/siang';
+import { relTo, relWhy } from './main/pindah';
 import { addBld, bagsOf, busy, buyItem, buyer, cancelRes, equip, quota, research, setKind, stockOf } from './main/toko';
 import {
   ambilTambang,
@@ -180,6 +182,11 @@ const start = d => {
   requestAnimationFrame(frame);
 };
 window.rts = {
+  dagang,
+  siapPeta,
+  kini,
+  relTo,
+  relWhy,
   malam: M,
   kerja: K,
   regu: G,

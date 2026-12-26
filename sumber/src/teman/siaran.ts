@@ -5,12 +5,13 @@ import { B, LINE, LVL, MW, PAIR, SHOP, TW, UPS, gunOf, kindOf, nextLv, resTab } 
 import { U } from '../data/unit';
 import { HERO_LV } from '../data/hero';
 import { GOODS, ITEM, plusT } from '../data/item';
-import { MLM, BERKAH, TEMPA } from '../data/malam';
+import { MLM, BERKAH, SULIT, TEMPA } from '../data/malam';
+import { pasangRuntuh, tanda } from '../main/siang';
 import { HARTA, tandaPeta } from '../main/malam';
 import { perintahSekutu } from '../main/sekutu';
 import { TUNE0 } from '../data/aturan';
 import { BOT, NET, S, SIDES, TC, TEAMS, VNET, guest, isBot, tune } from '../inti/kerajaan';
-import { LAIRS, clamp, hgt, idx, inn } from '../peta/peta';
+import { LAIRS, clamp, hgt, idx, inn, siapPeta } from '../peta/peta';
 import { PI } from '../gambar/model';
 import { eye, scene } from '../gambar/adegan';
 import { hilang } from '../gambar/pasukan';
@@ -100,7 +101,9 @@ const okM = a => {
       beri2: /^[gwsc]$/,
       regu: /^[jk]$/,
       jurus: /^$/,
-      pos: /^\d{1,4}$/
+      pos: /^\d{1,4}$/,
+      dg: /^[0-3]$/,
+      hb: /^[a-z]{3,9}[12]$/
     }[k];
   return !!kini.mlm && (pola ? pola.test(v) : k === 'tempa' ? hasOwn(TEMPA, v) : k === 'bk' && hasOwn(BERKAH, v));
 };
@@ -138,7 +141,7 @@ const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k),
                               : false;
     const [, k, v] = m;
     return k === 't'
-      ? b && e.done && hasOwn(U, v) && (U[v].from === e.type || (!!U[v].hero && e.type === 'altar'))
+      ? b && e.done && hasOwn(U, v) && (U[v].from === e.type || (!!U[v].hero && !U[v].mlm && e.type === 'altar'))
       : k === 'k'
         ? b && hasOwn(e.type === 'tower' ? TW : e.type === 'multi' ? MW : {}, v)
         : k === 'buy'
@@ -170,6 +173,11 @@ const runCmd = (f, c) => {
   const a = c[1] === 'a' && typeof c[3] === 'string' && kini.mlm && /^(aj[stxk]?):?(\d{0,3})$/.exec(c[3]);
   if (a) {
     if (SIDES[f] && !SIDES[f].out) perintahSekutu(f, a[1], loc(+a[2]));
+    return;
+  }
+  if (c[1] === 'td') {
+    if (kini.mlm && Array.isArray(c[4]) && c[4].length === 2 && c[4].every(Number.isFinite))
+      tanda(f, String(c[3]), ...(c[4].map(v => clamp(v, 0, kini.N - 0.01)) as [number, number]));
     return;
   }
   asSide(f, () => {
@@ -296,7 +304,7 @@ const recS = (f, P) => [
   Object.keys(LINE).map(k => P.tech[k]),
   Object.entries<any>(P.roster).map(([t, r]) => {
     const l = lostBag(t, f);
-    return [TYN.get(t), r.lv, Math.round(r.xp || 0), ...(l.length ? [l.map(i => TI.indexOf(i))] : [])];
+    return [TYN.get(t), r.lv, Math.round(r.xp || 0), ...(l.length || r.pl ? [l.map(i => TI.indexOf(i))] : []), ...(r.pl ? [r.pl] : [])];
   }),
   P.team,
   P.col,
@@ -332,15 +340,21 @@ const recM = m => {
     L(m.pd),
     m.kl,
     (m.aj || []).map(a => [lab(a[0]), lab(a[1]), r2(a[2], 1), a[3]]),
-    (m.jr || []).map(lab)
+    (m.jr || []).map(lab),
+    m.sl || 2,
+    m.mg || 0,
+    m.rn || [],
+    (m.td || []).map(a => [lab(a[0]), ...a.slice(1)])
   ];
 };
 /* keadaan cepat satu unit dalam 12 byte: nomor, letak, arah, tanda, dan HP yang hilang */
+/* SK = langkah letak tiap petak. Di peta yang lebih lebar dari 409 petak langkahnya lebih kasar, supaya tetap muat dalam dua byte */
+const SK = () => Math.min(160, Math.floor(65535 / kini.N));
 const b64 = a => btoa(String.fromCharCode(...a)),
   stateU = u => {
     const n = idN(u),
-      x = Math.round(clamp(u.x, 0, 409) * 160),
-      z = Math.round(clamp(u.z, 0, 409) * 160),
+      x = Math.round(clamp(u.x, 0, kini.N) * SK()),
+      z = Math.round(clamp(u.z, 0, kini.N) * SK()),
       d = Math.min(16777215, Math.round(u.dmg * 10)),
       f = Math.round(((((u.face / (2 * PI)) % 1) + 1) % 1) * 255);
     return b64([
@@ -650,7 +664,9 @@ const guestTick = () => {
       return;
     }
     lob.map = M;
+    lob.pb = siapPeta(M, +h.presence.h.b || 0);
     lob.mlm = h.presence.h.m ? 1 : 0;
+    lob.sl = SULIT[h.presence.h.m] ? +h.presence.h.m : 2;
   }
   NET.listed = true;
   /* pilihan sendiri yang belum sampai ke host tetap ditampilkan */ if (NET.want && NET.want[2] > me.w) [me.col, me.team] = NET.want;
@@ -669,11 +685,13 @@ const enterGame = (R, me) => {
   leaveHome();
   load(null, {
     map: lob.map,
+    pb: lob.pb || 0,
     empty: 1,
     slot: me.slot,
     bots: R.filter(r => r !== me).map(r => rowBot(r, r.slot)),
     me: [me.team, me.col, me.name],
-    mode: lob.mlm ? 'malam' : ''
+    mode: lob.mlm ? 'malam' : '',
+    sl: lob.sl
   });
   kini.sel = [];
   EN.clear();
@@ -932,6 +950,7 @@ const RECV = [
     if (kini.mlm && Array.isArray(hm)) HARTA.forEach((k, i) => (P[k] = hm[i]));
     P.berkah ||= {};
     P.pilih ||= null;
+    if (kini.mlm && P === S) tandaPeta();
     Object.assign(P, {
       rt: +rt || 0,
       rv: rv | 0,
@@ -949,9 +968,10 @@ const RECV = [
     P.roster = Object.fromEntries(
       list(ro)
         .filter(r => U[TY[r?.[0]]]?.hero)
-        .map(([t, lv, xp, bag]) => [
+        .map(([t, lv, xp, bag, pl]) => [
           TY[t],
           {
+            pl: Array.isArray(pl) ? pl.map(v => clamp(v | 0, 0, 2)) : undefined,
             lv: clamp(lv | 0, 1, LVM()),
             xp: +xp || 0,
             bag: list(bag)
@@ -1014,7 +1034,7 @@ const RECV = [
     o.z = +z || 0;
     o.m.position.set(o.x, Math.max(-0.25, hgt(o.x, o.z)), o.z);
   },
-  /* mode Bertahan Malam */ ([, n, f, t, sd, x, xs, mn, us, hero, A, q, peti, tw, pd, kl, aj, jr]) => {
+  /* mode Bertahan Malam */ ([, n, f, t, sd, x, xs, mn, us, hero, A, q, peti, tw, pd, kl, aj, jr, sl, mg, rn, td]) => {
     const m = kini.mlm;
     if (!m) return;
     const O = l => Object.fromEntries(list(l).map(([a, v]) => [loc(a), v])),
@@ -1038,8 +1058,13 @@ const RECV = [
       pd: O(pd),
       kl: kl | 0,
       aj: list(aj).map(a => [loc(a[0]), loc(a[1]), +a[2] || 0, a[3] ? 1 : 0]),
-      jr: list(jr).map(loc)
+      jr: list(jr).map(loc),
+      sl: clamp(sl | 0, 1, 3) || 2,
+      mg: mg | 0,
+      rn: list(rn).filter(a => U[a?.[0]]),
+      td: list(td).map(a => [loc(a[0]), String(a[1]), +a[2] || 0, +a[3] || 0, +a[4] || 0])
     });
+    pasangRuntuh();
     kini.jenisMalam = m.f === 'm' ? nanti.rencana(0).k : '';
     tandaPeta();
     /* menang karena semua lawan tumbang hanya untuk yang masih berdiri */
@@ -1151,8 +1176,8 @@ const netTake = d => {
     for (let i = 0; i + 11 < s.length; i += 12) {
       const u = EN.get((g(i) << 16) | (g(i + 1) << 8) | g(i + 2));
       if (!u || u.k !== 'unit') continue;
-      const x = ((g(i + 3) << 8) | g(i + 4)) / 160,
-        z = ((g(i + 5) << 8) | g(i + 6)) / 160,
+      const x = ((g(i + 3) << 8) | g(i + 4)) / SK(),
+        z = ((g(i + 5) << 8) | g(i + 6)) / SK(),
         fl = g(i + 8),
         dm = ((g(i + 9) << 16) | (g(i + 10) << 8) | g(i + 11)) / 10,
         nw = u.tx == null,

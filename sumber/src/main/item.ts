@@ -3,7 +3,7 @@ import { kini, nanti } from '../inti/kini';
 import * as T from 'three';
 import { fmt, touchy } from '../inti/dasar';
 import { U, dec } from '../data/unit';
-import { HX, LEND, SKILL, SK_LV } from '../data/hero';
+import { HX, LEND, SKILL, SK_LV, asal } from '../data/hero';
 import { CLS, ITEM, TR, UNIQ_MAX, dasar, gabung, odds, sisa } from '../data/item';
 import { S, isBot, mates, owner, tune } from '../inti/kerajaan';
 import { free, hgt, idx, inn } from '../peta/peta';
@@ -22,8 +22,8 @@ const AUTO = 9;
 /* capOf = jumlah slot jenis t (hero: di level lv), slots = yang sudah terbuka untuk unit u: slot pasukan terbuka di Balai level LEND.lv. Item yang sudah dibawa tetap berlaku walaupun Balai itu hancur. usable = pembawa jenis who boleh membawa item t, suits = who pembawa yang cocok */
 const capOf = (t, lv?) => (U[t].hero ? HX[lv].slot : U[t].slot || 0),
   slots = u => (u.camp ? 0 : U[u.type].hero || u.foe === 1 || u.duel || hallLv(u.foe) >= LEND.lv ? capOf(u.type, u.lv) : 0),
-  usable = (t, who) => !ITEM[t].only || (!U[who].hero && !ITEM[t].hero) || ITEM[t].only.includes(who),
-  suits = (t, who) => !!(ITEM[t].fit?.includes(who) || ITEM[t].only?.includes(who)),
+  usable = (t, who) => !ITEM[t].only || (!U[who].hero && !ITEM[t].hero) || ITEM[t].only.includes(asal(who)),
+  suits = (t, who) => !!(ITEM[t].fit?.includes(asal(who)) || ITEM[t].only?.includes(asal(who))),
   names = l => listing(l.map(k => U[k].n)),
   lockS = `Pasukan baru bisa membawa item di Balai level ${LEND.lv}.`;
 nanti.slots = slots;
@@ -50,15 +50,16 @@ const sift = (t, lv, bag) => {
 const openAt = (u, i) => (U[u.type].hero ? Object.keys(HX).find(l => +l > u.lv && HX[l].slot > i) : undefined);
 /* forT = nama pembawa di daftar l untuk item t */
 /* everyH = item khusus hero yang bisa dibawa semua jenis hero */
-const everyH = t => !!ITEM[t].hero && Object.keys(U).every(k => !U[k].hero || ITEM[t].only.includes(k)),
+const everyH = t => !!ITEM[t].hero && Object.keys(U).every(k => !U[k].hero || ITEM[t].only.includes(asal(k))),
   forT = (t, l) => (everyH(t) ? 'Semua hero' : l ? names(l) : 'Semua pembawa'),
   hitsT = t => (ITEM[t].aura ? 'Semua hero dan pasukan dalam auranya' : forT(t, ITEM[t].only)),
   kindT = t => CLS[ITEM[t].cls] + (everyH(t) ? ' khusus hero' : ITEM[t].only ? ' khusus ' + names(ITEM[t].only) : '');
 /* penjelasan item t untuk pembawa jenis who. Tanpa who, nilai untuk pembawa yang cocok ikut disebut */
 const itemT = (t, who?) => {
   const o = ITEM[t],
-    fit = o.fit?.includes(who);
-  if (who && o.only && !o.only.includes(who)) return `Tidak berefek untuk ${U[who].n}, hanya untuk ${everyH(t) ? 'hero' : names(o.only)}.`;
+    fit = o.fit?.includes(asal(who));
+  if (who && o.only && !o.only.includes(asal(who)))
+    return `Tidak berefek untuk ${U[who].n}, hanya untuk ${everyH(t) ? 'hero' : names(o.only)}.`;
   if ('dur' in o)
     return who
       ? `${SKILL[who][1][0]} berlangsung ${dec(o.dur)} detik lebih lama.`

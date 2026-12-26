@@ -1,0 +1,2620 @@
+/* TAMPILAN SAAT BERMAIN. Petanya yang utama: di tepi layar hanya ada baris tipis, dan panel baru terbuka kalau ditekan.
+   Bahannya tiga: kayu berbingkai perunggu untuk papan dan panel, medali bundar untuk hero, peta mini, jam, dan tombol utama, serta kertas untuk tulisan (misi dan pesan).
+   Atas (header): sumber daya, jam, kerajaan dan tombol. Di bawahnya di kiri: catatan petunjuk dan misi (#misi). Kanan: hero. Bawah (footer): peta mini, lalu #baki berisi yang dipilih atau baris tombol (core) dan kartunya (cmd).
+   --g = jarak dari tepi, --hud = warna kayu, --hud2 dan --hud3 = tombol di dalamnya, --sun = emas, --pr = perunggu untuk medali, --bk = bingkai papan, --m = peta mini, --t = tinggi baris atas, --k dan --kt = lebar dan tinggi kartu */
+:root {
+  --hud: #2e1d13;
+  --hud2: #4a3223;
+  --hud3: #5f4330;
+  --sun: #f5c64f;
+  --tepi: #170c06;
+  --kertas: #ecd9ae;
+  --tinta: #3a2414;
+  --pr: conic-gradient(
+    from 220deg,
+    #6d451f,
+    #c9964f 12%,
+    #f3d79a 21%,
+    #a3713a 33%,
+    #6d451f 50%,
+    #b98545 63%,
+    #ecca8c 72%,
+    #8a5c2a 86%,
+    #6d451f
+  );
+  --kayu:
+    repeating-linear-gradient(91deg, #ffffff05 0 2px, #0000 2px 7px, #00000012 7px 9px, #0000 9px 16px), linear-gradient(#3b271b, #291910);
+  --bk: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2248%22 height=%2248%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23e9c27c%22/%3E%3Cstop offset=%22.45%22 stop-color=%22%23a3713a%22/%3E%3Cstop offset=%221%22 stop-color=%22%236d451f%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M9 0H39L48 9V39L39 48H9L0 39V9Z%22 fill=%22%23170c06%22/%3E%3Cpath d=%22M10.500 4H37.500L44 10.500V37.500L37.500 44H10.500L4 37.500V10.500Z%22 fill=%22%23321f15%22 stroke=%22url%28%23g%29%22 stroke-width=%223.400%22/%3E%3Cpath d=%22M12.300 7.500H35.700L40.500 12.300V35.700L35.700 40.500H12.300L7.500 35.700V12.300Z%22 fill=%22none%22 stroke=%22%23170c06%22 stroke-width=%221.600%22/%3E%3Ccircle cx=%229%22 cy=%229%22 r=%222.6%22 fill=%22%23f3d79a%22 stroke=%22%231a0d06%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2239%22 cy=%229%22 r=%222.6%22 fill=%22%23f3d79a%22 stroke=%22%231a0d06%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%229%22 cy=%2239%22 r=%222.6%22 fill=%22%23f3d79a%22 stroke=%22%231a0d06%22 stroke-width=%221.4%22/%3E%3Ccircle cx=%2239%22 cy=%2239%22 r=%222.6%22 fill=%22%23f3d79a%22 stroke=%22%231a0d06%22 stroke-width=%221.4%22/%3E%3C/svg%3E');
+  --g: 12px;
+  --r: 6px;
+  --t: 40px;
+  --k: 72px;
+  --kt: 78px;
+  --atas: 44px;
+  --m: clamp(128px, 22vh, 190px);
+}
+#app > header,
+#app > footer {
+  position: absolute;
+  left: var(--g);
+  right: var(--g);
+  pointer-events: none;
+}
+#app > header {
+  top: var(--g);
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+#app > footer {
+  bottom: var(--g);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) max(0px, var(--nw) - var(--g));
+  gap: 8px;
+  align-items: end;
+}
+#baki {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: var(--up);
+}
+/* tidak ada yang dipilih: kartunya di atas baris tombol */
+#baki:has(.dok) {
+  flex-direction: column-reverse;
+  align-items: center;
+}
+/* papan kayu berbingkai perunggu */
+:is(#res, #clk, #d-side summary, #sides, #core, #cmd, #ajak, #berkah, #tip) {
+  border: 7px solid var(--hud);
+  border-image: var(--bk) 14 fill;
+  background: none;
+  pointer-events: auto;
+}
+/* medali: isi yang gelap dengan cincin perunggu */
+:is(#ctl > button, .md, #cakram, #heroes > button, #heroes .ju, #b-cat) {
+  border: 3px solid transparent;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 30%, #5b3f2c, #26170e 75%) padding-box,
+    var(--pr) border-box;
+  box-shadow:
+    0 0 0 1px var(--tepi),
+    0 2px 4px #0008;
+  pointer-events: auto;
+}
+/* tombol di dalam papan */
+:is(#core, #ajak, #sides) button {
+  border: 1px solid var(--tepi);
+  background: linear-gradient(var(--hud3), var(--hud2));
+  box-shadow: inset 0 1px #ffffff24;
+}
+:is(#core, #ajak, #sides) button:hover {
+  background: linear-gradient(#705039, #573b29);
+}
+:is(#core, #cmd, #heroes, #ctl, #d-side, #misi) :is(button, summary):focus-visible {
+  outline-offset: -3px;
+}
+[hidden]:is(#res div, #v-raid, #d-side, #core, #cmd, #bagb, #tip, #misi, #ajak, #berkah, #e-s) {
+  display: none;
+}
+
+/* ===== BARIS ATAS ===== */
+#res,
+#clk {
+  display: flex;
+  align-items: center;
+  height: var(--t);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+#res {
+  justify-self: start;
+  gap: 16px;
+  padding: 0 8px;
+}
+#res div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 4px;
+}
+#res svg {
+  width: 22px;
+  height: 22px;
+  margin: -3px 0;
+}
+#res b {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+  text-shadow: 0 1px 1px #000a;
+}
+#res .no {
+  background: var(--red);
+  box-shadow: 0 0 0 4px var(--red);
+}
+/* populasi lewat batas karena Rumah roboh */
+#r-pop.lewat b {
+  color: #ffb199;
+}
+/* jam: nama harinya di kiri, sisa waktunya di kanan, dan cakram matahari atau bulan di tengah. Cincinnya berkurang sampai senja atau fajar */
+#clk {
+  position: relative;
+  display: grid;
+  grid-template: 100% / minmax(72px, 1fr) 56px minmax(72px, 1fr);
+  gap: 8px;
+}
+#v-fase {
+  justify-self: end;
+  font:
+    700 19px/26px 'Grenze Gotisch',
+    serif;
+  color: var(--kertas);
+}
+#v-time {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+}
+#cakram {
+  --p: 100;
+  position: relative;
+  width: 58px;
+  height: 58px;
+  margin: -16px -1px;
+}
+#cakram::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--sun) calc(var(--p) * 1%), #140a05 0);
+}
+#cakram svg {
+  position: absolute;
+  inset: 5px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(#5fb0e0, #bfe4ee);
+  box-shadow: 0 0 0 1px var(--tepi);
+}
+#clk.mlm #cakram::before {
+  background: conic-gradient(#a9b8ff calc(var(--p) * 1%), #0c0f22 0);
+}
+#clk.mlm #cakram svg {
+  background: linear-gradient(#161b45, #3a4585);
+}
+/* arah datangnya monster, jumlahnya, atau lamanya bermain: pita di bawah cakram */
+#clk :is(#v-raid, #v-tot) {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 16px);
+  transform: translateX(-50%);
+  padding: 0 12px;
+  border-radius: 3px;
+  font-size: 14px;
+  line-height: 22px;
+}
+#clk #v-raid {
+  background: #8f2f1b;
+  color: #ffe9cf;
+  box-shadow:
+    0 0 0 1px var(--tepi),
+    inset 0 1px #ffffff2e;
+}
+#clk #v-raid.now {
+  background: #b53a1f;
+}
+#clk :is(#v-raid, #v-tot) b {
+  font-weight: 800;
+}
+#clk #v-raid :is(b, i) {
+  margin-left: 6px;
+  font-style: normal;
+}
+#clk.mode-m #v-raid b {
+  margin: 0;
+}
+#clk #v-tot {
+  color: var(--ink);
+  text-shadow:
+    0 1px 2px #000,
+    0 0 3px #000;
+}
+#clk #v-tot b {
+  margin-left: 4px;
+}
+/* di mode perang jamnya sendiri sudah menunjukkan lamanya bermain */
+#clk:not(.mode-m) #v-tot,
+#clk:has(#v-raid:not([hidden])) #v-tot {
+  display: none;
+}
+#ctl {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#ctl > button {
+  width: var(--t);
+  height: var(--t);
+  min-height: 0;
+  padding: 0;
+}
+#ctl > .dev {
+  width: auto;
+  padding: 0 12px;
+  border-radius: 20px;
+}
+#ctl > button:hover,
+#d-side summary:hover {
+  filter: brightness(1.2);
+}
+#ctl svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: auto;
+}
+#d-side {
+  position: relative;
+}
+#d-side summary {
+  height: var(--t);
+  min-height: 0;
+  padding: 0 8px;
+}
+#d-side summary::after {
+  display: none;
+}
+#dots {
+  display: grid;
+  grid-template-columns: repeat(6, 8px);
+  gap: 4px;
+}
+#dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--c);
+}
+#dots .out {
+  opacity: 0.3;
+}
+
+/* ===== KERAJAAN DAN ALIANSI ===== */
+#sides {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 3;
+  width: 292px;
+  max-height: 56vh;
+  overflow: auto;
+  margin: 0;
+  padding: 4px 12px;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+#sides li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 4px 0;
+  align-items: center;
+  line-height: 1.25;
+}
+#sides i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--c);
+}
+#sides b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#sides span {
+  color: var(--dim);
+  font-size: 15px;
+}
+#sides .out {
+  opacity: 0.6;
+}
+#sides .out b {
+  text-decoration: line-through;
+}
+#sides .aku {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 40px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--hud3);
+}
+#sides .bk {
+  display: block;
+  padding: 0;
+}
+#sides .bk > button {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  width: calc(100% + 16px);
+  min-height: 36px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  font-weight: inherit;
+}
+#sides .bk > button:is(:hover, [aria-expanded='true']) {
+  background: var(--hud2);
+}
+#sides .kawan span {
+  color: var(--sun);
+}
+#sides .bk > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+:is(#sides .aku button, #sides .bk > div button, #ajak button) {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 5px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#sides .bk p {
+  margin: 8px 0 12px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--dim);
+}
+/* tombol emas = yang disarankan */
+:is(#sides .bk > div, #ajak, #info, #info .jb, #misi, #berkah) .id {
+  border: 1px solid #5b3510;
+  background: linear-gradient(#ffdf85, #d99a34);
+  color: #2d1808;
+  font-weight: 800;
+  box-shadow: inset 0 1px #fff6;
+}
+:is(#sides .bk > div, #ajak, #info, #info .jb, #misi, #berkah) .id:hover {
+  background: linear-gradient(#ffe9a6, #e6aa47);
+}
+
+/* ===== PETUNJUK DAN MISI ===== selembar kertas di kiri atas. Tombol silang melipatnya menjadi medali gulungan (#b-cat) */
+#misi {
+  position: absolute;
+  left: var(--g);
+  top: calc(var(--g) + var(--atas) + 8px);
+  max-width: 292px;
+  pointer-events: none;
+}
+#misi section,
+#toast {
+  border: 1px solid #6d451f;
+  border-radius: 3px;
+  background: radial-gradient(120% 90% at 50% 40%, #0000 60%, #b98a4a59), var(--kertas);
+  color: var(--tinta);
+  box-shadow:
+    inset 0 0 0 2px #f7ebcb,
+    inset 0 0 0 3px #b98a4a80,
+    0 2px 5px #0007;
+}
+#misi section {
+  position: relative;
+  padding: 8px 10px 8px 12px;
+  pointer-events: auto;
+}
+#misi section > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 500;
+}
+#misi section > div + div {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #b98a4a80;
+}
+/* baris pertama memberi tempat untuk tombol silang */
+#misi section > div:first-child {
+  padding-right: 26px;
+}
+#misi p {
+  margin: 0;
+}
+#misi p b {
+  display: block;
+  font:
+    700 17px/18px 'Grenze Gotisch',
+    serif;
+  color: #8f2f1b;
+}
+#misi section button {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid #5b3510;
+  border-radius: 4px;
+  background: linear-gradient(#6b4a33, #4a3223);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 800;
+  box-shadow: inset 0 1px #ffffff2e;
+}
+#misi section .tt {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #7a5630;
+}
+#misi .tt svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+}
+#b-cat {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  color: var(--kertas);
+}
+#b-cat svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: auto;
+}
+/* ada petunjuk atau misi yang belum dibaca */
+#b-cat i {
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e4532f;
+  box-shadow: 0 0 0 1px var(--tepi);
+}
+
+/* ===== HERO ===== medali di kanan. Cincin di dalamnya = HP, medali kecil di kirinya = jurus */
+#heroes {
+  --h: 54px;
+  position: absolute;
+  right: var(--g);
+  top: calc(var(--g) + var(--atas) + 12px);
+  display: grid;
+  grid-auto-rows: var(--h);
+  justify-items: end;
+  gap: 6px;
+  pointer-events: none;
+}
+#heroes > button {
+  position: relative;
+  width: var(--h);
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+#heroes > button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--c, var(--leaf)) calc(var(--v, 100) * 1%), #140a05 0);
+}
+#heroes img {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  border-radius: 50%;
+  background: linear-gradient(#7d9bb0, #37495a);
+  box-shadow: 0 0 0 1px var(--tepi);
+  object-fit: cover;
+}
+#heroes > button:hover img {
+  filter: brightness(1.12);
+}
+#heroes > .on {
+  background:
+    radial-gradient(#26170e, #26170e) padding-box,
+    linear-gradient(#fff3c8, var(--sun)) border-box;
+  box-shadow:
+    0 0 0 1px var(--tepi),
+    0 0 0 3px var(--sun);
+}
+#heroes kbd {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  min-width: 17px;
+  border-radius: 4px;
+  background: var(--tepi);
+  color: var(--kertas);
+  font:
+    800 13px/17px 'Alegreya Sans',
+    sans-serif;
+  font-variant-numeric: lining-nums;
+}
+#heroes small {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  transform: translateX(-50%);
+  font-size: 12.5px;
+  line-height: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow:
+    0 1px 2px #000,
+    0 0 3px #000;
+}
+#heroes .off img {
+  filter: grayscale(1) brightness(0.6);
+}
+#heroes .ju {
+  position: absolute;
+  right: calc(100% - 4px);
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  border-width: 2px;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+#heroes .ju.ok {
+  background:
+    radial-gradient(circle at 50% 25%, #ffe9a0, #e09a2c 80%) padding-box,
+    var(--pr) border-box;
+  color: #4a2208;
+}
+.ju svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ===== PESAN ===== */
+#toast {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: calc(var(--g) + var(--atas) + 44px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(400px, calc(100% - 32px));
+  padding: 8px 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+/* tidak menutupi kartu yang sedang ditampilkan */
+#app:has(:is(#ajak:not([hidden]), #berkah:not([hidden]))) > #toast {
+  top: auto;
+  bottom: calc(var(--kaki, 60px) + 12px);
+}
+
+/* ===== PETA MINI ===== lautnya tembus pandang, jadi yang terlihat hanya pulaunya */
+#mini {
+  display: block;
+  width: var(--m);
+  height: var(--m);
+  border: 5px solid transparent;
+  border-radius: 10px;
+  background:
+    radial-gradient(#1f5a68, #123640) padding-box,
+    var(--pr) border-box;
+  box-shadow:
+    0 0 0 1px var(--tepi),
+    0 2px 6px #0008;
+  touch-action: none;
+  cursor: crosshair;
+  pointer-events: auto;
+}
+#mini.bulat {
+  border-radius: 50%;
+}
+/* di HP setelah diketuk */
+#app #mini.besar {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  width: min(94vw, 88vh);
+  height: min(94vw, 88vh);
+  transform: translate(-50%, -50%);
+  z-index: 5;
+}
+/* sembunyikan tampilan: yang tersisa hanya baris atas, dan panel kalau ada yang dipilih */
+#app.bersih :is(#heroes, #mini, #misi, #core:has(.dok, .jb), #cmd:has(> .hl)) {
+  display: none;
+}
+#app.bersih #b-lipat {
+  background:
+    radial-gradient(#ffe9a0, #e09a2c) padding-box,
+    var(--pr) border-box;
+  color: #3a2008;
+}
+
+/* ===== BARIS TOMBOL ===== medali di atas papan namanya */
+#core {
+  display: flex;
+  max-width: 100%;
+}
+#info {
+  flex: 1;
+  font-size: 15px;
+}
+#core:has(.dok) {
+  border: 0;
+}
+.dok {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 84px;
+  justify-content: center;
+}
+/* papan nama di belakang medalinya */
+.dok::before {
+  content: '';
+  position: absolute;
+  inset: 30px -8px 0;
+  border: 7px solid var(--hud);
+  border-image: var(--bk) 14 fill;
+}
+#info .dok button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 0;
+  padding: 0 0 7px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 700;
+  color: var(--kertas);
+  white-space: nowrap;
+}
+.md {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+}
+.md img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: contain;
+}
+.md svg {
+  width: 24px;
+  height: 24px;
+  color: var(--kertas);
+}
+#info .dok button:hover .md {
+  filter: brightness(1.2);
+}
+#info .dok [aria-pressed='true'] {
+  color: var(--sun);
+}
+.dok [aria-pressed='true'] .md {
+  background:
+    radial-gradient(circle at 50% 30%, #c08a3f, #5e3b18 80%) padding-box,
+    linear-gradient(#fff3c8, var(--sun)) border-box;
+}
+/* jumlahnya, dan yang menganggur */
+.dok :is(b, i) {
+  position: absolute;
+  top: -2px;
+  left: calc(50% + 10px);
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--tepi);
+  color: var(--ink);
+  font-style: normal;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.dok i {
+  left: auto;
+  right: calc(50% + 10px);
+  background: var(--sun);
+  color: #2d1808;
+}
+/* panel yang dibuka dari baris tombol */
+.kr {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.kr > section {
+  display: grid;
+  gap: 8px;
+  padding: 6px;
+  border: 7px solid var(--hud);
+  border-image: var(--bk) 14 fill;
+}
+#info .kr section button {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 5px;
+  font-weight: 700;
+}
+.kh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kh b {
+  font:
+    700 20px/24px 'Grenze Gotisch',
+    serif;
+  color: var(--kertas);
+  white-space: nowrap;
+}
+.mau {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-weight: 700;
+}
+.kh .mau b {
+  font:
+    800 17px/24px 'Alegreya Sans',
+    sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  min-width: 22px;
+  text-align: center;
+}
+#info .kr .st1 {
+  width: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+#info .kr .st1:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.kt {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(88px, 1fr));
+  gap: 4px;
+}
+.ko {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 0 4px 6px;
+  border-radius: 8px;
+  background: #160c0699;
+  box-shadow:
+    inset 0 0 0 1px #00000080,
+    0 1px #ffffff14;
+}
+#info .kr .ko > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ko img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.ko b {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ko i {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--sun);
+}
+.ko > span {
+  font-size: 14px;
+  line-height: 16px;
+  color: var(--dim);
+}
+.ko > div {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.ko.off :is(img, span) {
+  opacity: 0.45;
+}
+.sg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: #160c0699;
+  box-shadow:
+    inset 0 0 0 1px #00000080,
+    0 1px #ffffff14;
+}
+#info .kr .sg button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+#info .kr .sg [aria-pressed='true'] {
+  border-color: #5b3510;
+  background: linear-gradient(#f7ebcb, #d9bd85);
+}
+.kr section > p {
+  max-width: 42ch;
+  line-height: 1.3;
+}
+
+/* ===== MODE PERANG KERAJAAN, TIDAK ADA YANG DIPILIH ===== kegiatan pekerja (jb) dan kartu Balai (hl) */
+.jb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+}
+#info .jb button {
+  border: 0;
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: 32px auto;
+  gap: 0 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 2px 12px 2px 6px;
+  text-align: left;
+  background: none;
+  border-radius: 7px;
+}
+#info .jb button:hover {
+  background: var(--hud2);
+}
+.jb :is(img, svg) {
+  grid-row: 1/3;
+  width: 32px;
+  height: 36px;
+  object-fit: contain;
+}
+.jb svg {
+  height: 26px;
+  color: var(--sun);
+}
+.jb b {
+  align-self: end;
+  font-size: 17px;
+  line-height: 18px;
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.jb span {
+  align-self: start;
+  font-size: 14px;
+  line-height: 16px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+#info .jb .id span {
+  color: inherit;
+}
+#cmd:has(> .hl) {
+  display: block;
+  border: 0;
+}
+.hl {
+  display: grid;
+  gap: 4px;
+  max-height: 40vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.hc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  border: 7px solid var(--hud);
+  border-image: var(--bk) 14 fill;
+}
+.hc > [data-a^='go'] {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 40px auto;
+  gap: 0 8px;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 12px 0 4px;
+  text-align: left;
+  background: none;
+  border-radius: var(--r);
+}
+.hc > [data-a^='go']:hover {
+  background: var(--hud2);
+}
+.hc img {
+  grid-row: 1/3;
+  width: 40px;
+  height: 44px;
+  object-fit: contain;
+}
+.hc > [data-a^='go'] b {
+  align-self: end;
+  font-size: 17px;
+  line-height: 19px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hc span {
+  align-self: start;
+  font-size: 14px;
+  line-height: 17px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+/* HP yang berkurang atau kemajuan bangunan */
+.hc > i {
+  position: absolute;
+  inset: auto 12px 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: #140b07;
+  overflow: hidden;
+}
+.hc u {
+  display: block;
+  height: 100%;
+}
+.hc > [data-a^='uph'] {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  margin-right: 12px;
+  padding: 0;
+  border-radius: 8px;
+  background: var(--sun);
+  color: #2d1b10;
+  overflow: hidden;
+}
+.hc > [data-a^='uph']:hover {
+  background: #ffdb70;
+}
+.hc > .poor {
+  opacity: 0.55;
+}
+.hc > [data-a^='uph'] > :not(.sy) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hc .sy {
+  display: grid;
+  place-content: center;
+  height: 100%;
+}
+.hc .sy svg {
+  width: 20px;
+  height: 20px;
+}
+/* di layar sentuh tidak ada tip, jadi harganya tertulis di samping tombol kuning */
+@media (hover: none) {
+  .hc > [data-a^='uph'] {
+    width: 44px;
+    height: 44px;
+    margin: 0 4px 0 64px;
+    overflow: visible;
+  }
+  .hc > [data-a^='uph'] > .c {
+    inset: 0 calc(100% + 12px) 0 auto;
+    display: grid;
+    align-content: center;
+    justify-content: end;
+    gap: 1px;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: 15px;
+    line-height: 19px;
+  }
+  .hc .c em {
+    gap: 4px;
+  }
+  .hc .c svg {
+    width: 16px;
+    height: 16px;
+  }
+  .hc .c .p {
+    display: none !important;
+  }
+}
+
+/* ===== YANG DIPILIH ===== gambar di kiri; nama, HP, dan keterangannya di kanan; tombolnya selebar panel */
+#core:has(#info > img) {
+  width: max-content;
+  min-width: min(100%, 320px);
+  max-width: min(100%, 460px);
+}
+#info:has(> img) {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 0 12px;
+  align-content: start;
+  max-height: 44vh;
+  overflow-y: auto;
+  padding: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+#info > img {
+  grid-row: 1 / span 4;
+  width: 68px;
+  height: 68px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background:
+    linear-gradient(#7d9bb0, #37495a) padding-box,
+    var(--pr) border-box;
+  box-shadow: 0 0 0 1px var(--tepi);
+  object-fit: contain;
+}
+#info > img + div {
+  display: contents;
+}
+#info > img + div > * {
+  grid-column: 2;
+}
+#info h2 {
+  margin: 0;
+  font:
+    700 24px/24px 'Grenze Gotisch',
+    serif;
+  color: var(--kertas);
+}
+#info p {
+  margin: 0;
+  color: var(--dim);
+  line-height: 1.25;
+}
+#info .hp {
+  height: 16px;
+  margin: 4px 0 2px;
+}
+#info .hp b {
+  font-size: 13px;
+  line-height: 16px;
+}
+#info .row {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+#info .row button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 15px;
+  border-radius: 5px;
+}
+#info [aria-pressed='true'] {
+  border-color: #5b3510;
+  background: linear-gradient(#f7ebcb, #d9bd85);
+  color: var(--tinta);
+  font-weight: 800;
+}
+.q {
+  position: relative;
+  width: 40px;
+  overflow: hidden;
+}
+#info .row .q {
+  padding: 2px;
+}
+.q img {
+  display: block;
+  width: 36px;
+  height: 32px;
+  object-fit: contain;
+}
+.q u {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--leaf);
+  width: 0;
+}
+.bar {
+  height: 6px;
+  margin-top: 6px;
+  max-width: 260px;
+  border-radius: 3px;
+  background: #140b07;
+  overflow: hidden;
+}
+.bar u {
+  display: block;
+  height: 100%;
+  background: var(--leaf);
+  width: 0;
+}
+#info .mend {
+  padding: 2px 12px;
+  text-align: left;
+  line-height: 1.15;
+  box-shadow: inset 0 0 0 2px var(--leaf);
+}
+.mend b {
+  display: inline;
+  font-size: 15px;
+}
+.mend small {
+  margin-left: 6px;
+  font-size: 14px;
+  color: var(--dim);
+}
+/* tas */
+#bagb {
+  flex: none;
+  padding: 5px 5px 5px 8px;
+}
+#bagb h3 {
+  display: none;
+}
+.bag {
+  display: flex;
+  gap: 4px;
+}
+#bagb .bag {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+}
+#core .bag button {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.05;
+  color: var(--dim);
+  background: #160c06;
+  border: 1px solid #7a5527;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 4px #000;
+}
+#core .bag button:hover {
+  border-color: var(--ink);
+}
+#core .bag .has {
+  background: radial-gradient(#5f4330, #2a1a10);
+}
+#core .bag .lock {
+  border-color: transparent;
+}
+.bag img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* tingkat item, di pojok gambarnya */
+.pl {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--sun);
+  color: #2d1b10;
+  font:
+    800 12px/16px 'Alegreya Sans',
+    sans-serif;
+}
+/* pasukan yang dipilih bersama-sama, satu gambar per unit atau per jenis */
+.us {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+#info .us button {
+  position: relative;
+  width: 36px;
+  min-height: 0;
+  padding: 2px 2px 7px;
+  border-radius: 7px;
+}
+.us img {
+  display: block;
+  width: 100%;
+  height: 28px;
+  object-fit: contain;
+}
+.us i {
+  position: absolute;
+  inset: auto 4px 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: #140b07;
+  overflow: hidden;
+}
+.us u {
+  display: block;
+  height: 100%;
+}
+.us em {
+  position: absolute;
+  right: 0;
+  top: 0;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 0 7px;
+  background: #140b07;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 800;
+  font-variant-numeric: lining-nums;
+}
+
+/* ===== KARTU ===== gambar, nama, lalu harga. Penjelasannya ada di tip */
+#cmd {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max(var(--k), 84px);
+  gap: 4px;
+  max-width: 100%;
+}
+#cmd:has(> :nth-child(5)) {
+  grid-auto-columns: var(--k);
+}
+#cmd:has(> :nth-child(7)) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(5, var(--k));
+}
+#cmd:has(> :nth-child(14)) {
+  grid-template-columns: repeat(15, var(--k));
+}
+#cmd > button {
+  position: relative;
+  height: var(--kt);
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--tepi);
+  border-radius: 4px;
+  background: radial-gradient(90% 70% at 50% 35%, #6b4c36, #35231a);
+  box-shadow: inset 0 0 0 1px #a3713a66;
+  overflow: hidden;
+}
+#cmd > button:hover {
+  background: radial-gradient(90% 70% at 50% 35%, #8a6549, #4a3223);
+  box-shadow: inset 0 0 0 1px #ecca8c;
+}
+#cmd > button.on {
+  background: linear-gradient(#ffdf85, #d99a34);
+  color: #2d1808;
+}
+#cmd > button > img {
+  position: absolute;
+  inset: 2px 0 auto;
+  width: 100%;
+  height: calc(100% - 37px);
+  object-fit: contain;
+}
+#cmd .gt {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 8px auto 0;
+}
+#cmd > button > b {
+  position: absolute;
+  inset: auto 1px 18px;
+  font-size: 13.5px;
+  letter-spacing: -0.2px;
+  line-height: 15px;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cmd > button > span:not(.c):not(.lk) {
+  display: none;
+}
+#cmd > .poor > img {
+  opacity: 0.55;
+}
+#cmd > button:has(.lk) > img {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+#cmd > button > :is(.c, .lk) {
+  position: absolute;
+  inset: auto 0 0;
+  height: 17px;
+  background: #160c06b3;
+  font-size: 13px;
+  line-height: 17px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#cmd > button > .lk {
+  color: var(--dim);
+  text-align: center;
+}
+#cmd .c {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: lining-nums;
+}
+#cmd .c em {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  font-style: normal;
+}
+#cmd .c em.no {
+  color: #ff9d80;
+}
+#cmd > button .c svg {
+  width: 11px;
+  height: 11px;
+}
+#cmd > button.on .c,
+#cmd > button.on .c em.no {
+  background: none;
+  color: #2d1808;
+}
+#cmd > button:has(.lk) > .c,
+#cmd > button > .c:empty,
+#cmd > button .c .p,
+#cmd kbd:empty,
+#cmd > button > :is(.sy, .bd) {
+  display: none;
+}
+#cmd kbd {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 15px;
+  font:
+    800 12px/15px 'Alegreya Sans',
+    sans-serif;
+  text-align: center;
+  color: var(--dim);
+}
+#cmd > button.on kbd {
+  color: inherit;
+}
+#cmd > button > :is(.sy, .bd) {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  display: grid;
+  place-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #1c110b;
+  color: var(--sun);
+  font-style: normal;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 800;
+}
+#cmd .sy svg {
+  width: 12px;
+  height: 12px;
+}
+/* skill hero */
+#cmd:has(> .sk) {
+  display: block;
+}
+#cmd .sk {
+  display: grid;
+  gap: 6px;
+  width: 300px;
+  padding: 5px;
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+#cmd .sk p {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  align-items: baseline;
+  margin: 0;
+}
+#cmd .sk b {
+  font-size: 15.5px;
+}
+#cmd .sk em {
+  font-style: normal;
+  color: var(--sun);
+}
+#cmd .sk span {
+  grid-column: 1/-1;
+  color: var(--dim);
+}
+/* keterangan kartu di bawah kursor, melayang di atas kartunya */
+#tip {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 320px;
+  max-width: calc(100% - 2 * var(--g));
+  padding: 3px 6px 4px;
+  line-height: 1.3;
+  pointer-events: none;
+}
+#tip h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font:
+    700 20px/22px 'Grenze Gotisch',
+    serif;
+  color: var(--kertas);
+}
+#tip kbd {
+  min-width: 20px;
+  font:
+    800 14px/20px 'Alegreya Sans',
+    sans-serif;
+  text-align: center;
+  border-radius: 4px;
+  background: var(--hud2);
+}
+#tip p {
+  margin: 2px 0 0;
+  color: var(--dim);
+  font-size: 15px;
+}
+#tip .c {
+  display: flex;
+  gap: 12px;
+  margin-top: 2px;
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+}
+#tip .c:empty {
+  display: none;
+}
+#tip .c em {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-style: normal;
+}
+#tip .c .no {
+  color: #ff9d80;
+}
+#tip .c svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ===== AJAKAN DAN BERKAH ===== satu baris tipis di bawah jam */
+#ajak,
+#berkah {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(var(--g) + var(--atas) + 44px);
+  transform: translateX(-50%);
+}
+#ajak {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(520px, calc(100% - 2 * var(--g)));
+  padding: 3px 3px 3px 8px;
+}
+/* daftar kerajaan yang terbuka sudah berisi tombol yang sama. Berkah menunggu ajakan dijawab */
+#app:has(#d-side[open]) #ajak,
+#ajak:not([hidden]) ~ #berkah {
+  display: none;
+}
+#ajak p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+#ajak i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--c);
+}
+#ajak div {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+#ajak em {
+  font-style: normal;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--dim);
+}
+#berkah {
+  width: min(580px, calc(100% - 2 * var(--g)));
+  padding: 3px;
+}
+#berkah header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 6px 4px;
+}
+#berkah h2 {
+  margin: 0;
+  font:
+    700 21px/26px 'Grenze Gotisch',
+    serif;
+  color: var(--kertas);
+}
+#berkah .nt {
+  min-height: 28px;
+  padding: 0 8px;
+  background: none;
+  color: var(--dim);
+  font-size: 14.5px;
+}
+#berkah > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+#berkah > div button {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0 8px;
+  align-items: center;
+  align-content: center;
+  min-height: 64px;
+  padding: 6px 8px;
+  border: 1px solid var(--tepi);
+  border-radius: 4px;
+  background: radial-gradient(90% 90% at 20% 50%, #6b4c36, #35231a);
+  box-shadow: inset 0 0 0 1px #a3713a66;
+  text-align: left;
+}
+#berkah > div button:hover {
+  background: radial-gradient(90% 90% at 20% 50%, #8a6549, #4a3223);
+  box-shadow: inset 0 0 0 1px #ecca8c;
+}
+#berkah img {
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: contain;
+}
+#berkah b {
+  align-self: end;
+  font-size: 15.5px;
+  line-height: 17px;
+}
+#berkah span {
+  align-self: start;
+  font-size: 14px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--dim);
+}
+#berkah.lipat {
+  width: auto;
+  padding: 0;
+  border: 0;
+}
+#berkah.lipat button {
+  min-height: 36px;
+  border-radius: 18px;
+  font-size: 15px;
+}
+
+/* layar besar: semuanya diperbesar, tulisan di peta mengikuti (skala di label.ts) */
+@media (min-width: 1680px) and (min-height: 860px) {
+  #app > :is(header, footer, #heroes, #toast, #tip, #misi, #ajak, #berkah) {
+    zoom: 1.2;
+  }
+}
+@media (min-width: 2300px) and (min-height: 1200px) {
+  #app > :is(header, footer, #heroes, #toast, #tip, #misi, #ajak, #berkah) {
+    zoom: 1.5;
+  }
+}
+@media (max-width: 1340px) {
+  :root {
+    --k: 66px;
+  }
+}
+@media (max-width: 1240px) {
+  #cmd:has(> :nth-child(14)) {
+    grid-template-columns: repeat(8, var(--k));
+  }
+  #res {
+    gap: 12px;
+  }
+  /* kartu berkah yang terbuka memakai tempat catatan */
+  #app:has(#berkah:not([hidden], .lipat)) #misi {
+    display: none;
+  }
+}
+/* layar sentuh: sasaran jari lebih besar */
+@media (hover: none) {
+  #heroes kbd {
+    display: none;
+  }
+  #heroes .ju {
+    width: 38px;
+    height: 38px;
+    margin-top: -19px;
+  }
+  #info .row button,
+  #info .kr section button {
+    min-height: 40px;
+  }
+  #info .kr .st1 {
+    width: 34px;
+    min-width: 34px;
+    min-height: 36px;
+  }
+  #misi section button {
+    min-height: 34px;
+  }
+  #misi section .tt {
+    width: 34px;
+  }
+}
+/* tablet tegak dan jendela sempit: jam di baris kedua, peta mini naik ke atas panel */
+@media (max-width: 1000px) {
+  :root {
+    --atas: 94px;
+  }
+  #app > header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  #res {
+    grid-column: 1/-1;
+  }
+  #clk {
+    justify-self: start;
+  }
+  #b-snd,
+  #clk #v-tot {
+    display: none;
+  }
+  /* daftar kerajaan ikut menjadi medali */
+  #d-side summary {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    border: 3px solid transparent;
+    border-image: none;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 30%, #5b3f2c, #26170e 75%) padding-box,
+      var(--pr) border-box;
+    box-shadow:
+      0 0 0 1px var(--tepi),
+      0 2px 4px #0008;
+  }
+  #dots {
+    grid-template-columns: repeat(4, 5px);
+    gap: 2px;
+  }
+  #dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+  }
+  #app > footer {
+    grid-template-columns: minmax(0, 1fr) max(0px, var(--nw) - var(--g));
+  }
+  #mini {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+  }
+  #app:has(#v-raid:not([hidden])) #misi {
+    margin-top: 22px;
+  }
+  .jb {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #info .jb button {
+    flex: none;
+  }
+  .jb [data-a='fixall'] {
+    order: -1;
+  }
+}
+/* HP tegak */
+@media (max-width: 600px) {
+  :root {
+    --g: 8px;
+    --m: 100px;
+    --atas: 86px;
+    --kt: 74px;
+  }
+  #res {
+    justify-self: stretch;
+    justify-content: space-between;
+    height: 36px;
+    gap: 2px;
+    padding: 0 2px;
+  }
+  #res div {
+    gap: 3px;
+  }
+  #res svg {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+  }
+  #res b {
+    font-size: 15px;
+  }
+  #clk {
+    grid-template-columns: auto 46px auto;
+    gap: 6px;
+  }
+  #cakram {
+    width: 48px;
+    height: 48px;
+    margin: -11px -1px;
+  }
+  #cakram svg {
+    width: 34px;
+    height: 34px;
+    inset: 4px;
+  }
+  #v-fase {
+    font-size: 18px;
+  }
+  #v-time {
+    font-size: 17px;
+  }
+  #clk #v-raid {
+    top: calc(100% + 12px);
+    font-size: 13.5px;
+    line-height: 20px;
+  }
+  #ctl {
+    align-self: center;
+  }
+  #sides {
+    position: fixed;
+    left: var(--g);
+    right: var(--g);
+    top: calc(var(--g) + var(--atas) + 8px);
+    width: auto;
+  }
+  #sides .bk > button {
+    min-height: 44px;
+  }
+  #misi {
+    max-width: calc(100% - 2 * var(--g) - 100px);
+  }
+  #misi section {
+    padding: 6px 6px 6px 10px;
+  }
+  #misi section > div {
+    font-size: 14px;
+    line-height: 17px;
+    gap: 8px;
+  }
+  #heroes {
+    top: calc(var(--g) + var(--atas) + 10px);
+    --h: 50px;
+  }
+  #toast {
+    top: auto;
+    bottom: calc(var(--kaki, 60px) + 12px);
+    max-width: calc(100% - 2 * var(--g));
+    font-size: 15px;
+  }
+  #ajak {
+    flex-direction: column;
+    align-items: stretch;
+    width: calc(100% - 2 * var(--g));
+  }
+  #ajak button {
+    flex: 1;
+    min-height: 44px;
+  }
+  #berkah > div {
+    grid-auto-flow: row;
+  }
+  #berkah > div button {
+    min-height: 56px;
+  }
+  #berkah:not(.lipat) {
+    z-index: 4;
+    top: calc(var(--g) + var(--atas) + 8px);
+  }
+  #app > footer {
+    grid-template-columns: minmax(0, 1fr);
+    bottom: max(var(--g), var(--nb));
+  }
+  #baki {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 4px;
+    margin: 0;
+  }
+  #core,
+  #core:has(#info > img) {
+    width: auto;
+    max-width: none;
+  }
+  .dok {
+    justify-self: stretch;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .dok::before {
+    inset: 28px 0 0;
+  }
+  .kr {
+    justify-items: stretch;
+    gap: 6px;
+  }
+  .kr > section {
+    padding: 2px;
+  }
+  .kh {
+    flex-wrap: wrap;
+  }
+  .kh > .mau {
+    margin-left: auto;
+    margin-right: 0;
+  }
+  .kh > button {
+    flex: 1 1 40%;
+  }
+  .kt {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .ko {
+    padding: 0 0 4px;
+  }
+  .ko > span {
+    font-size: 13px;
+  }
+  .ko > div {
+    gap: 1px;
+  }
+  #info .kr .st1 {
+    width: 31px;
+    min-width: 31px;
+  }
+  .sg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #info .kr .sg button {
+    padding: 0 4px;
+    font-size: 14px;
+  }
+  #info .st {
+    display: none;
+  }
+  #info .row > button {
+    padding: 0 8px;
+    font-size: 14.5px;
+  }
+  #cmd {
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  #cmd:has(> :nth-child(5)) {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  #cmd:has(> :nth-child(6)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #cmd kbd {
+    display: none;
+  }
+  /* sampai empat kartu: penjelasan singkatnya ikut tertulis, karena tidak ada tip */
+  #cmd:not(:has(> :nth-child(5))) > button {
+    height: auto;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 1px;
+    padding: 4px 2px 0;
+  }
+  #cmd:not(:has(> :nth-child(5))) > button > :is(img, b, .c, .lk) {
+    position: static;
+    height: auto;
+  }
+  #cmd:not(:has(> :nth-child(5))) > button > img {
+    width: 48px;
+    height: 48px;
+  }
+  #cmd:not(:has(> :nth-child(5))) > button > span:not(.c) {
+    display: block;
+    background: none;
+    color: var(--dim);
+    font-size: 13px;
+    line-height: 15px;
+    text-align: center;
+  }
+  #cmd:not(:has(> :nth-child(5))) > button > .c {
+    align-self: end;
+    width: 100%;
+    min-height: 20px;
+    margin-top: 2px;
+  }
+  #cmd .sk {
+    width: auto;
+  }
+}
+/* HP miring: semua yang di atas satu baris, peta mini di pojok kiri bawah, hero dua kolom */
+@media (min-width: 601px) and (max-width: 1000px) and (max-height: 560px) {
+  :root {
+    --g: 8px;
+    --t: 38px;
+    --atas: 40px;
+    --m: 92px;
+    --k: 68px;
+    --kt: 62px;
+  }
+  #app > header {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  #res {
+    grid-column: auto;
+    gap: 8px;
+    padding: 0 2px;
+  }
+  #res div {
+    gap: 3px;
+  }
+  #res svg {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+  }
+  #res b {
+    font-size: 14.5px;
+  }
+  #clk {
+    grid-template-columns: auto 44px auto;
+    gap: 5px;
+  }
+  #cakram {
+    width: 46px;
+    height: 46px;
+    margin: -11px -1px;
+  }
+  #cakram svg {
+    width: 32px;
+    height: 32px;
+    inset: 4px;
+  }
+  #v-fase,
+  #v-time {
+    font-size: 17px;
+  }
+  #clk #v-raid {
+    top: calc(100% + 13px);
+    font-size: 13px;
+    line-height: 19px;
+  }
+  #ctl {
+    gap: 4px;
+  }
+  #ctl > button,
+  #d-side summary {
+    width: 36px;
+    height: 36px;
+  }
+  #app > footer {
+    grid-template-columns: auto minmax(0, 1fr) max(0px, var(--nw) - var(--g));
+  }
+  #mini {
+    position: static;
+  }
+  #app #misi {
+    max-width: 260px;
+    margin: 0;
+  }
+  #misi section > div {
+    font-size: 14px;
+    line-height: 16px;
+  }
+  /* panelnya memakai tempat catatan dan hero */
+  #app:has(.kr > section, #cmd > :nth-child(7), #berkah:not([hidden], .lipat)) #misi {
+    display: none;
+  }
+  #app:has(#cmd > :nth-child(14)) #heroes {
+    display: none;
+  }
+  #heroes {
+    top: 60px;
+    --h: 46px;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(4, var(--h));
+    column-gap: 36px;
+  }
+  #heroes .ju {
+    width: 34px;
+    height: 34px;
+    margin-top: -17px;
+  }
+  #berkah:not(.lipat) {
+    top: 60px;
+  }
+  .md {
+    width: 42px;
+    height: 42px;
+  }
+  .md img {
+    width: 34px;
+    height: 34px;
+  }
+  .dok::before {
+    inset: 24px -8px 0;
+  }
+  #core,
+  #cmd {
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  #core:has(.dok) {
+    overflow: visible;
+  }
+  #core:has(#info > img) {
+    max-width: 420px;
+  }
+  #info:has(> img) {
+    max-height: none;
+    grid-template-columns: 52px minmax(0, 1fr);
+    padding: 1px;
+  }
+  #info > img {
+    width: 52px;
+    height: 52px;
+  }
+  #info .st {
+    display: none;
+  }
+  #info .row {
+    margin-top: 6px;
+  }
+  #info .row > button {
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 14.5px;
+  }
+  #cmd:has(> :nth-child(7)) {
+    grid-template-columns: repeat(4, var(--k));
+  }
+  #cmd:has(> :nth-child(14)) {
+    grid-template-columns: repeat(8, var(--k));
+  }
+  #cmd > button > img {
+    height: calc(100% - 33px);
+  }
+  .kr {
+    gap: 4px;
+  }
+  .kr > section {
+    gap: 4px;
+    padding: 1px;
+  }
+  #info .kr section button {
+    min-height: 34px;
+  }
+  .kt {
+    grid-template-columns: repeat(5, minmax(84px, 1fr));
+  }
+  .ko {
+    padding-bottom: 4px;
+  }
+  .ko > div {
+    margin-top: 2px;
+  }
+}
+/* layar HP: tombol berkah yang terlipat di atas baris tombol, bukan di atas catatan */
+@media (max-width: 600px), (max-width: 1000px) and (max-height: 560px) {
+  #berkah.lipat {
+    top: auto;
+    bottom: calc(var(--kaki, 60px) + 16px);
+  }
+  #berkah.lipat button {
+    min-height: 42px;
+    border-radius: 21px;
+  }
+  #app:has(#berkah.lipat:not([hidden])) > #toast {
+    bottom: calc(var(--kaki, 60px) + 70px);
+  }
+  #cmd > button > b {
+    font-size: 13px;
+    letter-spacing: -0.2px;
+  }
+}
+/* HP pendek yang tegak: hero lebih kecil supaya tidak sampai ke panel */
+@media (max-width: 600px) and (max-height: 720px) {
+  :root {
+    --kt: 62px;
+  }
+  #heroes {
+    --h: 42px;
+  }
+}
+
+/* ===== UKURAN DI HP ===== semuanya lebih kecil dari di laptop, tetapi sasaran jarinya tetap sekitar 40 piksel */
+@media (max-width: 600px), (max-width: 1000px) and (max-height: 560px) {
+  :is(#res, #clk, #sides, #core, #cmd, #ajak, #berkah, .kr > section, .hc, .dok::before) {
+    border-width: 5px;
+    border-image-width: 5px;
+  }
+  #ctl > button,
+  #d-side summary {
+    width: 34px;
+    height: 34px;
+    border-width: 2px;
+  }
+  #ctl svg {
+    width: 17px;
+    height: 17px;
+  }
+  /* jari boleh sedikit meleset */
+  :is(#ctl > button, #d-side summary, #heroes .ju)::after {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: -5px;
+    border: 0;
+    transform: none;
+  }
+  #ctl > button,
+  #d-side summary {
+    position: relative;
+  }
+  .md {
+    width: 38px;
+    height: 38px;
+    border-width: 2px;
+  }
+  .md img {
+    width: 32px;
+    height: 32px;
+  }
+  .md svg {
+    width: 19px;
+    height: 19px;
+  }
+  .dok::before {
+    inset: 22px 0 0;
+  }
+  #info .dok button {
+    gap: 0;
+    padding: 0 0 4px;
+    font-size: 13.5px;
+    line-height: 16px;
+  }
+  .dok :is(b, i) {
+    min-width: 18px;
+    padding: 0 4px;
+    font-size: 12.5px;
+    line-height: 16px;
+  }
+  #heroes {
+    --h: 40px;
+    gap: 5px;
+  }
+  #heroes > button {
+    border-width: 2px;
+  }
+  #heroes img {
+    inset: 3px;
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
+  }
+  #heroes .ju {
+    width: 28px;
+    height: 28px;
+    margin-top: -14px;
+    font-size: 13px;
+  }
+  #heroes small {
+    font-size: 11.5px;
+  }
+  .ju svg {
+    width: 15px;
+    height: 15px;
+  }
+  #info:has(> img) {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 0 8px;
+    padding: 2px;
+  }
+  #info > img {
+    width: 44px;
+    height: 44px;
+    border-width: 2px;
+  }
+  #info h2 {
+    font-size: 19px;
+    line-height: 20px;
+  }
+  #info p {
+    font-size: 14px;
+  }
+  #info .hp {
+    height: 14px;
+    margin: 2px 0;
+  }
+  #info .hp b {
+    font-size: 12px;
+    line-height: 14px;
+  }
+  #info .row {
+    gap: 3px;
+    margin-top: 5px;
+  }
+  #info .row > button,
+  #info .kr section button {
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  #info .kr .st1 {
+    min-height: 32px;
+    padding: 0;
+  }
+  #info .kr .ko > button {
+    min-height: 32px;
+    padding: 0;
+  }
+  .ko img {
+    width: 28px;
+    height: 28px;
+  }
+  .ko b {
+    font-size: 16px;
+  }
+  .kh b {
+    font-size: 18px;
+  }
+  .kr > section {
+    gap: 5px;
+  }
+  #berkah header {
+    margin-bottom: 2px;
+  }
+  #berkah h2 {
+    font-size: 17px;
+    line-height: 20px;
+  }
+  #berkah > div button {
+    grid-template-columns: 34px minmax(0, 1fr);
+    min-height: 44px;
+    padding: 3px 6px;
+  }
+  #berkah img {
+    width: 34px;
+    height: 34px;
+  }
+  #berkah b {
+    font-size: 14.5px;
+    line-height: 16px;
+  }
+  #berkah span {
+    font-size: 13px;
+    line-height: 15px;
+  }
+  #berkah.lipat button {
+    min-height: 34px;
+    font-size: 14px;
+  }
+  #app:has(#berkah.lipat:not([hidden])) > #toast {
+    bottom: calc(var(--kaki, 60px) + 60px);
+  }
+  #toast {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+  #misi section {
+    padding: 5px 5px 5px 8px;
+  }
+  #misi section > div {
+    font-size: 13.5px;
+    line-height: 16px;
+  }
+  #misi section > div + div {
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+  #misi p b {
+    display: inline;
+    font-size: 15px;
+  }
+  #misi section button {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 13.5px;
+  }
+  #misi section .tt {
+    width: 28px;
+    padding: 0;
+  }
+  #b-cat {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --m: 84px;
+    --atas: 72px;
+    --kt: 60px;
+  }
+  #app > header {
+    row-gap: 4px;
+  }
+  #res {
+    height: 30px;
+  }
+  #res b {
+    font-size: 14px;
+  }
+  #clk {
+    grid-template-columns: auto 38px auto;
+    height: 34px;
+  }
+  #cakram {
+    width: 40px;
+    height: 40px;
+  }
+  #cakram svg {
+    inset: 3px;
+    width: 28px;
+    height: 28px;
+  }
+  #v-fase {
+    font-size: 16px;
+  }
+  #v-time {
+    font-size: 15.5px;
+  }
+  #cmd > button > img {
+    height: calc(100% - 34px);
+  }
+  #cmd:not(:has(> :nth-child(5))) > button > img {
+    width: 38px;
+    height: 38px;
+  }
+}
+@media (min-width: 601px) and (max-width: 1000px) and (max-height: 560px) {
+  :root {
+    --t: 32px;
+    --atas: 34px;
+    --m: 78px;
+    --k: 60px;
+    --kt: 50px;
+  }
+  #res {
+    gap: 7px;
+  }
+  #res svg {
+    width: 15px;
+    height: 15px;
+  }
+  #res b {
+    font-size: 13.5px;
+  }
+  #clk {
+    grid-template-columns: auto 36px auto;
+  }
+  #cakram {
+    width: 38px;
+    height: 38px;
+    margin: -8px -1px;
+  }
+  #cakram svg {
+    inset: 3px;
+    width: 26px;
+    height: 26px;
+  }
+  #v-fase,
+  #v-time {
+    font-size: 15px;
+  }
+  #clk #v-raid {
+    top: calc(100% + 9px);
+    font-size: 12.5px;
+    line-height: 17px;
+  }
+  #ctl > button,
+  #d-side summary {
+    width: 32px;
+    height: 32px;
+  }
+  #ctl {
+    gap: 6px;
+  }
+  .dok {
+    grid-auto-columns: 66px;
+  }
+  .dok::before {
+    inset: 22px -4px 0;
+  }
+  #heroes {
+    top: 48px;
+    --h: 36px;
+    column-gap: 26px;
+  }
+  #heroes .ju {
+    width: 26px;
+    height: 26px;
+    margin-top: -13px;
+  }
+  #core:has(#info > img) {
+    min-width: 220px;
+    max-width: 320px;
+  }
+  #cmd {
+    grid-auto-columns: max(var(--k), 66px);
+    gap: 3px;
+  }
+  #cmd > button > img {
+    height: calc(100% - 28px);
+  }
+  #cmd > button > b {
+    bottom: 14px;
+    font-size: 12px;
+    line-height: 13px;
+  }
+  #cmd > button > :is(.c, .lk) {
+    height: 14px;
+    font-size: 12px;
+    line-height: 14px;
+  }
+  #cmd .c {
+    gap: 3px;
+    letter-spacing: -0.3px;
+  }
+  #cmd > button .c svg {
+    width: 9px;
+    height: 9px;
+  }
+  .kt {
+    justify-content: center;
+  }
+  /* kartu pilihan: hanya di antara catatan dan hero */
+  #berkah:not(.lipat) {
+    top: 48px;
+    width: min(440px, calc(100% - 330px));
+    min-width: 380px;
+  }
+  .kt {
+    grid-template-columns: repeat(5, 72px);
+  }
+  #misi {
+    max-width: 230px;
+  }
+}
+/* nama kartu yang panjang turun ke baris kedua, dan harga tiga bahan dirapatkan */
+#cmd > button > b.pj {
+  white-space: normal;
+  line-height: 12px;
+}
+#cmd .c:has(> em:not(.p):nth-child(3)) {
+  gap: 1px;
+  font-size: 11.5px;
+  letter-spacing: -0.4px;
+}
+#cmd > button .c:has(> em:not(.p):nth-child(3)) svg {
+  width: 8px;
+  height: 8px;
+}
+#cmd > button > b.kc {
+  font-size: 12px;
+  letter-spacing: -0.5px;
+}
+/* HP miring: kartu Balai cukup nama dan tombolnya, harganya ada di keterangan */
+@media (min-width: 601px) and (max-width: 1000px) and (max-height: 560px) {
+  .hc u {
+    display: none;
+  }
+}
+/* HP tegak: pesan muncul di atas peta mini, bukan di sampingnya */
+@media (max-width: 600px) {
+  #app > #toast,
+  #app:has(:is(#ajak:not([hidden]), #berkah:not([hidden]))) > #toast,
+  #app:has(#berkah.lipat:not([hidden])) > #toast {
+    bottom: calc(var(--kaki, 60px) + var(--m) + 24px);
+  }
+}

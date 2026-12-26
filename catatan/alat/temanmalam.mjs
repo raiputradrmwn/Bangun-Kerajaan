@@ -21,6 +21,7 @@ try{const[h,g]=await Promise.all([halaman(A,'desktop',TIRU),halaman(B,'hp',TIRU)
   const S=(p,js)=>p.ev(js),st=`JSON.stringify([rts.mlm.n,rts.mlm.f,Math.round(rts.mlm.t-rts.S.time),rts.mlm.peti.length,rts.mlm.tw.length])`;
   await sleep(1500);lap('mode, jam, peti, tawanan: tuan | teman',await S(h,st)+' | '+await S(g,st));
   const f=await S(h,`window.__f=rts.bots.find(b=>b.human).foe`);
+  const pk=`(()=>{let h=0;for(const t of rts.trees)h=(Math.imul(h,31)+t.i*1000+t.j)|0;return rts.kini.peta.m.pb+' '+rts.trees.length+' '+h})()`;{const a=await S(h,pk),b=await S(g,pk);lap('peta sama di kedua layar',a===b?'ya '+a:'BEDA '+a+' / '+b)}
   lap('hero teman',await S(g,`rts.units.filter(u=>!u.foe&&rts.U[u.type].hero).map(u=>u.type).join()`));
   lap('panel teman',await S(g,`rts.select([]);rts.ui(true);document.getElementById('info').textContent.replace(/\\s+/g,' ').slice(0,120)`));
   await S(h,`(()=>{const P=rts.purse(__f);P.gold=P.wood=9999;P.coal=500})()`);

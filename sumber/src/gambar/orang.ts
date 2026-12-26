@@ -335,6 +335,88 @@ const ORANG = {
     ]),
     [ico(0.1, 1), '#9be36a', [0, -0.31, 0.8]]
   ]),
+  /* Panglima: baja gelap, helm bertanduk, janggut, dan palu perang */
+  wlbody: mk([
+    ...tubuh('#59626d', { baju: c.red, sabuk: c.gold, b: 'logam', r: 0.31 }),
+    [bx(0.27, 0.44, 0.035), c.red, [0, 0.27, 0.195], [-0.06, 0, 0]],
+    ...jubah(c.red, 0.76, 0.66),
+    ...bahu('#59626d', 0.19),
+    ...[-1, 1].flatMap(s =>
+      [0, 1].map(i => [cone(0.04, 0.17, 6), c.gold, [s * (0.27 + i * 0.09), 0.86 - i * 0.05, 0], [0, 0, -s * (0.2 + i * 0.5)]])
+    ),
+    ...wajah(),
+    ...janggut(0.24, '#7a4a2a'),
+    ...kubah(0.215, '#59626d', 0.98),
+    [cy(0.224, 0.228, 0.05, 10), c.gold, [0, 0.965, 0], nol, [1, 1, 1.05]],
+    ...[-1, 1].flatMap(s => [
+      [cone(0.06, 0.2, 7), '#efe4c8', [s * 0.27, 1.07, 0], [0, 0, -s * 1.25]],
+      [cone(0.042, 0.2, 7), '#efe4c8', [s * 0.37, 1.18, 0], [0, 0, -s * 0.25]]
+    ]),
+    ...kiri('#59626d', 'logam', 1)
+  ]),
+  wlarm: mk([
+    ...lengan('#59626d', 'logam', c.gold),
+    [cy(0.032, 0.036, 1.1, 7).rotateX(PI / 2), c.log, [0, -0.31, -0.3]],
+    [bx(0.24, 0.3, 0.24), '#6d7681', [0, -0.31, 0.78], nol, satu, 'logam'],
+    ...[-1, 1].map(s => [bx(0.27, 0.05, 0.27), c.gold, [0, -0.31 + s * 0.14, 0.78], nol, satu, 'logam']),
+    [cone(0.05, 0.16, 6).rotateX(PI / 2), c.gold, [0, -0.31, 0.9]]
+  ]),
+  /* Pendekar: baju gelap, ikat kepala warna kerajaan, rambut dikuncir, dan dua pedang */
+  njbody: mk([
+    ...tubuh('#39414f', { baju: '#2b313d', sabuk: c.red }),
+    [bx(0.07, 0.42, 0.03), c.red, [-0.09, 0.45, 0.19], [-0.05, 0, -0.5], satu, 'kain'],
+    [bx(0.07, 0.34, 0.03), c.red, [0.12, 0.1, 0.24], [-0.2, 0, 0.1], satu, 'kain'],
+    ...wajah(0.02),
+    [cy(0.176, 0.16, 0.13, 10), '#2b313d', [0, 0.77, 0.025], nol, [1, 1, 1.04], 'kain'],
+    ...kubah(0.195, '#2a2320', 0.985, -0.01, 'kain'),
+    [cy(0.2, 0.2, 0.06, 10), c.red, [0, 0.975, 0], nol, [1, 1, 1.05], 'kain'],
+    [cone(0.055, 0.34, 6), '#2a2320', [0, 1.2, -0.17], [-0.9, 0, 0], satu, 'kain'],
+    ...[-1, 1].map(s => [bx(0.05, 0.36, 0.02), c.red, [s * 0.06, 0.72, -0.27], [0.45, 0, s * 0.2], satu, 'kain']),
+    ...[-1, 1].map(s => [cy(0.026, 0.026, 0.72, 6), '#1f2430', [0, 0.34, -0.23], [0, 0, s * 0.7]]),
+    [cy(0.03, 0.03, 0.16, 6), c.gold, [0.29, 0.88, -0.23], [0, 0, -0.7]],
+    ...kiri('#39414f', 'kain', 1)
+  ]),
+  njarm: mk([...lengan('#39414f', 'kain', c.red), ...pedang(0.92, c.gold, 0.045)]),
+  /* Penyihir Api: jubah merah bata, tudung runcing, dan tongkat menyala */
+  pybody: mk([
+    ...gaun('#8f3420', '#ffb43a', 0.05),
+    ...selempang(c.red, 0.14, 0.42),
+    ...jubah('#5e2016', 0.68, 0.64),
+    ...bahu('#ffb43a', 0.11),
+    ...wajah(0.02),
+    ...janggut(0.2, '#d8622a'),
+    ...tudung('#8f3420', 0.24, 0.5),
+    [ico(0.05, 1), '#ffb43a', [0, 1.05, 0.22]],
+    ...kiri('#8f3420')
+  ]),
+  pyarm: mk([
+    ...lebarLengan('#8f3420', '#ffb43a'),
+    ...tongkat(1.28),
+    [cy(0.12, 0.05, 0.12, 8).rotateX(PI / 2), '#4b3a30', [0, -0.31, 0.68]],
+    [cone(0.13, 0.4, 7).rotateX(PI / 2), '#ff7a2a', [0, -0.31, 0.9]],
+    ...[-1, 1].map(s => [cone(0.07, 0.26, 6).rotateX(PI / 2), '#ffb43a', [s * 0.05, -0.31 + s * 0.06, 0.84], [0, s * 0.25, 0]]),
+    [ico(0.075, 1), '#ffe07a', [0, -0.31, 0.8]]
+  ]),
+  /* Biksu: jubah jingga, kalung manik, kepala gundul, dan tongkat bergelang */
+  mkbody: mk([
+    ...gaun('#d9862c', '#f3d9a0', 0.05),
+    ...selempang(c.red, 0.15, 0.46),
+    ...jubah(c.red, 0.5, 0.3),
+    ...wajah(0.01),
+    ...Array.from({ length: 11 }, (_, i) => {
+      const a = (i / 11) * PI * 2;
+      return [ico(0.042, 1), '#6b3f22', [Math.sin(a) * 0.2, 0.71 - Math.cos(a) * 0.05, 0.03 + Math.cos(a) * 0.2]];
+    }),
+    [ico(0.02), c.gold, [0, 1.0, 0.178]],
+    ...kiri('#d9862c')
+  ]),
+  mkarm: mk([
+    ...lebarLengan('#d9862c', '#f3d9a0'),
+    ...tongkat(1.36),
+    [new T.TorusGeometry(0.15, 0.026, 5, 14).rotateY(PI / 2), c.gold, [0, -0.31, 0.84]],
+    ...[-1, 1].map(s => [new T.TorusGeometry(0.055, 0.014, 4, 10), c.gold, [0, -0.31 + s * 0.15, 0.84]]),
+    [ico(0.05, 1), c.gold, [0, -0.31, 1.0]]
+  ]),
   leg: mk([
     [cy(0.075, 0.062, 0.24, 7), '#5a4532', [0, -0.22, 0], nol, satu, 'kain'],
     [cy(0.078, 0.078, 0.1, 7), '#3a2a20', [0, -0.26, 0], nol, satu, 'kain'],

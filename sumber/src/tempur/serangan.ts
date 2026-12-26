@@ -13,7 +13,7 @@ import { box, freeNear, go, mid } from '../peta/jalur';
 import { SHOT, sfx } from '../suara/bunyi';
 import { say, toast } from '../antarmuka/pesan';
 import { idle, leave, move } from '../main/unit';
-import { airX, burst, canHit, dmgOf, flies, gear, highOf, hurt, kit, knows, kv, lag } from './hp';
+import { airX, bakat, burst, canHit, dmgOf, flies, gear, highOf, hurt, kit, knows, kv, lag } from './hp';
 import { axN, cdOf, crN, crack, rush, surge } from './jurus';
 
 /* Perisai Tabib: kubah diam di tempat Tabib berdiri saat perisainya muncul, menahan b kerusakan dari tiap serangan ke unit sendiri di dalamnya (sebelum pertahanan dari Pandai Besi). Kalau muncul lagi saat masih aktif, kubahnya pindah ke posisi terakhir Tabib dan waktunya diulang. nw = berapa kali muncul, nt = jumlah kerusakan yang tertahan */
@@ -291,7 +291,7 @@ const reachOf = (u, e) =>
 nanti.inR = inR;
 
 /* jarak serangan unit u, termasuk tambahan dari item */
-const rangeOf = u => U[u.type].rg + gear(u, 'far');
+const rangeOf = u => U[u.type].rg + gear(u, 'far') + (U[u.type].hero ? bakat(u, 'rg') : 0);
 /* Taring Vampire: HP pulih tiap serangan dasar. nv = jumlah yang sudah pulih */
 const sip = u => {
   const n = Math.min(u.dmg, gear(u, 'vamp'));

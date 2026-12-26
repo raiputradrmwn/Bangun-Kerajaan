@@ -3,16 +3,17 @@ import { kini, nanti } from '../inti/kini';
 import * as T from 'three';
 import { fmt } from '../inti/dasar';
 import { U, per } from '../data/unit';
-import { HX, KIN, SKILL, XPR } from '../data/hero';
+import { HX, KIN, SKILL, XPR, asal } from '../data/hero';
 import { ITEM } from '../data/item';
-import { XPK, ally, berkah, heroMax, owner, purse, topLv } from '../inti/kerajaan';
+import { BAKAT, BLV } from '../data/malam';
+import { XPK, ally, berkah, heroMax, isBot, owner, purse, topLv } from '../inti/kerajaan';
 import { GEO } from '../gambar/model';
 import { scene } from '../gambar/adegan';
 import { puff } from '../gambar/partikel';
 import { tell, tellTo } from './sumberdaya';
 import { sfx } from '../suara/bunyi';
 import { say } from '../antarmuka/pesan';
-import { airX, canHit, flies, gear, highOf, hpOf, hurt, kit, kv, listing, maxHp, nameOf, powOf } from '../tempur/hp';
+import { airX, bakat, canHit, flies, gear, highOf, hpOf, hurt, kit, kv, listing, maxHp, nameOf, powOf } from '../tempur/hp';
 import { away, rivals } from '../tempur/serangan';
 
 /* ===== HERO: SKILL, XP, LEVEL ===== */
@@ -49,7 +50,7 @@ const heroDown = u => {
     return;
   }
   const lost = nanti.shed(u);
-  purse(u.foe).roster[u.type] = { lv: u.lv, xp: u.xp, bag: u.bag };
+  purse(u.foe).roster[u.type] = { lv: u.lv, xp: u.xp, bag: u.bag, pl: purse(u.foe).roster[u.type]?.pl };
   if (u.last && u.last.foe !== 1 && !owner(u.last, u)) tellTo(u.last.foe, nameOf(u) + ' gugur.', 5);
   const p = priceOf(u.type, u.foe);
   tell(
@@ -66,18 +67,19 @@ const skv = (t, l, i = 0) => per(U[t], SKILL[t][i][3], l),
 nanti.skv = skv;
 
 /* rata-rata kerusakan per detik hero t level l ke satu sasaran, termasuk skill. on = bagian serangan yang terjadi saat efek berpeluang p sedang aktif; n = jumlah serangan tiap kali efeknya muncul */
-const dps = (t, l) => {
-  const h = U[t],
+const dps = (t0, l) => {
+  const t = asal(t0),
+    h = U[t0],
     d = per(h, 'dmg', l),
     pc = k => Math.min(1, per(h, k, l) / 100),
     on = (p, n) => 1 - (1 - p) ** n;
   if (t === 'sage') {
     const a = on(pc('pk'), Math.floor(per(h, 'pwT', l) / h.cd + 1e-6) + 1),
-      b = skv(t, l, 1) / 100;
-    return (d * (1 + a * b) + ((1 - a) * pc('ck') + a * Math.min(1, pc('ck') + b)) * skv(t, l)) / h.cd;
+      b = skv(t0, l, 1) / 100;
+    return (d * (1 + a * b) + ((1 - a) * pc('ck') + a * Math.min(1, pc('ck') + b)) * skv(t0, l)) / h.cd;
   }
   if (t === 'hunter')
-    return (d * (1 + (skv(t, l) / 100 - 1) / h.skE)) / (h.cd + (h.qkC - h.cd) * on(pc('qk'), Math.ceil(h.qkT / h.qkC - 1e-6)));
+    return (d * (1 + (skv(t0, l) / 100 - 1) / h.skE)) / (h.cd + (h.qkC - h.cd) * on(pc('qk'), Math.ceil(h.qkT / h.qkC - 1e-6)));
   return d / h.cd;
 };
 /* semua lawan penyerang u dalam r petak dari x, z, termasuk bangunan */
@@ -129,7 +131,8 @@ const strike = (u, e, K) => {
     u.nz = (u.nz || 0) + 1;
     const z = foes(e.x, e.z, h.skR, u);
     for (const o of z) {
-      zap(o);
+      if (u.type === 'pyro') puff(o.x, 0.5, o.z, 'fire', 10, 1.6, 0.12, 1);
+      else zap(o);
       hurt(o, kv(K, 0) / (h.zs ? z.length : 1), u);
     }
   }
@@ -154,11 +157,17 @@ nanti.leap = leap;
 /* pemulihan otomatis unit u dari Cahaya Penyembuh, sudah termasuk Tongkat Suci: v = HP per unit, c = jeda, r = radius, n = jumlah unit. null kalau u tidak punya skill itu, atau skillnya belum terbuka */
 const mendOf = u => {
   const K = kit(u);
-  return K?.t === 'healer' ? { v: kv(K, 0), c: Math.max(0.2, K.h.skC - gear(u, 'cdr')), r: K.h.skR, n: K.h.skN + gear(u, 'plus') } : null;
+  return K?.t === 'healer'
+    ? { v: kv(K, 0) * (1 + bakat(u, 'obat') / 100), c: Math.max(0.2, K.h.skC - gear(u, 'cdr')), r: K.h.skR, n: K.h.skN + gear(u, 'plus') }
+    : null;
 };
 /* waktu skill dan pemulihan otomatis, untuk hero dan pasukan */
 const stepHero = (u, dt) => {
   u.sc = Math.max(0, u.sc - dt);
+  if (u.dmg > 0 && U[u.type].hero) {
+    const p = bakat(u, 'pul');
+    if (p) u.dmg = Math.max(0, u.dmg - (maxHp(u) * p * dt) / 100);
+  }
   if (u.qt > 0) {
     u.qt = Math.max(0, u.qt - dt);
     if (Math.random() < dt * 9) puff(u.x, 0.2, u.z, 'leaf', 1, 0.5, 0.06, -1);
@@ -167,7 +176,7 @@ const stepHero = (u, dt) => {
     u.pt = Math.max(0, u.pt - dt);
     if (Math.random() < dt * 9) puff(u.x, 0.2, u.z, 'magic', 1, 0.5, 0.06, -1);
   }
-  const m = u.sc <= 1e-6 && (KIN[u.type] || u.type) === 'healer' && mendOf(u);
+  const m = u.sc <= 1e-6 && (KIN[u.type] || asal(u.type)) === 'healer' && mendOf(u);
   if (!m) return;
   const l = kini.units
     .filter(
@@ -184,6 +193,23 @@ const stepHero = (u, dt) => {
     puff(o.x, 0.5, o.z, 'leaf', 3, 0.5, 0.05, -1);
   }
 };
+/* kemampuan yang bisa dipilih hero u sekarang: 0 = di level 5, 1 = di level 10, -1 = belum ada */
+const bakatBaru = u => {
+  if (!kini.mlm || !BAKAT[u.type]) return -1;
+  const p = purse(u.foe).roster[u.type]?.pl || [];
+  return BLV.findIndex((l, i) => u.lv >= l && !p[i]);
+};
+/* pihak f memilih kemampuan ke-n (1 atau 2) untuk hero t */
+const pilihBakat = (f, t, n) => {
+  const u = heroes(f).find(u => u.type === t),
+    i = u ? bakatBaru(u) : -1;
+  if (i < 0) return false;
+  const R = (purse(f).roster[t] ??= { lv: u.lv, xp: u.xp });
+  (R.pl ??= [0, 0])[i] = n;
+  puff(u.x, 1, u.z, 'gold', 16, 1.5, 0.08, 3);
+  say(u.x, highOf(u) + 1.9, u.z, BAKAT[t][i][n - 1][0], '#ffe07a');
+  return true;
+};
 const lvUp = u => {
   const top = topLv(u.foe);
   while (u.lv < top && u.xp >= HX[u.lv + 1].xp) {
@@ -197,6 +223,7 @@ const lvUp = u => {
     );
   }
   if (u.lv >= top) u.xp = HX[top].xp;
+  if (kini.mlm && isBot(u.foe)) pilihBakat(u.foe, u.type, 1 + (u.id.slice(1) % 2));
 };
 /* XP dibagi rata ke hero pihak f yang ada di dekat x, z. bounty = XP dari unit atau hero lawan yang kalah */
 const bounty = u => {
@@ -240,7 +267,9 @@ const altarT = () => {
 
 export {
   altarT,
+  bakatBaru,
   bounty,
+  pilihBakat,
   canLv,
   cleave,
   dps,

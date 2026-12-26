@@ -14,6 +14,14 @@
 <symbol id="s-coal" viewBox="0 0 24 24"><path d="M3 15l3-7 6-4 7 3 2 7-4 6H7z" fill="#23262d"/><path d="M6 8l6-4 1 6-6 4z" fill="#59606e"/><path d="M13 10l6-3 2 7-6 2z" fill="#3b404b"/></symbol>
 <symbol id="s-food" viewBox="0 0 24 24"><path d="M12 23V9" fill="none" stroke="#b97a12" stroke-width="2" stroke-linecap="round"/><path d="M12 1c2 2 2 5 0 7-2-2-2-5 0-7zM5 6c3 0 5 2 5.500 5C7.500 11 5.500 9 5 6zM19 6c-3 0-5 2-5.500 5C16.500 11 18.500 9 19 6zM5 12c3 0 5 2 5.500 5C7.500 17 5.500 15 5 12zM19 12c-3 0-5 2-5.500 5C16.500 17 18.500 15 19 12z" fill="#f2cf63"/></symbol>
 <symbol id="s-home" viewBox="0 0 24 24"><path d="M3 11.500L12 4l9 7.500M6 10v10h12V10" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20v-6h4v6z" fill="currentColor"/></symbol>
+<symbol id="s-mata" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+<symbol id="s-surya" viewBox="0 0 24 24"><g stroke="#f7b52c" stroke-width="2" stroke-linecap="round"><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800"/></g><circle cx="12" cy="12" r="5" fill="#ffd451" stroke="#e59a1e"/></symbol>
+<symbol id="s-bulan" viewBox="0 0 24 24"><path d="M15.500 4.500a8 8 0 1 0 4 11 7 7 0 0 1-4-11z" fill="#f4ecd0" stroke="#b9b59f" stroke-width=".8"/><circle cx="18" cy="6" r=".9" fill="#fff"/><circle cx="20" cy="10.500" r=".6" fill="#fff"/><circle cx="6" cy="5" r=".7" fill="#fff"/></symbol>
+<symbol id="s-gulung" viewBox="0 0 24 24"><path d="M7 4h11a2.500 2.500 0 0 1 0 5H16M7 4a2.500 2.500 0 0 0-2.500 2.500V18A2.500 2.500 0 0 0 7 20.500h9V6.500M8 9.500h5M8 13h5M8 16.500h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="s-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></symbol>
+<symbol id="s-tanda" viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="s-jurus" viewBox="0 0 24 24"><path d="M13.500 2L5 13.500h6L9.500 22 19 9.500h-6.500z" fill="currentColor"/></symbol>
+<symbol id="s-dagang" viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><path d="M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2.200"/></symbol>
 <symbol id="s-lipat" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="s-snd" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="s-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -38,20 +46,24 @@
    <div id="r-crew" title="Pekerja: jumlahnya / paling banyak. Batasnya naik bersama level Balai Utama."><svg class="i"><use href="#s-crew"/></svg><b id="v-crew">5/70</b></div>
    <div id="r-pop" title="Populasi pasukan dan hero: terpakai / kapasitas. Pekerja tidak ikut dihitung."><svg class="i"><use href="#s-pop"/></svg><b id="v-pop">0/12</b></div>
   </div>
-  <div id="clk"><span><i id="v-fase">Bertahan</i><b id="v-time">0:00</b></span><span id="v-raid" hidden></span><span id="v-tot" title="Lamanya kamu bermain">Main<b id="v-main">0:00</b></span></div>
+  <div id="clk"><i id="v-fase">Bertahan</i><div id="cakram"><svg viewBox="0 0 24 24" aria-hidden="true"><use id="u-cak" href="#s-surya"/></svg></div><b id="v-time">0:00</b><span id="v-raid" hidden></span><span id="v-tot" title="Lamanya kamu bermain">Main<b id="v-main">0:00</b></span></div>
   <div id="ctl">
    <details id="d-side" hidden><summary title="Daftar kerajaan" aria-label="Daftar kerajaan"><span id="dots"></span></summary><ul id="sides" aria-label="Kerajaan"></ul></details>
    <button id="b-home" title="Kembali ke Balai Utama (H)" aria-label="Kembali ke Balai Utama"><svg class="i" aria-hidden="true"><use href="#s-home"/></svg></button>
+   <button id="b-lipat" title="Sembunyikan tampilan (Spasi)" aria-label="Sembunyikan tampilan" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#s-mata"/></svg></button>
    <button id="b-set" title="Setting: penjelasan, suara, dan keluar ke layar awal (O)" aria-label="Setting"><svg class="i" aria-hidden="true"><use href="#s-tune"/></svg></button>
    <button id="b-snd" class="ib"></button>
    <button id="b-tune" class="dev">Atur angka</button>
    <button id="b-data" class="dev">Data</button>
   </div>
  </header>
+ <div id="misi" aria-label="Petunjuk dan misi" hidden></div>
  <footer>
   <canvas id="mini" width="312" height="312" aria-label="Peta mini"></canvas>
-  <div id="core"><div id="info"></div><div id="bagb" hidden></div></div>
-  <div id="cmd"></div>
+  <div id="baki">
+   <div id="core"><div id="info"></div><div id="bagb" hidden></div></div>
+   <div id="cmd"></div>
+  </div>
  </footer>
  <div id="tip" hidden></div>
  <div id="heroes" role="group" aria-label="Hero"></div>
@@ -85,9 +97,13 @@
   <div id="h-malam" class="pn" hidden>
    <h2>Bertahan Malam</h2>
    <p>Siang hari bangun kota dan cari harta. Malam hari monster datang dari segala arah. Kalahkan boss malam ke-10 untuk menang. Semua kerajaan mulai sendiri, lalu boleh bersekutu paling banyak bertiga. Kamu kalah kalau Balai Utamamu hancur dan tidak ada sekutu yang masih berdiri.</p>
+   <div id="hm-g" class="sg plh" role="group" aria-label="Jenis permainan"><button data-g="0">Main bebas</button><button data-g="1">Tantangan minggu ini</button></div>
+   <p id="hm-t"></p>
    <h3>Pilih hero pertamamu</h3>
    <div id="hm-l" role="radiogroup" aria-label="Hero pertama"></div>
    <p id="hm-d"></p>
+   <div id="hm-k" class="sg plh" role="group" aria-label="Tingkat kesulitan"></div>
+
    <div id="hm-o"><label>Peta<select id="hm-m"></select></label><label>Kerajaan di pulau<select id="hm-n"></select></label></div>
    <div id="hm-s"></div>
    <div class="row"><button class="go" id="hm-go">Mulai</button><button id="hm-back">Kembali</button></div>
@@ -105,6 +121,7 @@
     <div id="l-link" class="cp" hidden><input id="l-url" readonly aria-label="Link room"><button class="go" id="l-copy">Salin</button></div>
    <div id="l-map" class="mp" hidden><canvas id="l-mapc" width="336" height="336" role="img"></canvas><div><b id="l-mapn"></b><small id="l-maps1"></small><span class="d" id="l-mapd"></span></div><button id="l-maps">Ganti peta</button></div>
    <div id="l-mode" class="sg" role="group" aria-label="Mode permainan"><button data-v="1">Bertahan Malam</button><button data-v="0">Perang kerajaan</button></div>
+   <div id="l-sl" class="sg plh" role="group" aria-label="Tingkat kesulitan" hidden></div>
    <table class="sheet"><thead><tr><th class="n" scope="col">No</th><th scope="col">Pemain</th><th class="cw" scope="col">Warna</th><th class="ca" scope="col">Aliansi</th><th class="x"><span hidden>Hapus</span></th></tr></thead><tbody id="l-b"></tbody></table>
    <button id="l-add">Tambah bot</button>
    <p id="l-note" role="status"></p>
@@ -195,12 +212,15 @@
   </ol>
   <p>Pekerja yang diserang lari 1 sampai 2 petak tiap serangan, lalu kembali bekerja setelah 3 detik tidak diserang. Kapal Udara yang sedang diam menjauh 1,5 petak tiap serangan. Kalau sedang terbang ke tujuan yang kamu tunjuk, ia tetap melanjutkan perjalanannya.</p>
    <p>Kalau ada bangunan yang HP-nya berkurang, tombol Perbaiki bangunan muncul di panel bawah. Semua pekerja di sekitarnya memperbaiki sampai selesai, lalu kembali ke kegiatan sebelumnya. Untuk memperbaiki satu bangunan saja, pilih bangunannya lalu tekan Perbaiki.</p>
-    <p>Rumah, Gudang Kayu, Pandai Besi, Altar Hero, dan Barak yang sudah selesai dibangun bisa dipindahkan. Pilih bangunannya, tekan Pindahkan, lalu pilih tempat baru di dalam garis kuning. Biayanya setengah harga bangun dan lamanya setengah waktu bangun. Level dan HP-nya tetap, tetapi bangunannya tidak bisa dipakai sampai selesai dipindahkan.</p>
+    <p>Rumah, Gudang Kayu, Pandai Besi, Altar Hero, dan Barak yang sudah selesai dibangun bisa dipindahkan. Pilih bangunannya, tekan Pindahkan, lalu pilih tempat baru di dalam garis kuning. Biayanya setengah harga bangun dan lamanya setengah waktu bangun. Level dan HP-nya tetap, tetapi bangunannya tidak bisa dipakai sampai selesai dipindahkan. Di Bertahan Malam, Menara Jaga, Serbaguna, Sawah, Dermaga, Obor, dan Jebakan juga bisa dipindahkan. Biayanya seperlima harga bangun dan paling lama 6 detik.</p>
    <h3>Tampilan</h3>
-   <p>Saat tidak ada yang dipilih, panel bawah menunjukkan jumlah pekerja menurut kegiatannya. Tekan salah satunya untuk memilih mereka. Kartu Balai Utama di kanan bawah mengarahkan kamera ke Balai, dan panah kuningnya menaikkan level. Kotak warna di kanan atas membuka daftar kerajaan. Di komputer, arahkan kursor ke kartu untuk melihat nama, harga, dan keterangannya.</p>
+   <p>Saat tidak ada yang dipilih, panel bawah menunjukkan jumlah pekerja menurut kegiatannya. Tekan salah satunya untuk memilih mereka. Kartu Balai Utama di sebelahnya mengarahkan kamera ke Balai, dan panah kuningnya menaikkan level. Tombol mata di atas, atau Spasi, menyembunyikan panel supaya petanya lega. Kotak warna di kanan atas membuka daftar kerajaan. Di komputer, arahkan kursor ke kartu untuk melihat nama, harga, dan keterangannya.</p>
    <h3>Aliansi</h3>
   <p>Kerajaan di aliansi yang sama tidak bisa saling menyerang, tetapi bisa saling membantu: pasukannya melawan musuh yang sama, pekerjanya bisa ikut membangun dan memperbaiki, dan Penyembuh, perisai, serta aura juga berlaku untuk pasukan sekutu.</p>
   <p>Di Bertahan Malam semua kerajaan mulai sendiri. Buka daftar kerajaan di kanan atas, tekan salah satu, lalu pilih Ajak bersekutu atau Menyerah. Yang diajak boleh menerima atau menolak, dan satu aliansi paling banyak 3 kerajaan. Yang menyerah memberikan separuh emas dan batu baranya. Kamu menang kalau semua lawan tumbang, atau jadi juara di malam ke-10 kalau kerajaan atau aliansimu mengalahkan monster paling banyak.</p>
+  <h3>Siang hari di Bertahan Malam</h3>
+  <p>Tiap pagi ada satu misi kecil dengan hadiah emas dan makanan, tertulis di catatan kiri atas. Pedagang datang tiap dua hari dan menukar kayu dengan emas, batu bara, makanan, atau item langka sampai senja. Di antara kota ada reruntuhan yang dijaga boss, dan petinya berisi item terbaik. Hero memilih satu dari dua kemampuan di level 5 dan sekali lagi di level 10. Kalau punya sekutu, tombol Tanda menaruh tanda Serang sini, Tolong, atau Kumpul di peta.</p>
+  <p>Hutan, tambang, sarang, dan reruntuhan disusun ulang tiap permainan baru. Tantangan minggu ini memakai susunan yang sama untuk semua orang.</p>
   <h3>Wilayah dan tambang</h3>
    <p>Tambang yang ada Balai Utamamu di dekatnya menjadi milikmu, dan tanah di sekitar bangunanmu menjadi wilayahmu. Warnanya terlihat di peta mini. Untuk mengambil tambang bebas, pilih tambangnya lalu tekan Bangun Balai di sini. Kalau masih ada penjaganya, kalahkan dulu. Tambang milik kerajaan lain baru bisa diambil setelah Balai Utamanya hancur, dan kamu tidak bisa membangun di wilayah mereka. Di Bertahan Malam, Pos Tambang juga menguasai tambangnya, jadi Pos itu harus dihancurkan dulu. Garis berwarna di tanah menunjukkan batas tiap kerajaan.</p>
   <h3>Makanan dan istirahat</h3>
@@ -256,7 +276,7 @@
  </dialog>
  <dialog id="end" aria-labelledby="e-h">
   <h2 id="e-h"></h2><p id="e-p"></p><div id="e-s" hidden></div>
-  <div class="row"><button class="go" id="e-out">Ke layar awal</button><button id="e-stay">Tonton dulu</button></div>
+  <div class="row"><button class="go" id="e-out">Ke layar awal</button><button id="e-stay">Tonton dulu</button><button id="e-copy" hidden>Salin hasil</button></div>
  </dialog>
 </div>
 <script type="module" src="/src/main.ts"></script>

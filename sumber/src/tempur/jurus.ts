@@ -12,7 +12,7 @@ import { tellTo } from '../main/sumberdaya';
 import { sfx } from '../suara/bunyi';
 import { say } from '../antarmuka/pesan';
 import { addUnit } from '../main/unit';
-import { burst, dmgOf, gear, highOf, hpOf, hurt, kv, listing, maxHp } from './hp';
+import { bakat, burst, dmgOf, gear, highOf, hpOf, hurt, kv, listing, maxHp } from './hp';
 
 /* ===== PUKULAN RETAKAN ===== untuk monster yang punya crH di U.
    crN = berapa batas HP yang sudah dilewati u. u.crk = berapa yang sudah dipakai memukul, jadi selama crN lebih besar, pukulan berikutnya meretakkan tanah. HP yang pulih melewati batasnya membuat batas itu bisa terpicu lagi.
@@ -408,7 +408,11 @@ const furyT = d =>
 /* asp dari item mengurangi jeda biasa maupun jeda Tembakan Cepat, paling cepat FAST detik */
 const FAST = 0.2,
   quick = (cd, asp) => (asp ? Math.max(Math.min(cd, FAST), Math.round((cd - asp) * 1e3) / 1e3) : cd),
-  cdOf = u => quick(u.qt > 0.051 ? u.qc : u.agile ? Math.min(U[u.type].swC, U[u.type].cd) : U[u.type].cd, gear(u, 'asp'));
+  cdOf = u =>
+    quick(
+      u.qt > 0.051 ? u.qc : u.agile ? Math.min(U[u.type].swC, U[u.type].cd) : U[u.type].cd,
+      gear(u, 'asp') + (U[u.type].hero ? (U[u.type].cd * bakat(u, 'asp')) / 100 : 0)
+    );
 const rush = (u, K) => {
   u.qt = K.h.qkT;
   u.qc = Math.min(K.h.qkC, U[u.type].cd);

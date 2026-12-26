@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { kini } from '../inti/kini';
 import { EXTRA_GOLD, LINEUP, MAIN_GOLD } from '../data/aturan';
-import { CREW, DUMMIES, HALL, LAIRS, MINES, WORLD, clamp, hash, hgt, noise, world } from '../peta/peta';
+import { CREW, DUMMIES, HALL, LAIRS, MINES, clamp, hash, hgt, noise, siapPeta, world } from '../peta/peta';
 import { GEO, col } from './model';
 import { materialTanah } from './tekstur';
 import { TANAH } from './warna';
@@ -145,10 +145,20 @@ const stage = w => {
     o.updateMatrix();
     o.matrixAutoUpdate = false;
   });
+  G.updateMatrixWorld(true);
+  (G as any).semua = G.children;
   return G;
 };
 /* memakai peta key dengan titik mulai slot. Gambarnya disimpan di WORLD, jadi pindah balik ke peta yang sudah pernah dibuka langsung jadi */
-const setMap = (key, slot = 0, used = []) => {
+let tampil: any = null;
+/* pb = benih susunan petanya. Peta lama dilepas dari kartu grafis, karena susunan yang sama jarang dipakai lagi */
+const buang = g =>
+  g.traverse(o => {
+    if (o.isInstancedMesh) o.dispose();
+    else o.geometry?.dispose();
+  });
+const setMap = (key, slot = 0, used = [], pb = 0) => {
+  siapPeta(key, pb);
   const w = world(key),
     m = w.m,
     put = (a, l) => {
@@ -157,12 +167,22 @@ const setMap = (key, slot = 0, used = []) => {
     };
   kini.SLOT = clamp(slot, 0, m.spawns.length - 1);
   document.body.classList.toggle('play', !m.dev);
-  if (kini.MAPK !== key) {
-    if (kini.MAPK) scene.remove(WORLD[kini.MAPK].g);
+  m.dipakai = 1;
+  if (tampil !== w) {
+    if (tampil) {
+      scene.remove(tampil.g);
+      if (tampil.m.opsi) {
+        buang(tampil.g);
+        tampil.g = null;
+      }
+    }
+    tampil = kini.peta = w;
     kini.MAPK = key;
+    /* pulau bundar memakai bingkai bundar */ document.getElementById('mini').classList.toggle('bulat', /^(besar|raya|benua)$/.test(key));
     ({ N: kini.N, occ: kini.occ, dry: kini.dry, trees: kini.trees } = w);
     ({ land: kini.land, dirt: kini.dirt } = m);
     scene.add((w.g ??= stage(w)));
+    kini.petaG = w.g;
     pakaiTanaman(w.tanaman);
     deep.position.x = deep.position.z = kini.N / 2;
     deep.scale.setScalar(Math.max(1, (kini.N + 340) / 420));

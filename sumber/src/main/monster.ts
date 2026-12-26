@@ -49,7 +49,7 @@ const hatch = i => {
   Object.assign(kini.lairs[i], { t: 0, on: true });
 };
 /* detik sampai sarang i terisi lagi setelah isinya habis. -1 = tidak pernah, berlaku untuk semua penjaga tambang */
-const again = i => (LAIRS[i][3] != null ? -1 : U[LAIRS[i][0]].back || -1);
+const again = i => (LAIRS[i][3] != null || /* reruntuhan */ LAIRS[i][4] ? -1 : U[LAIRS[i][0]].back || -1);
 /* sarang tidak terisi lagi selama ada bangunan pemain di dekatnya, atau pasukan pemain di depannya */
 const settled = i => {
   const [t, x, z, g] = LAIRS[i],
@@ -250,6 +250,7 @@ const slain = u => {
   ); /* yang dikalahkan pihak lain hanya diberitahukan kalau ada pasukan pemain di dekatnya */
   if (by && (RK[d.rk].t || got.length) && kini.units.some(o => !o.foe && !o.duel && Math.hypot(o.x - u.x, o.z - u.z) <= 20))
     tellTo(0, `${d.n} rank ${d.rk} dikalahkan ${sideN(by)}${drop}.`, 5);
+  if (kini.mlm && u.raid == null) nanti.majuMisi(by, 'buru');
   if (u.raid != null && kini.mlm) nanti.upah(u, by, got);
   else if (RK[d.rk].t || d.pack < 2 || got.length || bebas)
     tellTo(

@@ -1,0 +1,9 @@
+// Simpanan Bertahan Malam dari versi lama (Peta raya, 12 kerajaan) dibuka di versi baru: pohon, tambang, sarang, dan unitnya harus sama, dan tawanannya dilengkapi.
+// Pakai: node saveraya.mjs <html lama> <html baru>
+import {buka} from './peramban.mjs';const[,,lama,baru]=process.argv,{halaman,tutup}=await buka({jam:true});
+const isi=`JSON.stringify({pohon:rts.trees.filter(t=>!t.dead).length,tambang:rts.mines.map(m=>[m.i,m.j,m.kind,Math.round(m.gold)]).join(';'),unit:rts.units.length,bgn:rts.blds.map(b=>b.type+(b.foe||0)+Math.round(rts.hpOf(b))).sort().join(),den:rts.units.filter(u=>u.den!=null).map(u=>u.type+u.den).sort().join(),emas:Math.round(rts.S.gold)})`;
+try{const a=await halaman(lama);await a.ev(`(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());rts.leaveHome();__benih(4);rts.load(null,{map:'raya',slot:3,bots:Array.from({length:11},(_,i)=>[i<3?i:i+1,1+(i+1)%3,null,null,null,null,0,0,null,1,i+1,'Bot'+(i+2),'']),me:[1,0,'Kamu'],mode:'malam',hero:'sage'});for(let i=0;i<30*420;i++)rts.step(1/30);return 1})()`);
+const s=await a.ev('JSON.stringify(rts.save())'),A=JSON.parse(await a.ev(isi)),ta=await a.ev('rts.mlm.tw.length');
+const b=await halaman(baru);await b.ev(`(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());rts.leaveHome();window.ok=rts.load(${JSON.stringify(s)}.length?JSON.parse(${JSON.stringify(s)}):null);return 1})()`);
+const B=JSON.parse(await b.ev(isi));for(const k in A)console.log(' ',k,JSON.stringify(A[k])===JSON.stringify(B[k])?'sama':'BEDA '+String(A[k]).slice(0,80)+' | '+String(B[k]).slice(0,80));
+await b.ev('(()=>{for(let i=0;i<30*300;i++)rts.step(1/30);return 1})()');console.log('tawanan',ta,'->',await b.ev('rts.mlm.tw.length'),'malam',await b.ev('rts.mlm.n+rts.mlm.f'),'peta',await b.ev('rts.kini?.MAPK||rts.MAPK||""'),'error',a.errs.length,b.errs.length,b.errs.slice(0,2))}catch(e){console.log('GAGAL',String(e.stack).slice(0,500))}finally{await tutup()}

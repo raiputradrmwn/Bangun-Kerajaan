@@ -6,7 +6,7 @@ import { U } from '../data/unit';
 import { ITEM } from '../data/item';
 import { LINEUP, MAIN_GOLD, START, TUNE0 } from '../data/aturan';
 import { S, SIDES, TC, tune } from '../inti/kerajaan';
-import { CREW, DUMMIES, HALL, LAIRS, MAPS, MINES, idx } from '../peta/peta';
+import { CREW, DUMMIES, HALL, LAIRS, MAPS, MINES, idx, petaBaru } from '../peta/peta';
 import { tutup } from '../peta/jalur';
 import { GEO, mesh } from '../gambar/model';
 import { ZOOM, eye, scene } from '../gambar/adegan';
@@ -64,6 +64,7 @@ const save = () => {
     fate: S.fate || 0,
     map: kini.MAPK,
     mv: MAPS[kini.MAPK].ver || 1,
+    /* benih susunan petanya, 0 = susunan asli */ bnh: MAPS[kini.MAPK].pb || 0,
     slot: kini.SLOT,
     gold: S.gold,
     wood: S.wood,
@@ -75,7 +76,7 @@ const save = () => {
     gf: S.gift ? 1 : 0,
     ml: kini.lairs.map((l, i) => (!l.on ? l.t : kini.units.some(u => u.den === i) ? 0 : again(i))),
     tech: Object.keys(LINE).map(k => S.tech[k]),
-    roster: Object.entries<any>(S.roster).map(([t, r]) => [t, r.lv, r.xp, [...(r.bag || [])]]),
+    roster: Object.entries<any>(S.roster).map(([t, r]) => [t, r.lv, r.xp, [...(r.bag || [])], r.pl || 0]),
     it: kini.drops.map(o => [o.type, o.x, o.z, Math.round(S.time - o.t0), ...(o.tar ? [1] : [])]),
     data: diff(),
     tune: Object.fromEntries(Object.entries(tune).filter(([k, v]) => v !== TUNE0[k])),
@@ -168,30 +169,46 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
     if (s?.v === 5 && MAPS[s.map] && (s.mv || 1) !== (MAPS[s.map].ver || 1)) {
       Object.assign(tune, TUNE0, s.tune);
       useData(s.data);
-      load(null, { map: s.map, slot: s.slot, bots: s.bots?.map(renew), me: s.me, mode: s.mlm ? 'malam' : '', hero: s.mlm?.hero });
+      load(null, {
+        map: s.map,
+        slot: s.slot,
+        bots: s.bots?.map(renew),
+        me: s.me,
+        mode: s.mlm ? 'malam' : '',
+        hero: s.mlm?.hero,
+        sl: s.mlm?.sl,
+        mg: s.mlm?.mg,
+        sd: s.mlm?.mg ? s.mlm.sd : undefined
+      });
       toast('Peta ini sudah diperbarui, jadi permainannya dimulai dari awal.', 8);
       return;
     }
     const o =
         s?.v >= 1 && s.v <= 5
-          ? { map: s.map, slot: s.slot, bots: s.bots, me: s.me }
+          ? { map: s.map, slot: s.slot, bots: s.bots, me: s.me, pb: +s.bnh || 0 }
           : m || {
               map: kini.MAPK,
               slot: kini.SLOT,
               bots: kini.bots.map(b => renew(saveBot(b))),
               me: [S.team, S.col, S.name],
               mode: kini.mlm ? 'malam' : '',
-              hero: kini.mlm?.hero
+              hero: kini.mlm?.hero,
+              sl: kini.mlm?.sl,
+              mg: kini.mlm?.mg,
+              sd: kini.mlm?.mg ? kini.mlm.sd : undefined
             },
       [tm, hue, nm] = o.me || [],
       rs = (o.bots || []).filter(([i]) => i !== (o.slot || 0) && MAPS[o.map]?.spawns[i]);
     setMap(
       MAPS[o.map] ? o.map : 'uji',
       o.slot || 0,
-      rs.map(b => b[0])
+      rs.map(b => b[0]),
+      /* permainan baru: isi petanya disusun ulang. Tantangan mingguan memakai nomor minggunya supaya sama untuk semua orang */ (o as any)
+        .pb ??
+        ((o as any).mg || petaBaru(MAPS[o.map] ? o.map : 'uji'))
     );
     for (const b of kini.bots) delete SIDES[b.foe];
-    kini.mlm = s?.mlm ? { ...s.mlm } : !s && (o as any).mode === 'malam' ? baru({ hero: (o as any).hero, sd: (o as any).sd }) : null;
+    kini.mlm = s?.mlm ? { sl: 2, mg: 0, td: [], ...s.mlm } : !s && (o as any).mode === 'malam' ? baru(o) : null;
     ulangMalam();
     kini.bots = rs.map(newBot);
     if (kini.mlm) {
@@ -259,8 +276,13 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
         for (const i of b) over.push([i, x, z]);
         return a;
       };
-    for (const [t, lv, xp, bag] of s?.roster || [])
-      S.roster[t] = { lv, xp, bag: s.u.some(a => a[0] === t && a[8] && a[8][2] !== 2) ? [] : keep(t, lv, bag, HALL[0] + 2, HALL[1] + 5) };
+    for (const [t, lv, xp, bag, pl] of s?.roster || [])
+      S.roster[t] = {
+        lv,
+        xp,
+        pl: pl || undefined,
+        bag: s.u.some(a => a[0] === t && a[8] && a[8][2] !== 2) ? [] : keep(t, lv, bag, HALL[0] + 2, HALL[1] + 5)
+      };
     if (s) {
       [eye.tx, eye.tz, eye.td, eye.tyaw] = s.eye;
       /* simpanan lama memakai pandangan yang lebih dekat */ if (!s.ez) eye.td = Math.max(eye.td, ZOOM());
@@ -430,6 +452,7 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
         if (o && tar) o.tar = true;
       }
     /* sarang monster. Simpanan sebelum ada monster: semua sarang langsung terisi, kecuali yang di dekat bangunan atau pasukan */
+    nanti.pasangRuntuh(!m?.empty);
     kini.lairs = LAIRS.map(() => ({ t: m?.empty ? -1 : 0, on: false }));
     if (!m?.empty)
       LAIRS.forEach((_, i) => {

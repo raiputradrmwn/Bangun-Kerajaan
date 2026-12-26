@@ -2,10 +2,10 @@
 import { kini, nanti } from '../inti/kini';
 import { B, LVL, MW, PGH, UP, UW, kindOf } from '../data/bangunan';
 import { ROAM, U, per } from '../data/unit';
-import { KIN, KINS, LEND, skLv } from '../data/hero';
+import { KIN, KINS, LEND, skLv, asal } from '../data/hero';
 import { ITEM } from '../data/item';
 import { DUMMY } from '../data/aturan';
-import { TBH } from '../data/malam';
+import { BAKAT, TBH } from '../data/malam';
 import { S, SIDES, ally, berkah, guest, mates, purse, sideN, tag, tune } from '../inti/kerajaan';
 import { puff } from '../gambar/partikel';
 import { tell, tellTo } from '../main/sumberdaya';
@@ -36,13 +36,20 @@ const titleB = b => (kindOf(b.kind) || B[b.type]).n + tag(b),
 const NIL = { ma: 0, mh: 0, bh: 0, br: 0 },
   tier = (e, k) => (e.foe === 1 ? NIL : UW[e.tk ?? purse(e.foe).tech[k]] || NIL);
 const maxHp = e => (kini.mlm && e.foe !== 1 && e.k !== 'dum' ? Math.round(hp0(e) * kuatHp(e)) : hp0(e));
+/* kemampuan pilihan hero u di level 5 dan 10 (BAKAT). pl di roster = pilihannya, 1 atau 2 */
+const bakat = (u, k) => {
+  if (!kini.mlm || u.foe === 1) return 0;
+  const p = purse(u.foe).roster?.[u.type]?.pl,
+    B = p && BAKAT[u.type];
+  return B ? (B[0][p[0] - 1]?.[1][k] || 0) + (B[1][p[1] - 1]?.[1][k] || 0) : 0;
+};
 /* tambahan HP dari berkah pagi, dan dari level Tembok (P.tb) */
 const kuatHp = e =>
   e.k === 'bld'
     ? e.pg
       ? TBH[purse(e.foe).tb || 1] * (1 + berkah('dinding', e.foe) / 100)
       : 1
-    : 1 + (U[e.type].hero ? berkah('hero', e.foe) : army(e.type) ? berkah('raga', e.foe) : 0) / 100;
+    : 1 + (U[e.type].hero ? berkah('hero', e.foe) + bakat(e, 'hp') : army(e.type) ? berkah('raga', e.foe) : 0) / 100;
 const hp0 = e => {
   if (e.k === 'dum') return DUMMY.hp;
   const b = e.k === 'bld',
@@ -58,10 +65,11 @@ const hpOf = e => Math.max(0, Math.ceil(maxHp(e) * (e.k === 'bld' && !e.done && 
 const worn = (t, bag, k) =>
     bag.reduce((a, i) => {
       const o = ITEM[i],
-        f = o.fit?.includes(t);
+        d = asal(t),
+        f = o.fit?.includes(d);
       return (
         a +
-        ((k === 'plus' && !f) || (o.only && !o.only.includes(t)) || (o.to?.[k] && !o.to[k].includes(t))
+        ((k === 'plus' && !f) || (o.only && !o.only.includes(d)) || (o.to?.[k] && !o.to[k].includes(d))
           ? 0
           : (o[k] || 0) * ((f && o.mul) || 1) + ((k === 'arm' && f && o.xarm) || 0))
       );
@@ -103,14 +111,14 @@ const auraOf = (u, k) => {
 const boost = (u, l = u.lv) => 1 + (gear(u, 'amp') * skLv(l)) / 100;
 const kit = u => {
     const d = U[u.type];
-    if (d.hero) return { t: u.type, h: d, l: u.lv, b: boost(u) };
+    if (d.hero) return { t: asal(u.type), n: u.type, h: d, l: u.lv, b: boost(u) };
     const f = u.camp || (u.duel && u.foe) ? 0 : lend(u.type, u.foe);
     return f ? kin(u.type, f < 2) : null;
   },
-  kin = (t, cut) => ({ t: KIN[t], h: U[KIN[t]], l: 1, i: KINS[t], cut }),
+  kin = (t, cut) => ({ t: KIN[t], n: KIN[t], h: U[KIN[t]], l: 1, i: KINS[t], cut }),
   knows = (K, i) => K.i == null || K.i === i,
   kv = (K, i) => {
-    const v = nanti.skv(K.t, K.l, i) * (K.b || 1);
+    const v = nanti.skv(K.n || K.t, K.l, i) * (K.b || 1);
     return !K.cut ? v : K.t === 'hunter' && !i ? Math.min(v, tune.partA) : (v * tune.part) / 100;
   };
 /* upgrade Pandai Besi: pct = bonus jalur k saat ini (%), army = pasukan biasa yang mendapatkannya, dmgOf = serangan setelah upgrade, take = kerusakan yang benar-benar diterima. Hero menguat lewat level, mesin lewat upgrade Gudang Kayu */
@@ -122,7 +130,7 @@ const pct = (k, f?) => UP[purse(f).tech[k]]?.[k] || 0,
     const d = U[u.type];
     return (
       (kini.mlm && u.foe !== 1
-        ? (1 + ((d.hero ? berkah('hero', u.foe) : army(u.type) ? berkah('pedang', u.foe) : 0) + kini.terang(u)) / 100) *
+        ? (1 + ((d.hero ? berkah('hero', u.foe) + bakat(u, 'dmg') : army(u.type) ? berkah('pedang', u.foe) : 0) + kini.terang(u)) / 100) *
           (u.semT > 0 ? 1.3 : 1)
         : 1) *
       ((d.hero ? per(d, 'dmg', u.lv) : d.dmg * (u.wk || 1) + (d.dmgL ? d.dmgL * (u.lv - 1) : 0) + (d.mach ? tier(u, 'mach').ma : 0)) +
@@ -133,8 +141,11 @@ const pct = (k, f?) => UP[purse(f).tech[k]]?.[k] || 0,
     );
   },
   take = (e, n) =>
-    (e.k === 'unit' && army(e.type) ? n * (1 - pct('def', e.foe) / 100) * (1 - berkah('perisai', e.foe) / 100) : n) *
-    (e.tahT > 0 ? 0.5 : 1);
+    (e.k === 'unit' && army(e.type)
+      ? n * (1 - pct('def', e.foe) / 100) * (1 - berkah('perisai', e.foe) / 100)
+      : U[e.type]?.hero
+        ? n * (1 - bakat(e, 'tah') / 100)
+        : n) * (e.tahT > 0 ? 0.5 : 1);
 /* flies = sasaran e sedang di udara: unit terbang atau layang-layang latihan */
 /* am di U = serangan ke monster udara dikali ini, untuk yang tidak punya aa. Kapal dan layang-layang tetap tidak bisa mereka kenai. airX = pengali serangan jenis t ke sasaran e */
 const flies = e => !!(e.k === 'unit' ? U[e.type].air : e.air),
@@ -397,6 +408,7 @@ export {
   NIL,
   airX,
   armOf,
+  bakat,
   army,
   auraOf,
   blk,

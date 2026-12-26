@@ -1,14 +1,15 @@
 /* Room untuk main dengan teman. */
+import { SULIT } from '../data/malam';
 import { kini, nanti } from '../inti/kini';
 import { $ } from '../inti/dasar';
 import { NET, S, VNET, guest } from '../inti/kerajaan';
-import { clamp } from '../peta/peta';
+import { MAPS, clamp, petaBaru } from '../peta/peta';
 import { floats, toast } from '../antarmuka/pesan';
 import { MAXP, cap, clean, keepSave, lastMap, lob, lobChanged, mem, paintLobby, view } from '../antarmuka/lobi';
 
 /* ===== MAIN DENGAN TEMAN =====
    Halaman pembuat room (host) menghitung seluruh permainan. Lima kali per detik ia mengirim yang berubah lewat topik 's', dan layar teman (guest) hanya menggambarnya. Perintah teman ditaruh di presence-nya sebagai antrean bernomor sampai host mengakuinya, jadi tidak ada yang hilang walaupun sambungannya putus sebentar.
-   Pembuat room mengumumkan roomnya di presence ruang utama: {r:{c: kode, n: nama, k: jumlah kerajaan, s: 1 = sedang bermain}}. Isi satu room: host {h:{g: 1 = sudah mulai, R: baris, v: VNET}}, teman {g:{id,n,v}, w:[warna, aliansi, nomor], f: minta semua data, q: antrean perintah}.
+   Pembuat room mengumumkan roomnya di presence ruang utama: {r:{c: kode, n: nama, k: jumlah kerajaan, s: 1 = sedang bermain}}. Isi satu room: host {h:{g: 1 = sudah mulai, R: baris, b: benih susunan peta, v: VNET}}, teman {g:{id,n,v}, w:[warna, aliansi, nomor], f: minta semua data, q: antrean perintah}.
    Semua yang diterima dianggap belum tentu benar: jenis, nomor, dan namanya diperiksa dulu sebelum dipakai */
 Object.assign(NET, {
   last: new Map(),
@@ -597,6 +598,7 @@ const makeRoom = async (lagi?) => {
   lob.mode = 'host';
   lob.map = lastMap();
   lob.mlm = 1;
+  lob.sl = SULIT[mem.get('sulit')] ? +mem.get('sulit') : 2;
   lob.cut = [];
   lob.rows = [{ l: 0, id: 'me', name: nm, col: 0, team: 0, w: 0 }];
   view('lobby');
@@ -611,7 +613,19 @@ const publish = () => {
     ? [[0, 'host', S.name, S.col, S.team, 0, kini.SLOT], ...kini.bots.map(b => [b.l, b.id, b.name, b.col, b.team, 0, b.slot])]
     : lob.rows.map((r, i) => [r.l, i ? r.id : 'host', r.name, r.col, r.team, r.w || 0]);
   const M = NET.live ? kini.MAPK : lob.map;
-  quiet(NET.room.presence({ h: { g: NET.live ? 1 : 0, R, M, m: (NET.live ? kini.mlm : lob.mlm) ? 1 : 0, v: VNET } }));
+  if (!NET.live) petaBaru(M);
+  quiet(
+    NET.room.presence({
+      h: {
+        g: NET.live ? 1 : 0,
+        R,
+        M,
+        /* 0 = perang kerajaan, selain itu tingkat kesulitannya */ m: NET.live ? kini.mlm?.sl || 0 : lob.mlm ? lob.sl : 0,
+        /* benih susunan petanya */ b: MAPS[M].pb || 0,
+        v: VNET
+      }
+    })
+  );
   quiet(NET.api.presence({ r: { c: NET.code, n: NET.name, k: R.length, x: cap(M), s: NET.live ? 1 : 0 } }));
 };
 nanti.publish = publish;

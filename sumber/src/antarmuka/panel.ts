@@ -7,7 +7,7 @@ import { HX, KIN, KINS, LEND, SKILL, SK_LV, XPR, skLv } from '../data/hero';
 import { CLS, GOODS, ITEM, PLUS_MAX, TR, naik } from '../data/item';
 import { TUNE } from '../data/aturan';
 import { NET, S, TC, guest, heroMax, mates, purse, sideN, tune } from '../inti/kerajaan';
-import { ICON, RAPAT } from '../gambar/adegan';
+import { ICON, wajah, RAPAT } from '../gambar/adegan';
 import { mid } from '../peta/jalur';
 import { crewCap, crewUsed, left, popCap, popUsed } from '../main/sumberdaya';
 import { toast } from './pesan';
@@ -63,7 +63,7 @@ import { RAID, folksOf, raidR, raiders, waveOf, waveT, wavesAt } from '../main/r
 import { bisaPutar, cancelUp, fleet, giftT, maxed, moreK, most, mostK, tally, tallyK, tuan, upLv } from '../main/bangunan';
 import { campT } from '../main/kamp';
 import { busy, buyItem, buyer, cancelRes, equip, gainT, healT, kindD, quota, research, stockOf } from '../main/toko';
-import { RELOC, relC, relWhy } from '../main/pindah';
+import { bisaGeser, relC, relWhy } from '../main/pindah';
 import {
   ambilTambang,
   backG,
@@ -84,7 +84,7 @@ import { goTo, select } from './kamera';
 import { KEYS, card, cost, ic } from './kartu';
 import {
   actM,
-  bangunH,
+  kartuH,
   jamH,
   jurusH,
   kosongH,
@@ -92,10 +92,12 @@ import {
   menaraH,
   paintAjak,
   paintBerkah,
+  paintMisi,
   reguH,
   sekutuH,
   smithH,
-  tambangM
+  tambangM,
+  tutupTab
 } from './panelMalam';
 
 /* ===== PANEL ===== */
@@ -152,7 +154,7 @@ const usH = us => {
     o = u => (U[u.type].hero ? 0 : 99) + T.indexOf(u.type),
     l = [...us].sort((a, b) => o(a) - o(b)),
     b = (a, t, n, m?) =>
-      `<button data-a="${a}" title="${n}" aria-label="${n}"><img src="${ICON[t]}" alt="">${m ? `<em>${m}</em>` : ''}<i><u></u></i></button>`;
+      `<button data-a="${a}" title="${n}" aria-label="${n}"><img src="${wajah(t)}" alt="">${m ? `<em>${m}</em>` : ''}<i><u></u></i></button>`;
   return `<div class="us" role="group" aria-label="Yang dipilih">${
     us.length > 20
       ? [...new Set(l.map(u => u.type))]
@@ -190,15 +192,15 @@ const heroBar: (() => void) & { h?: string } = () => {
     .map(({ t, u, i }) => {
       const n = u ? kini.units.filter(o => o.lead === u).length : 0,
         s = u ? '' : heroSt(t) === 'queue' ? 'bangkit' : 'gugur';
-      return `<button data-h="${i}" class="${u && kini.sel.includes(u) ? 'on' : ''} ${u ? '' : 'off'}" title="${u ? nameOf(u) : U[t].n + ', ' + s}. Tombol ${i + 1}" aria-label="${U[t].hero ? `Hero ${i + 1}, ` : ''}${U[t].n}"><img src="${ICON[t]}" alt=""><kbd>${i + 1}</kbd><i><u></u></i>${n || s ? `<small>${s || n + ' ikut'}</small>` : ''}</button>`;
+      return `<button data-h="${i}" class="${u && kini.sel.includes(u) ? 'on' : ''} ${u ? '' : 'off'}" title="${u ? nameOf(u) : U[t].n + ', ' + s}. Tombol ${i + 1}" aria-label="${U[t].hero ? `Hero ${i + 1}, ` : ''}${U[t].n}"><img src="${wajah(t)}" alt=""><kbd>${i + 1}</kbd>${n || s ? `<small>${s || n + ' ikut'}</small>` : ''}</button>`;
     })
     .join('');
   if (heroBar.h !== h) put(el, (heroBar.h = h));
   l.forEach(({ u }, i) => {
     const v = u ? hpOf(u) / maxHp(u) : 0,
-      b = el.children[i].querySelector('u');
-    b.style.width = 100 * v + '%';
-    b.style.background = nanti.hpCol(v);
+      b = el.children[i].style;
+    b.setProperty('--v', (100 * v).toFixed(1));
+    b.setProperty('--c', nanti.hpCol(v));
   });
   jurusH(l, el);
 };
@@ -371,7 +373,7 @@ const skH = u => {
             (KIN[u.type] === 'healer' ? 'Belum bisa memulihkan. ' : '') + lockT(u.type)
           ]
         ]
-      : SKILL[K.t].flatMap(([n, f, g], i) =>
+      : SKILL[K.n || K.t].flatMap(([n, f, g], i) =>
           !knows(K, i)
             ? []
             : [
@@ -404,10 +406,10 @@ const rkH = k => `<span class="rk" style="--k:${RK[k].k}">${k}</span>`,
   /* label tier item t */ trH = t => `<span class="rk" style="--k:${TR[ITEM[t].tr].k}">${TR[ITEM[t].tr].n}</span>`,
   /* Rakyat Bersatu hanya menyerang monster raid, jadi tidak disebut */ antiAir = () =>
     Object.values(U)
-      .filter(u => u.aa && !u.rk && u !== U.folk)
+      .filter(u => u.aa && !u.rk && u !== U.folk && (kini.mlm || !u.mlm))
       .map(u => u.n),
   /* siapa yang tidak bisa mengenai monster udara, dan siapa yang serangannya berkurang */ skyT = () => {
-    const D = Object.values(U).filter(u => 'dmg' in u && !u.rk && !u.aa),
+    const D = Object.values(U).filter(u => 'dmg' in u && !u.rk && !u.aa && (kini.mlm || !u.mlm)),
       a = D.filter(u => !u.am).map(u => u.n),
       b = D.filter(u => u.am),
       p = b.every(u => u.am === b[0].am);
@@ -571,13 +573,14 @@ const taruhH = () => {
 };
 const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   if (NET.proxy || kini.demo) return;
-  $('v-gold').textContent = fmt(S.gold);
-  $('v-wood').textContent = fmt(S.wood);
+  const rp = RAPAT() ? v => (v < 1e4 ? fmt(v) : dec(Math.floor(v / 100) / 10) + 'rb') : fmt;
+  $('v-gold').textContent = rp(S.gold);
+  $('v-wood').textContent = rp(S.wood);
   if ($('r-coal').hidden === !!kini.mlm) $('r-coal').hidden = !kini.mlm;
   if ($('r-food').hidden === !!kini.mlm) $('r-food').hidden = !kini.mlm;
   if (kini.mlm) {
-    $('v-coal').textContent = fmt(S.coal);
-    $('v-food').textContent = fmt(Math.floor(S.makan || 0));
+    $('v-coal').textContent = rp(S.coal);
+    $('v-food').textContent = rp(Math.floor(S.makan || 0));
   }
   $('v-crew').textContent = crewUsed() + '/' + crewCap();
   const pu = popUsed(),
@@ -596,18 +599,21 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   drawSides();
   paintAjak();
   paintBerkah();
+  /* memilih sesuatu menutup panel yang terbuka, kecuali kartu bangunan untuk pekerja */
+  if (kini.mlm && kini.sel.length && !kini.sel.some(u => u.type === 'worker' && !u.foe)) tutupTab();
+  paintMisi();
   const e = kini.sel[0],
     us = kini.sel.filter(o => o.k === 'unit');
   let h = '',
     cm = '';
   if (!e) {
-    h = kini.mlm ? kosongH(wd) : jobsH();
-    cm = kini.mlm ? bangunH(wd) : hallsH();
+    h = kini.mlm ? kosongH() : jobsH();
+    cm = kini.mlm ? kartuH() : hallsH();
   } else if (e.foe && !e.duel) h = foeH(e);
   else if (bound(e)) h = wardH(e);
   else if (us.length) {
     const w = us.filter(u => u.type === 'worker').length;
-    h = `<img src="${ICON[(us.find(u => U[u.type].hero) || us[0]).type]}" alt=""><div><h2>${us.length > 1 ? us.length + ' unit' : nameOf(e)}</h2>${
+    h = `<img src="${wajah((us.find(u => U[u.type].hero) || us[0]).type)}" alt=""><div><h2>${us.length > 1 ? us.length + ' unit' : nameOf(e)}</h2>${
       wd && us.length > 1
         ? usH(us)
         : `<p>${
@@ -620,7 +626,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
               : doing(e) + xpT(e) + restT(e) + (broken(e) ? '. <span id="fc"></span>' : '')
           }</p>`
     }${us.length > 1 ? '' : HPB + (U[e.type].hold ? `<p>Muatan ${cargo(e)}/${U[e.type].hold} pasukan, kecepatan ${(pace(e) / PACE).toLocaleString('id-ID', { maximumFractionDigits: 2 })}</p>` : `<p class="st">${e.type === 'worker' ? `Memperbaiki ${tune.repHp} HP per detik` : `Serangan ${nanti.num(dmgOf(e))} tiap ${cdOf(e).toLocaleString('id-ID')} detik, jarak ${dec(rangeOf(e))}${U[e.type].mn ? `, minimal ${dec(U[e.type].mn)}` : ''}${U[e.type].bm ? `, ke bangunan ${nanti.num(dmgOf(e) * U[e.type].bm)}` : ''}${U[e.type].heroM ? `, ke hero ${nanti.num(dmgOf(e) * U[e.type].heroM)}` : ''}${U[e.type].am ? `, ke monster udara ${nanti.num(dmgOf(e) * U[e.type].am)}` : ''}${U[e.type].crash ? `, saat jatuh ${nanti.num(dmgOf(e) * U[e.type].crash)}` : ''}${pct('def') && army(e.type) ? `, pertahanan ${pct('def')}%` : ''}${gear(e, 'run') ? `, kecepatan ${dec(pace(e) / PACE)}` : ''}${armOf(e) ? `, armor ${nanti.num(armOf(e))}` : ''}${gear(e, 'eva') ? `, menghindar ${nanti.num(gear(e, 'eva'))}%` : ''}${gear(e, 'amp') ? `, skill +${nanti.num(gear(e, 'amp') * skLv(e.lv))}%` : ''}${auraOf(e, 'aPow') || auraOf(e, 'aArm') ? `, dalam ${ITEM.crown.n}` : ''}`}</p>`)}<div class="row">${us.some(u => U[u.type].hold && cargo(u)) ? `<button data-a="out" title="Turunkan muatan (U)">Turunkan semua</button>` : ''}<button data-a="stop">Berhenti</button>${kini.mlm ? kruH(us) : workH(us)}${w === us.length && n ? `<button class="ld id" data-a="idle" title="Ke pekerja yang menganggur berikutnya (I)"><img src="${ICON.worker}" alt="">${n} menganggur</button>` : ''}${semuaH(us)}${reguH(us)}${autoH(us)}${followH(us)}${us.length === 1 && broken(e) ? '<button data-a="fix" title="Kirim satu pekerja untuk memperbaikinya">Perbaiki</button>' : ''}${touchy ? '<button data-a="none">Lepas</button>' : ''}${wd ? '' : packH(e, us)}</div></div>`;
-    if (w && kini.mlm) cm = bangunH(true);
+    if (w && kini.mlm) cm = kartuH();
     else if (w)
       cm = ['hall', 'altar', 'rax', 'house', 'smith', 'mill', 'multi', 'tower', 'wall', 'gate']
         .map((t, i) => {
@@ -710,7 +716,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
         card(
           't:' + t,
           t,
-          { ...U[t], d: U[t].d || statT(t) },
+          { ...U[t], sn: { ballista: 'Balista', airship: 'K. Udara', warship: 'K. Perang', bomber: 'Pengebom' }[t], d: U[t].d || statT(t) },
           U[t].lv > hl
             ? 'Balai level ' + U[t].lv
             : U[t].max && maxed(t)
@@ -846,7 +852,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
       /* tanpa tombol huruf dan selalu paling belakang, supaya letak kartu lain tidak bergeser */
       if (kini.mlm && e.type === 'smith' && !e.res) cm += smithH();
       if (kini.mlm && tw && e.type === 'tower') cm = menaraH(e);
-      if (RELOC.includes(e.type) && !e.duel) {
+      if (bisaGeser(e.type) && !e.duel) {
         const o = relC(e.type),
           no = relWhy(e);
         cm += card(
@@ -869,7 +875,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
         const p = picked(),
           full = p.length >= heroMax();
         cm = Object.keys(U)
-          .filter(t => U[t].hero && (!full || p.includes(t)))
+          .filter(t => U[t].hero && !U[t].mlm && (!full || p.includes(t)))
           .map((t, i) => {
             const o = U[t],
               st = heroSt(t),
@@ -1192,7 +1198,11 @@ nanti.lasts = lasts;
 
 /* daftar kerajaan di kiri atas, sekutu berdampingan */
 const drawSides: (() => void) & { h?: string; r?: string } = () => {
-  if (!kini.mlm) $('clk').classList.remove('mlm', 'mode-m');
+  if (!kini.mlm && $('clk').classList.contains('mode-m')) {
+    $('clk').classList.remove('mlm', 'mode-m');
+    $('u-cak').setAttribute('href', '#s-surya');
+    $('cakram').style.setProperty('--p', '100');
+  }
   if (kini.mlm) jamH(clock);
   else $('v-time').textContent = clock(S.out ? S.end || S.time : S.time);
   if ($('v-fase').textContent !== 'Bertahan' && !kini.mlm) $('v-fase').textContent = 'Bertahan';

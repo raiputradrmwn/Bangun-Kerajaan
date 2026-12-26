@@ -26,7 +26,7 @@ import { ui } from './panel';
 const modal = () => !$('home').hidden || ['tune', 'data', 'mon', 'how', 'end', 'char', 'bld', 'items', 'set'].some(k => $(k).open),
   SRC = {
     U,
-    H: Object.fromEntries(Object.entries(U).filter(a => a[1].hero)),
+    H: Object.fromEntries(Object.entries(U).filter(a => a[1].hero && !a[1].mlm)),
     X: HX,
     M: Object.fromEntries(MONS.map(t => [t, U[t]])),
     K: KIN,
@@ -574,7 +574,7 @@ const EX = {
     [
       'Otomatis berpindah ke',
       t => {
-        const l = Object.keys(U).filter(k => suits(t, k));
+        const l = Object.keys(U).filter(k => (kini.mlm || !U[k].mlm) && suits(t, k));
         return l.length ? names(l) : '–';
       }
     ],

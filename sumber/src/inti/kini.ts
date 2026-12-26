@@ -13,6 +13,7 @@ export const kini = {
   dums: undefined as any,
   mines: undefined as any,
   place: undefined as any,
+  petaG: null as any,
   popL: false as any,
   sel: undefined as any,
   shots: undefined as any,
@@ -21,6 +22,7 @@ export const kini = {
   units: undefined as any,
   voice: undefined as any,
   /* peta/peta */
+  /* peta yang sedang terlihat, isi WORLD */ peta: undefined as any,
   MAPK: undefined as any,
   N: undefined as any,
   SLOT: undefined as any,
@@ -56,6 +58,8 @@ export const kini = {
   mx: undefined as any,
   my: undefined as any,
   /* antarmuka/tabelData */
+  /* jenis tanda yang sedang ditaruh, dan petunjuk yang sedang tampil */ tdk: '' as string,
+  ptj: '' as string,
   simB: undefined as any,
   simT: undefined as any,
   /* main/simulasi */
@@ -163,6 +167,8 @@ export const nanti = {
   putarTaruh: undefined as any,
   /* antarmuka/panelMalam */
   lipatPanel: undefined as any,
+  tutupTab: undefined as any,
+  taruhTanda: undefined as any,
   pintas: undefined as any,
   act: undefined as any,
   hallGo: undefined as any,
@@ -236,5 +242,8 @@ export const nanti = {
   /* gambar/label */
   hpCol: undefined as any,
   /* inti/putaran */
+  majuMisi: undefined as any,
+  pasangRuntuh: undefined as any,
+  tanda: undefined as any,
   sim: undefined as any
 };

@@ -1,5 +1,6 @@
 /* Urutan ini penting: tiap modul hanya mengimpor modul di atasnya. */
 import './gaya.css';
+import './hud.css';
 import './inti/dasar';
 import './data/bangunan';
 import './data/unit';

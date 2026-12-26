@@ -8,7 +8,7 @@ import { puff } from '../gambar/partikel';
 import { freeNear, go } from '../peta/jalur';
 import { toast } from '../antarmuka/pesan';
 import { dock, idle, leave } from './unit';
-import { gear } from '../tempur/hp';
+import { bakat, gear } from '../tempur/hp';
 
 /* ===== KAPAL UDARA: ANGKUT PASUKAN ===== */
 const cargo = s => kini.units.reduce((a, u) => (u.ship === s ? a + 1 : a), 0),
@@ -16,7 +16,11 @@ const cargo = s => kini.units.reduce((a, u) => (u.ship === s ? a + 1 : a), 0),
 /* kecepatan turun lurus dari mv (kosong) ke mvF (penuh) */
 /* pt = berpatroli: 1 = santai, 2 = penjaga yang kembali dari luar area kampnya, jadi secepat biasa */
 const pace = u =>
-  kini.mlm && u.foe !== 1 ? pace0(u) * (1 + berkah('langkah', u.foe) / 100) * /* baru istirahat */ (u.sg > S.time ? 1.15 : 1) : pace0(u);
+  kini.mlm && u.foe !== 1
+    ? pace0(u) *
+      (1 + (berkah('langkah', u.foe) + (U[u.type].hero ? bakat(u, 'run') : 0)) / 100) *
+      /* baru istirahat */ (u.sg > S.time ? 1.15 : 1)
+    : pace0(u);
 const pace0 = u =>
   u.task?.pt === 1
     ? U[u.type].mv * PACE * 0.4

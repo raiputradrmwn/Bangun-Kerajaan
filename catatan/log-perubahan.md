@@ -181,6 +181,43 @@ Versi sambungan main bersama tidak berubah. Yang belum: HP asli dan main bersama
 
 Audit: permainan tiruan di Peta raya dan Peta 12 pemain diperiksa tiap 2 detik (`malam.mjs` dengan AUDIT=1). Tidak ada error, kas minus, unit di luar peta, atau sekutu yang diserang. Sisanya kecil dan belum diubah: sesekali satu pekerja bot menganggur sebentar, dan satu monster sempat diam.
 
+## 22. Peta benua, empat hero baru, dan peluang bertahan (27 Desember 2026)
+
+- **Peta benua**, peta baru yang sekarang jadi bawaan di kedua mode. Jarak antarkota 180 petak, di Peta raya 121. Hutannya lebih renggang. Tiap kota punya emas di jarak 59 dan 89 petak, batu bara di 66 petak, dan enam sarang tambahan yang makin jauh makin kuat. Peta raya dan Peta 12 pemain tidak berubah dan masih bisa dipilih.
+- **Hero tawanan dari tiga jadi tujuh.** Empat yang baru hanya ada di Bertahan Malam: Panglima, Pendekar, Penyihir Api, dan Biksu. Masing-masing punya model, dua skill, dan jurus sendiri. Itemnya mengikuti hero dasarnya: Kesatria, Pemburu, Ahli Sihir, dan Tabib. Yang terdekat 36 petak dari Balai.
+- Tiga hero pertama yang dibebaskan menambah wave 10% masing-masing, empat berikutnya 5%.
+- **Tombol hero** jadi dua kolom kalau heronya lebih dari empat, dengan tombol Jurus di bawah gambarnya. Di HP miring satu baris.
+- **Regu Keliling** menjelajah sampai 80 petak dari Balai di Peta benua, di peta lain tetap 55.
+- **Lebih ringan:** potongan peta yang jauh dari layar tidak lagi diperiksa tiap gambar. Malam ke-4 dengan 12 kerajaan:
+
+| | Versi lama di Peta raya | Versi ini di Peta benua |
+|---|---|---|
+| Laptop | 246 gambar per detik | 364 |
+| Tiruan HP lambat | 28 | 36 |
+
+- Memuat peta di tiruan HP lambat naik dari sekitar 5 ke 9 detik.
+- Tulisan pekerja yang menganggur di panel dipendekkan, supaya tidak menimpa tombol di sebelahnya.
+- Simpanan lama tetap terbuka. Tawanan di simpanan Bertahan Malam yang lama dilengkapi jadi tujuh.
+- Versi sambungan naik ke 7. Semua pemain harus memakai versi yang sama. Kalau berbeda, game memberi tahu.
+- Pemeriksa "menyerang sekutu" di `malam.mjs` sebelumnya tidak bekerja, sekarang sudah dibetulkan.
+
+Peluang bertahan tiap malam di Peta benua dengan 12 kerajaan masih dihitung.
+
+## 23. Peta acak, siang yang lebih seru, dan tampilan baru (27 Desember 2026)
+
+- **Peta acak.** Tiap permainan baru menyusun ulang tambang, sarang, hutan, danau, garis pantai, reruntuhan, dan hero tawanan. Letak kota tetap. Jarak tambang ke tiap kota dijaga tetap adil: di Peta benua, tambang terdekat 50 sampai 65 petak. Simpanan mengingat susunannya, dan simpanan lama tetap memakai susunan yang asli.
+- **Siang 4 menit, malam 100 detik.**
+- **Tingkat kesulitan** Santai, Normal, dan Sulit, juga di room bersama teman.
+- **Misi siang:** satu tugas kecil tiap pagi. **Pedagang** datang tiap dua hari dan menukar kayu dengan emas, batu bara, makanan, atau item langka.
+- **Reruntuhan:** enam tempat yang dijaga boss, petinya berisi item terbaik.
+- **Kemampuan hero:** pilih satu dari dua di level 5, dan sekali lagi di level 10.
+- **Tanda untuk sekutu:** Serang sini, Tolong, dan Kumpul. Bot sekutu ikut menanggapi.
+- **Tantangan mingguan:** peta, letak kota, dan wave yang sama untuk semua orang selama seminggu. Hasilnya bisa disalin. Leaderboard online belum ada.
+- **Bangunan yang bisa digeser** bertambah di Bertahan Malam: Menara Jaga, Serbaguna, Sawah, Dermaga, Obor, dan Jebakan.
+- **Tampilan dalam permainan digambar ulang** dengan bingkai kayu dan perunggu. Tanpa panel terbuka, yang tertutup di laptop 16% layar, HP tegak 29% (sebelumnya 35%), HP miring 22% (sebelumnya 30%). Tombol mata atau Spasi menyembunyikan panel.
+
+Yang dites: `siang.mjs`, `petaacak.mjs`, `lipat.mjs`, `temanmalam.mjs`, `savelama.mjs`, `saveraya.mjs`, `savemalam.mjs`. Menggeser Dermaga belum teruji, karena alat tesnya tidak menemukan tempat di tepi air dekat Balai.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

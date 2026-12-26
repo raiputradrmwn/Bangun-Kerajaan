@@ -30,7 +30,7 @@ const noHero = (i, o) =>
         : `${U[o.t].n} gugur. ${kini.mlm ? 'Ia kembali saat fajar.' : 'Bangkitkan di Altar Hero.'}`
   );
 /* nomor SHIPNO di bar hero dan di keyboard = Kapal Udara, juga selama heronya belum dua */
-const shipNo = () => (kini.mlm ? 5 : 3),
+const shipNo = () => (kini.mlm ? 9 : 3),
   myShip = () => kini.units.find(u => U[u.type].hold && !u.foe && !u.duel) || null;
 /* memilih u. Kamera pindah kalau u di luar layar, atau kalau ia sudah terpilih */
 const toUnit = u => {

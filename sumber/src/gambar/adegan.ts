@@ -37,7 +37,24 @@ kini.W = 1;
 kini.H = 1;
 
 /* ikon tombol dirender dari model yang sama, jadi ikut berubah saat aset diganti */
-const ICON: Record<string, string> = {};
+const ICON: Record<string, string> = {},
+  WAJAH = [
+    'worker',
+    'folk',
+    'soldier',
+    'archer',
+    'mage',
+    'priest',
+    'knight',
+    'hunter',
+    'sage',
+    'healer',
+    'warlord',
+    'ninja',
+    'pyro',
+    'monk'
+  ],
+  /* gambar untuk bingkai kecil: wajahnya kalau orang, seluruh bentuknya kalau bukan */ wajah = t => ICON[t + '_w'] || ICON[t];
 {
   const s = new T.Scene(),
     l = new T.DirectionalLight(col('#fff0d0'), 1);
@@ -95,8 +112,13 @@ const ICON: Record<string, string> = {};
     'hunter',
     'sage',
     'healer',
+    'warlord',
+    'ninja',
+    'pyro',
+    'monk',
     ...MONS,
-    ...Object.keys(ITEM)
+    ...Object.keys(ITEM),
+    /* wajah untuk bingkai: hero dan pasukan dari dekat */ ...WAJAH.map(t => t + '_w')
   ];
   const kol = Math.ceil(Math.sqrt(nama.length)),
     sisi = 144;
@@ -104,8 +126,10 @@ const ICON: Record<string, string> = {};
   R.setSize(kol * sisi, kol * sisi, false);
   R.setClearColor(0, 0);
   R.setScissorTest(true);
-  nama.forEach((n, i) => {
-    const o = U[n] ? unitModel(n) : n === 'gate' ? gerbangM() : mesh(GEO[n]);
+  nama.forEach((nm, i) => {
+    const n = nm.replace('_w', ''),
+      dekat = nm !== n,
+      o = U[n] ? unitModel(n) : n === 'gate' ? gerbangM() : mesh(GEO[n]);
     if (TW[n]) o.add(topOf(n));
     if (n === 'mine') o.rotation.y = 0.6;
     if (n === 'cannon') o.children[0].rotation.y = -0.35;
@@ -117,10 +141,12 @@ const ICON: Record<string, string> = {};
       m = b.getCenter(new T.Vector3()),
       r = (b.getSize(new T.Vector3()).length() / 2) * (TW[n] ? 0.58 : U[n] ? 0.86 : n === 'tome' ? 0.98 : 0.84);
     /* ikon upgrade menara: bagian atasnya saja, di situ bedanya */ if (TW[n]) m.y += 0.95;
-    k.left = k.bottom = -r;
-    k.right = k.top = r;
+    const q = dekat ? 0.56 * o.scale.x : r;
+    if (dekat) m.set(0, 0.9 * o.scale.y, 0);
+    k.left = k.bottom = -q;
+    k.right = k.top = q;
     k.updateProjectionMatrix();
-    k.position.copy(m).add(new T.Vector3(12, 11, 18));
+    k.position.copy(m).add(dekat ? new T.Vector3(9, 5, 18) : new T.Vector3(12, 11, 18));
     k.lookAt(m);
     /* baris 0 ada di atas kanvas, sedangkan WebGL menghitung dari bawah */
     const x = (i % kol) * sisi,
@@ -153,4 +179,4 @@ const deep = new T.Mesh(new T.PlaneGeometry(420, 420).rotateX(-PI / 2), new T.Me
 deep.position.set(38, -2.55, 38);
 scene.add(deep);
 
-export { ICON, RAPAT, WD, ZMAX, ZMIN, ZOOM, cam, deep, eye, langit, scene, sun };
+export { ICON, wajah, RAPAT, WD, ZMAX, ZMIN, ZOOM, cam, deep, eye, langit, scene, sun };

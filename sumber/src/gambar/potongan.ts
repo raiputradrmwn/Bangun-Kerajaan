@@ -1,7 +1,7 @@
 /* Membagi peta menjadi potongan persegi, supaya yang di luar layar tidak ikut digambar. */
 import * as T from 'three';
 import { MATI } from './model';
-import { scene } from './adegan';
+import { cam, scene } from './adegan';
 import { R } from './render';
 
 /* CH = sisi potongan tanah, laut, dan pohon. Tanaman kecil memakai potongan satu setengah kali lebih lebar, karena jenisnya banyak dan tiap jenis menjadi satu perintah gambar */
@@ -38,10 +38,41 @@ export const shell = (g, k, s = CH) => {
   return o;
 };
 /* o memakai geometri g hanya saat bayangannya digambar. Daftar gambarnya sudah disusun sebelum itu, jadi yang terlihat di layar tetap bentuk aslinya */
-const berbayang: any[] = [];
+let berbayang: any[] = [];
 export const bayangan = (o, g) => {
   o.bayang = g;
-  berbayang.push(o);
+};
+/* Peta besar punya ribuan potongan diam, dan memeriksa semuanya tiap gambar itu berat. pilihDekat menyisakan yang ada di layar dan TEPI petak di sekitarnya, lalu memilih ulang hanya kalau kameranya sudah cukup bergeser.
+   G = grup peta yang sedang dipakai, G.semua = semua potongannya */
+const TEPI = 34,
+  F = new T.Frustum(),
+  Mx = new T.Matrix4(),
+  bola = new T.Sphere();
+let pakai: any = null;
+const dulu = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+export const pilihDekat = (G: any) => {
+  const p = cam.position,
+    q = cam.quaternion;
+  if (
+    pakai === G &&
+    Math.hypot(p.x - dulu[0], p.y - dulu[1], p.z - dulu[2]) < TEPI * 0.4 &&
+    Math.abs(q.x * dulu[3] + q.y * dulu[4] + q.z * dulu[5] + q.w * dulu[6]) > 0.99995 &&
+    cam.aspect === dulu[7] &&
+    cam.fov === dulu[8]
+  )
+    return;
+  pakai = G;
+  [p.x, p.y, p.z, q.x, q.y, q.z, q.w, cam.aspect, cam.fov].forEach((v, i) => (dulu[i] = v));
+  cam.updateMatrixWorld();
+  F.setFromProjectionMatrix(Mx.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  G.children = G.semua.filter(o => {
+    if (!o.frustumCulled || !o.geometry) return true;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    bola.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+    bola.radius += TEPI;
+    return F.intersectsSphere(bola);
+  });
+  berbayang = G.children.filter(o => o.bayang);
 };
 const gambarBayangan = R.shadowMap.render;
 R.shadowMap.render = (...a) => {

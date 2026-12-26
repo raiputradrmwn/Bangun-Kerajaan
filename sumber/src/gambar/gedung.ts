@@ -777,6 +777,69 @@ const GEDUNG = {
     [bx(0.1, 0.72, 0.68), c.gold, [0.3, 0.02, 0]],
     [bx(0.17, 0.2, 0.08), '#fff0b0', [0, 0.3, 0.34]]
   ]),
+  /* reruntuhan: lantai batu, tiang patah, dan puing */
+  runtuh: mk([
+    [cy(3.1, 3.3, 0.12, 16), c.st2, [0, 0, 0], nol, satu, 'batu'],
+    [cy(2.2, 2.3, 0.1, 16), c.st, [0, 0.1, 0], nol, satu, 'batu'],
+    ...[1.9, 0.8, 2.4, 1.3, 0.6, 2.1, 1.6].flatMap((h, i) => {
+      const a = i * 0.898 + 0.3,
+        x = Math.cos(a) * 2.75,
+        z = Math.sin(a) * 2.75;
+      return [
+        [cy(0.27, 0.3, h, 9), c.st, [x, 0.1, z], nol, satu, 'batu'],
+        [bx(0.74, 0.16, 0.74), c.st2, [x, 0.1, z], nol, satu, 'batu'],
+        ...(h > 1.5 ? [[bx(0.7, 0.18, 0.7), c.st2, [x, h + 0.08, z], nol, satu, 'batu']] : [])
+      ];
+    }),
+    [cy(0.26, 0.26, 1.7, 9).rotateZ(PI / 2), c.st, [1.4, 0.4, 1.7], [0, 0.7, 0], satu, 'batu'],
+    [bx(0.5, 0.36, 0.42), c.st2, [-1.5, 0.12, 1.5], [0, 0.5, 0], satu, 'batu'],
+    [bx(0.34, 0.26, 0.4), c.st, [-1, 0.12, 2], [0, 1.1, 0], satu, 'batu']
+  ]),
+  /* gerobak pedagang: bak kayu, dua roda, atap kain, dan barangnya */
+  gerobak: mk([
+    [bx(1.7, 0.5, 1), c.tim, [0, 0.42, 0], nol, satu, 'papan'],
+    [bx(1.82, 0.08, 1.1), c.log, [0, 0.9, 0], nol, satu, 'papan'],
+    ...[-0.6, 0.6].map(z => [cy(0.42, 0.42, 0.1, 12).rotateX(PI / 2), c.log, [0.35, 0.42, z], nol, satu, 'papan']),
+    ...[-0.8, 0.8].flatMap(x => [-0.46, 0.46].map(z => [cy(0.04, 0.04, 1.2, 5), c.log, [x, 0.9, z]])),
+    [cone(1.35, 0.62, 4).rotateY(PI / 4), c.red, [0, 2.08, 0], nol, [1, 1, 0.68], 'kain'],
+    [bx(1.95, 0.12, 1.3), '#fff0d2', [0, 2, 0], nol, satu, 'kain'],
+    [bx(1.3, 0.08, 0.08), c.log, [-1.35, 0.6, 0.3], nol, satu, 'papan'],
+    [bx(1.3, 0.08, 0.08), c.log, [-1.35, 0.6, -0.3], nol, satu, 'papan'],
+    [bx(0.4, 0.34, 0.4), '#a9703f', [-0.45, 0.98, 0.1], [0, 0.3, 0], satu, 'papan'],
+    [ico(0.22, 1), c.gold, [0.15, 1.16, 0.12]],
+    [cy(0.17, 0.2, 0.42, 8), '#5b8bbd', [0.55, 0.98, -0.12]]
+  ]),
+  /* kemah pengungsi, tujuan mengantar kayu */
+  kemah: mk([
+    [cone(1.25, 1.6, 6), '#e9d3a2', [0, 0, 0], nol, satu, 'kain'],
+    [cone(0.5, 0.9, 3), '#5a3b22', [0, 0, 0.86], [0, 0, 0], [0.9, 1, 0.5]],
+    [cy(0.04, 0.04, 0.5, 5), c.log, [0, 1.45, 0]],
+    [bx(0.5, 0.26, 0.02), c.red, [0.26, 1.7, 0], nol, satu, 'kain'],
+    ...[0, 1, 2].map(i => [
+      cy(0.09, 0.09, 0.8, 7).rotateZ(PI / 2),
+      c.log,
+      [1.7, 0.1 + i * 0.16, 0.5 - i * 0.05],
+      [0, 0.25 * i, 0],
+      satu,
+      'papan'
+    ]),
+    [cy(0.34, 0.4, 0.14, 8), c.st2, [-1.5, 0, 0.9], nol, satu, 'batu'],
+    [cone(0.18, 0.42, 6), '#ff9d42', [-1.5, 0.12, 0.9]]
+  ]),
+  ...Object.fromEntries(
+    [
+      ['tandas', '#ff5a3d'],
+      ['tandat', '#ffd23f'],
+      ['tandak', '#5fb4ff']
+    ].map(([k, w]) => [
+      k,
+      mk([
+        [new T.TorusGeometry(1.5, 0.09, 6, 36).rotateX(PI / 2), w, [0, 0.12, 0]],
+        [cone(0.5, 0.9, 4).rotateX(PI), w, [0, 2.5, 0]],
+        [bx(0.26, 0.8, 0.26), w, [0, 2.4, 0]]
+      ])
+    ])
+  ),
   sangkar: mk([
     [cy(1, 1.08, 0.12, 12), c.st2, [0, 0, 0]],
     [cy(0.86, 0.92, 0.1, 12), c.tim, [0, 1.95, 0]],

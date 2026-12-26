@@ -4,6 +4,7 @@ import { NET, S, guest } from './kerajaan';
 import { clamp } from '../peta/peta';
 import { R } from '../gambar/render';
 import { cam, scene } from '../gambar/adegan';
+import { pilihDekat } from '../gambar/potongan';
 import { susun } from '../gambar/pasukan';
 import { stepMus } from '../suara/musik';
 import { aim } from '../antarmuka/kamera';
@@ -100,6 +101,7 @@ const frame = t => {
   mix();
   visuals(real);
   susun();
+  if (kini.petaG) pilihDekat(kini.petaG);
   R.render(scene, cam);
   overlay(real);
   unmix();

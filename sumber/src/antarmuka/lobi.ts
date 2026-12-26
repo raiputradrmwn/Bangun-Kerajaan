@@ -1,11 +1,12 @@
 /* Layar awal, lobi, dan Setting. */
+import { SULIT } from '../data/malam';
 import { kini, nanti } from '../inti/kini';
 import { $, calm } from '../inti/dasar';
 import { B } from '../data/bangunan';
 import { U } from '../data/unit';
 import { TUNE0 } from '../data/aturan';
 import { BOT, NET, S, TC, TEAMS, guest, mates, tune } from '../inti/kerajaan';
-import { HALL, MAPS, idx } from '../peta/peta';
+import { HALL, MAPS, idx, petaBaru } from '../peta/peta';
 import { cam, eye } from '../gambar/adegan';
 import { freeNear } from '../peta/jalur';
 import { nearTree } from '../main/sumberdaya';
@@ -66,15 +67,24 @@ addEventListener('pagehide', () => keepSave(true));
 
 /* lob = isi lobi. mode: 'solo', 'host' (pembuat room), 'guest' (ikut room teman). rows = satu baris per kerajaan: l = 0 pemain, 1 sampai 3 tingkat bot; id = 'me' di baris sendiri atau pengenal teman; col = nomor warna di TC; team = nomor aliansi, 0 = tanpa aliansi */
 const MAXP = 12,
-  lob = { mode: '', view: '', rows: [], map: 'raya', cut: [], /* 1 = mode Bertahan Malam */ mlm: 0 };
+  lob = {
+    mode: '',
+    view: '',
+    rows: [],
+    map: 'benua',
+    cut: [],
+    /* 1 = mode Bertahan Malam */ mlm: 0,
+    /* tingkat kesulitannya, lihat SULIT */ sl: 2,
+    /* benih susunan peta dari tuan room */ pb: 0
+  };
 /* map = peta yang dipilih, cut = bot yang tidak muat di peta itu dan kembali kalau petanya diganti ke yang lebih besar. cap = banyaknya tempat.
    Peta baru cukup ditambah di MAPS: gambarnya, banyaknya tempat, dan pilihannya di lobi mengikuti sendiri. Peta dev hanya untuk main sendiri */
 const cap = (k = lob.map) => Math.min(MAXP, MAPS[k].spawns.length),
   okMap = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(MAPS, k) && !MAPS[k].dev,
   lastMap = () => {
-    /* pilihan sebelum ada Peta raya disimpan dengan nama 'map' dan tidak dipakai lagi, supaya semua mencoba peta barunya */ const k =
-      mem.get('peta');
-    return okMap(k) ? k : 'raya';
+    /* pilihan sebelum ada Peta benua disimpan dengan nama 'peta' dan tidak dipakai lagi, supaya semua mencoba peta barunya */ const k =
+      mem.get('peta2');
+    return okMap(k) ? k : 'benua';
   },
   mapT = k => `${MAPS[k].N} x ${MAPS[k].N} petak, ${MAPS[k].dev ? 'khusus uji coba' : `sampai ${cap(k)} pemain`}`;
 /* n baris pertama dipakai, sisanya disimpan di cut. Warnanya dibuat tetap berbeda semua */
@@ -120,6 +130,7 @@ const view = v => {
 };
 const openLobby = m => {
   lob.mode = m;
+  petaBaru(lob.map);
   if (m === 'solo') {
     lob.mlm = 0;
     const o = mem.get('lob'),
@@ -221,6 +232,8 @@ const paintLobby: (() => void) & { h?: string } = () => {
     b.setAttribute('aria-pressed', String(!!+b.dataset.v === !!lob.mlm));
     b.disabled = m !== 'host';
   }
+  $('l-sl').hidden = $('l-mode').hidden || !lob.mlm;
+  $('l-sl').innerHTML = sulitH(lob.sl, m !== 'host');
   $('l-note').textContent = !n
     ? ''
     : lob.mlm
@@ -243,7 +256,7 @@ const paintLobby: (() => void) & { h?: string } = () => {
     $('l-maps1').textContent = mapT(k);
     $('l-mapd').textContent = MAPS[k].d;
     c.setAttribute('aria-label', 'Gambar ' + MAPS[k].n);
-    if (n && c.dataset.map !== k) prevMap(c, k);
+    if (n && (c.dataset.map !== k || c.dataset.pb !== String(MAPS[k].pb || 0))) prevMap(c, k);
     if ($('maps').open) paintMaps();
   }
   $('l-add').hidden = !edit || n >= full;
@@ -322,6 +335,14 @@ $('l-mode').onclick = e => {
   lob.mlm = +v;
   lobChanged();
 };
+$('l-sl').onclick = e => {
+  const v = e.target.closest('[data-k]')?.dataset.k;
+  if (!v || lob.mode !== 'host') return;
+  lob.sl = +v;
+  mem.set('sulit', lob.sl);
+  lobChanged();
+  $('l-sl').querySelector(`[data-k="${v}"]`)?.focus();
+};
 $('l-maps').onclick = () => {
   paintMaps();
   $('maps').showModal();
@@ -335,7 +356,7 @@ $('mp-l').onclick = e => {
   $('maps').close();
   if (k === lob.map || lob.mode === 'guest') return;
   lob.map = k;
-  if (okMap(k)) mem.set('peta', k);
+  if (okMap(k)) mem.set('peta2', k);
   fit(cap());
   lobChanged();
 };
@@ -379,7 +400,12 @@ const busyBtn = (b, f) => {
   }, 50);
 };
 /* titik mulai tiap baris: yang satu aliansi berdampingan, dan jarak antar aliansi dibuat sejauh dan serata mungkin */
-const seats = (rows, n = cap()) => {
+/* tiga tombol tingkat kesulitan, dipakai di layar Bertahan Malam dan di room */
+const sulitH = (v, mati?) =>
+  Object.entries<any>(SULIT)
+    .map(([k, d]) => `<button data-k="${k}" aria-pressed="${+k === v}"${mati ? ' disabled' : ''}><b>${d.n}</b><span>${d.d}</span></button>`)
+    .join('');
+const seats = (rows, n = cap(), rnd = Math.random) => {
   const G = [],
     o = [];
   rows.forEach((r, i) => {
@@ -387,10 +413,10 @@ const seats = (rows, n = cap()) => {
     g ? g.push(i) : G.push([i]);
   });
   for (let i = G.length; i-- > 1;) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rnd() * (i + 1));
     [G[i], G[j]] = [G[j], G[i]];
   }
-  const off = Math.floor(Math.random() * n),
+  const off = Math.floor(rnd() * n),
     gap = (n - rows.length) / G.length;
   let p = 0;
   for (const g of G) {
@@ -416,6 +442,7 @@ const startGame = rows => {
     bots: rows.slice(1).map((r, i) => rowBot({ ...r, name: r.l ? `Bot ${BOT[r.l].n} ${i + 2}` : r.name }, at[i + 1])),
     me: [me.team, me.col, me.name],
     mode: lob.mlm ? 'malam' : '',
+    sl: lob.sl,
     hero: mem.get('heroM') || 'knight'
   });
   if (host) nanti.goLive();
@@ -627,6 +654,7 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-set]'))
   };
 
 export {
+  sulitH,
   MAXP,
   cap,
   clean,

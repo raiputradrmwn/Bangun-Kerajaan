@@ -2,7 +2,7 @@
 import { kini, nanti } from '../inti/kini';
 import { $, calm } from '../inti/dasar';
 import { RK, U } from '../data/unit';
-import { hueOf } from '../inti/kerajaan';
+import { S, hueOf, mates } from '../inti/kerajaan';
 import { PETA } from '../gambar/warna';
 import { LAIRS, MAPS, WORLD, idx, px, world } from '../peta/peta';
 import { RAPAT, WD } from '../gambar/adegan';
@@ -34,6 +34,7 @@ const paintMap = (w, c, o) => {
 /* gambar peta key di lobi, dalam keadaan awal. Lingkaran = titik mulai (num = dengan nomornya), kotak kuning = tambang lain. Peta yang belum dihitung dikerjakan warm di sela-sela gambar layar, lalu semua canvas yang menunggunya digambar */
 const prevMap = (c, key, num?) => {
   c.dataset.map = key;
+  c.dataset.pb = String(MAPS[key].pb || 0);
   c.dataset.num = num ? 1 : '';
   const w = WORLD[key],
     g = c.getContext('2d'),
@@ -102,7 +103,7 @@ const dotOf = o => (o.k === 'tree' ? (o.sp ? MC.oak : MC.pine) : o.k === 'mine' 
 const drawBase = () => {
   mbDirty = false;
   mbQ = [];
-  paintMap(WORLD[kini.MAPK], mb, a => {
+  paintMap(kini.peta, mb, a => {
     for (let n = 0; n < a.length; n++) {
       const o = kini.occ[n];
       if (o) a[n] = dotOf(o);
@@ -110,7 +111,7 @@ const drawBase = () => {
   });
 };
 const fixBase = () => {
-  const bg = WORLD[kini.MAPK].bg;
+  const bg = kini.peta.bg;
   for (const [i, j, s] of mbQ) {
     const im = bc.createImageData(s, s),
       a = new Uint32Array(im.data.buffer);
@@ -236,6 +237,37 @@ const drawMini = () => {
         mc.strokeStyle = '#22140c';
         mc.stroke();
       }
+    /* belah ketupat = reruntuhan (abu-abu kalau sudah dibuka), kuning berlubang = tempat misi, kotak hijau = pedagang, bendera = tanda sekutu */
+    const wajik = (x, z, r, w, isi = true) => {
+      mc.beginPath();
+      mc.moveTo(x * s, z * s - r);
+      mc.lineTo(x * s + r, z * s);
+      mc.lineTo(x * s, z * s + r);
+      mc.lineTo(x * s - r, z * s);
+      mc.closePath();
+      mc.lineWidth = isi ? 3 : 7;
+      mc.strokeStyle = '#22140c';
+      mc.stroke();
+      if (isi) mc.fillStyle = w;
+      else ((mc.lineWidth = 3), (mc.strokeStyle = w));
+      isi ? mc.fill() : mc.stroke();
+    };
+    for (const [, x, z, buka] of m.rn || []) wajik(x, z, 9, buka ? '#8b867c' : '#c9a7ff');
+    if (S.ms?.[3]) wajik(S.ms[3], S.ms[4], 12, '#ffd23f', false);
+    if (S.dg) {
+      mc.fillStyle = '#22140c';
+      mc.fillRect(S.dg.x * s - 6, S.dg.z * s - 6, 12, 12);
+      mc.fillStyle = '#8fe08a';
+      mc.fillRect(S.dg.x * s - 4, S.dg.z * s - 4, 8, 8);
+    }
+    for (const [f, k, x, z] of m.td || [])
+      if (!f || mates(0, f)) {
+        mc.beginPath();
+        mc.arc(x * s, z * s, calm ? 14 : 10 + ((performance.now() / 60) % 14), 0, 7);
+        mc.lineWidth = 4;
+        mc.strokeStyle = { s: '#ff6a4d', t: '#ffd23f', k: '#7fc4ff' }[k];
+        mc.stroke();
+      }
     const h = kini.blds.find(b => b.type === 'hall' && !b.foe);
     if (h && m.A?.[0])
       for (const [x, z] of m.A[0]) {
@@ -291,12 +323,19 @@ const drawMini = () => {
 let tinggiKaki = 0;
 new ResizeObserver(l => (tinggiKaki = l[0].contentRect.height)).observe(document.querySelector('#app > footer'));
 const miniAt: (e: any) => [number, number] = e => {
-  const r = mini.getBoundingClientRect();
-  return [((e.clientX - r.left) / r.width) * kini.N, ((e.clientY - r.top) / r.height) * kini.N];
+  /* bingkainya tidak ikut dihitung */
+  const r = mini.getBoundingClientRect(),
+    b = (mini.clientLeft * r.width) / mini.offsetWidth;
+  return [((e.clientX - r.left - b) / (r.width - 2 * b)) * kini.N, ((e.clientY - r.top - b) / (r.height - 2 * b)) * kini.N];
 };
 mini.addEventListener('contextmenu', e => e.preventDefault());
 mini.addEventListener('pointerdown', e => {
   const p = miniAt(e);
+  if (kini.tdk && (!RAPAT() || mini.classList.contains('besar'))) {
+    nanti.taruhTanda(p);
+    kecilkan();
+    return;
+  }
   if (e.button === 2) {
     order(null, p);
     return;

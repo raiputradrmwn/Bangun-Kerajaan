@@ -44,7 +44,7 @@ const newBot: (...a: any[]) => any = ([slot, l, gold, wood, tech, roster, nh, ou
       gold: gold ?? START.gold,
       wood: wood ?? START.wood,
       tech: Object.fromEntries(Object.keys(LINE).map((k, i) => [k, tech?.[i] || 0])),
-      roster: Object.fromEntries((roster || []).map(([t, lv, xp, bag]) => [t, { lv, xp, bag }])),
+      roster: Object.fromEntries((roster || []).map(([t, lv, xp, bag, pl]) => [t, { lv, xp, bag, pl: pl || undefined }])),
       nh: nh || 0,
       out: !!out,
       ex: [...(ex || [])],
@@ -65,7 +65,7 @@ const saveBot = b => [
   Math.floor(b.gold),
   b.wood,
   Object.keys(LINE).map(k => b.tech[k]),
-  Object.entries<any>(b.roster).map(([t, r]) => [t, r.lv, r.xp, [...(r.bag || [])]]),
+  Object.entries<any>(b.roster).map(([t, r]) => [t, r.lv, r.xp, [...(r.bag || [])], r.pl || 0]),
   b.nh,
   b.out ? 1 : 0,
   [...b.ex],
@@ -621,6 +621,12 @@ const outsider = (b, u) =>
     (u.foe !== 1 || u.raid != null) && !mates(u.foe, b.foe) && !u.duel && !u.hid && !u.ship && 'dmg' in U[u.type] && u.type !== 'folk',
   lairPow = d => might(kini.units.filter(u => u.den != null && d.includes(u.den)));
 /* tujuan berikutnya: berburu, atau setelah BOTT.war juga menyerang wilayah lawan atau merebut tambang yang dijaga. null = belum ada yang sanggup dilawan */
+/* tanda dari sekutu bot b yang masih berlaku dan cukup dekat, dipakai sekali */
+const tandaKu = b => {
+  const g = b.sg;
+  if (!g || g[2] < S.time || Math.hypot(g[0] - b.c[0], g[1] - b.c[1]) > (MAPS[kini.MAPK].bantu || 130) + 40) return null;
+  return { x: g[0], z: g[1], sg: g[3] };
+};
 const planOf = (b, A) => {
   const D = BOT[b.l],
     P = might(A.filter(swift)),
@@ -778,23 +784,28 @@ const sortie = (b, L, A) => {
         }
       }
   }
-  /* kota sekutu yang diserang dalam 130 petak dibantu, tanpa menunggu waktu berburu */
+  /* kota sekutu yang diserang dalam 130 petak (atau bantu di petanya) dibantu, tanpa menunggu waktu berburu */
   if (m.s === 'home' && b.team) {
-    const o = kini.blds.find(
-        o =>
-          o.foe !== b.foe &&
-          mates(o.foe, b.foe) &&
-          now - o.lastT < 4 &&
-          o.last &&
-          !o.last.dead &&
-          (o.last.foe !== 1 || o.last.raid != null) &&
-          !mates(o.last.foe, b.foe) &&
-          D(o, ...b.c) < 130
-      ),
+    const o =
+        kini.blds.find(
+          o =>
+            o.foe !== b.foe &&
+            mates(o.foe, b.foe) &&
+            now - o.lastT < 4 &&
+            o.last &&
+            !o.last.dead &&
+            (o.last.foe !== 1 || o.last.raid != null) &&
+            !mates(o.last.foe, b.foe) &&
+            D(o, ...b.c) < (MAPS[kini.MAPK].bantu || 130)
+        ) || /* tanda dari sekutunya di peta */ tandaKu(b),
       q = o ? A.filter(u => !u.ship && swift(u) && D(u, ...b.at) < 30 && hpOf(u) > maxHp(u) * 0.6) : [];
     if (q.length) {
       m = b.m = { s: 'go', kind: 'help', d: [], x: o.x, z: o.z, q, L: chief(q), p0: might(q), t0: now };
       for (const u of q) idle(u);
+      if (o.sg != null) {
+        tellTo(o.sg, `${b.name} menuju tandamu dengan ${q.length} pasukan.`, 4);
+        b.sg = null;
+      }
       join();
       march();
       return;

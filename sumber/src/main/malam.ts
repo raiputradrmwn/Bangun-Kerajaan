@@ -2,10 +2,11 @@
    kini.mlm = keadaan yang ikut disimpan: n = malam yang sudah datang, f = 's' siang atau 'm' malam, t = detik gantinya, sd = angka acak permainan ini, x = hero yang sudah diselamatkan, kl = monster yang dikalahkan,
    A = {pihak: [[x, z, arah], ...]} tempat datangnya wave berikutnya, q = antrean monster yang belum keluar [detik, jenis, pihak, nomor arah, kekuatan, boss], peti = [[x, z], ...], tw = [[jenis hero, x, z, sarang, 1 kalau sudah bebas, pihak yang mencarinya], ...]
    Milik tiap pihak ada di purse: coal, makan (makanan untuk memulihkan yang terluka), berkah, pilih (tiga pilihan pagi ini), kapak, tb (level Tembok), api (1 = Api Balai menyala), lindung (0 = pekerja tetap bekerja di malam hari) */
+import { DASAR } from '../data/hero';
 import { kini, nanti } from '../inti/kini';
-import { U } from '../data/unit';
+import { U, dec } from '../data/unit';
 import { ITEM } from '../data/item';
-import { BERKAH, JENIS, MLM, UANG, susun } from '../data/malam';
+import { BERKAH, JENIS, MLM, SULIT, UANG, susun } from '../data/malam';
 import { S, SIDES, berkah, guest, isBot, mates, purse } from '../inti/kerajaan';
 import { LAIRS } from '../peta/peta';
 import { FLY, highOf, hpOf, listing, maxHp, raze, wound } from '../tempur/hp';
@@ -23,6 +24,7 @@ import { away, enlist } from '../tempur/serangan';
 import { heroes } from './hero';
 import { lay } from './item';
 import { ARAH, homeOf, raidSpot, vanish } from './raid';
+import { TANDA, majuMisi, pagiSiang, soreSiang, stepSiang } from './siang';
 
 const M = () => kini.mlm,
   /* pihak yang dimainkan orang dan belum kalah */
@@ -53,12 +55,15 @@ const baru = (o: any = {}) => ({
   peti: [],
   tw: [],
   menang: 0,
-  hero: o.hero || 'knight'
+  hero: o.hero || 'knight',
+  /* tingkat kesulitan, dan nomor tantangan mingguannya (0 = main bebas) */ sl: SULIT[o.sl] ? o.sl : 2,
+  mg: o.mg || 0,
+  td: []
 });
 /* makanan dari Sawah, peti, dan berburu: tiap detik memulihkan pulih bagian HP yang terluka di mana pun, dengan harga biaya makanan per orang */
 const MAKAN = { awal: 60, pulih: 0.02, biaya: 0.25 };
 /* isi pihak P di awal permainan. h = simpanannya */
-const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl', 'makan', 'tbn'],
+const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl', 'makan', 'tbn', 'dg', 'ms'],
   isiPihak = (P, h?) => {
     Object.assign(
       P,
@@ -76,7 +81,9 @@ const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerj
         tak: 0,
         kl: 0,
         makan: MAKAN.awal,
-        tbn: 0
+        tbn: 0,
+        dg: 0,
+        ms: 0
       },
       h || {}
     );
@@ -95,7 +102,7 @@ let ingat: any = {};
 const rencana = (f = 0) => {
   const m = M(),
     n = m.f === 'm' ? m.n : m.n + 1,
-    k = [m.sd, n, f, m.f === 'm' ? m.xs : m.x, pihak().length].join();
+    k = [m.sd, m.sl, n, f, m.f === 'm' ? m.xs : m.x, pihak().length].join();
   if (ingat[f]?.k !== k) {
     const bot = isBot(f);
     ingat[f] = {
@@ -106,7 +113,7 @@ const rencana = (f = 0) => {
         m.sd + (f || kini.SLOT + 2) * 31,
         /* di permainan bersama heronya lebih banyak, jadi yang dihitung rata-rata tiap pemain */ bot
           ? MLM.bot(n) - 1
-          : 0.1 * Math.min(3, (m.f === 'm' ? (m.xs ?? m.x) : m.x) / Math.max(1, pihak().length)),
+          : (1 + MLM.bebas((m.f === 'm' ? (m.xs ?? m.x) : m.x) / Math.max(1, pihak().length))) * (1 + (SULIT[m.sl]?.v || 0)) - 1,
         bot ? MLM.botMaks : MLM.maks
       )
     };
@@ -154,6 +161,7 @@ const KELUAR = 24;
 const senja = () => {
   const m = M();
   if (!m.A) siapkan();
+  soreSiang();
   m.xs = m.x;
   m.n++;
   m.f = 'm';
@@ -281,12 +289,15 @@ const datangHero = (f, t, x, z) => {
   say(u.x, 2.6, u.z, U[t].n, '#ffe07a');
   return u;
 };
+/* tanda yang boleh dilihat pemain di layar ini. tdl = yang sudah pernah diumumkan */
+const lihat = m => (m.td || []).filter(a => mates(a[0], 0)),
+  tdl = new Set();
 /* gambar sangkar dan peti di peta, dibuat ulang begitu daftarnya berubah */
 let gambar: any[] = [],
   gk = '';
 const tandaPeta = () => {
   const m = M(),
-    k = m ? JSON.stringify([m.peti, m.tw]) : '';
+    k = m ? JSON.stringify([m.peti, m.tw, m.rn, S.dg && [S.dg.x, S.dg.z], S.ms && S.ms.slice(2), lihat(m), S.out]) : '';
   if (k === gk) return;
   gk = k;
   for (const [o, u] of gambar) u ? hilang(o) : scene.remove(o);
@@ -309,8 +320,32 @@ const tandaPeta = () => {
     tampil(u);
     gambar.push([o], [u, 1]);
   }
+  const taruh = (g, x, z, r = 0) => {
+    const o = mesh(g);
+    o.position.set(x, 0, z);
+    o.rotation.y = r;
+    scene.add(o);
+    gambar.push([o]);
+  };
+  for (const [, x, z, buka] of m.rn || []) {
+    taruh(GEO.runtuh, x + 0.5, z + 0.5, x % 6);
+    if (!buka) taruh(GEO.petiH, x + 0.5, z - 0.9);
+  }
+  if (S.dg) taruh(GEO.gerobak, S.dg.x, S.dg.z, 0.5);
+  if (S.ms?.[0] === 'antar') taruh(GEO.kemah, S.ms[3], S.ms[4], 0.4);
+  for (const a of lihat(m)) {
+    taruh(GEO['tanda' + a[1]], a[2], a[3]);
+    const k = a.join();
+    if (tdl.has(k)) continue;
+    tdl.add(k);
+    say(a[2], 3.4, a[3], TANDA[a[1]].n, TANDA[a[1]].w);
+    puff(a[2], 0.4, a[3], 'gold', 14, 1.6, 0.08, 3);
+    if (a[0]) sfx('good');
+  }
 };
-/* tempat tiga hero untuk pihak f ditawan: di samping sarang yang makin jauh dan makin kuat. Tiap pemain mendapat tiga hero sendiri, dan tempatnya dijauhkan dari tawanan lain supaya pencariannya menyebar */
+/* TAWANAN = urutan hero yang ditawan. Yang sudah dipunyai dilewati */
+const TAWANAN = ['hunter', 'healer', 'sage', 'knight', ...Object.keys(DASAR)];
+/* tempat hero untuk pihak f ditawan: di samping sarang yang makin jauh dan makin kuat. Tiap pemain mendapat tujuh hero sendiri, dan tempatnya dijauhkan dari tawanan lain supaya pencariannya menyebar */
 const tawan = (f = 0) => {
   const m = M(),
     h = homeOf(f);
@@ -318,21 +353,31 @@ const tawan = (f = 0) => {
   const D = ([, x, z]) => Math.hypot(x - h.x, z - h.z),
     pakai = new Set(m.tw.map(a => a[3])),
     /* yang dekat dengan kota pemain lain tidak dipakai dua kali */ L = LAIRS.map((a, i) => ({ i, a, d: D(a) })).filter(
-      o => o.a[3] == null && o.d > 18 && !U[o.a[0]].air
+      (o: any) => o.a[3] == null && !o.a[4] && o.d > 18 && !U[o.a[0]].air
     ),
     ada = [...Object.keys(purse(f).roster), ...m.tw.filter(a => !a[4] && (a[5] || 0) === f).map(a => a[0])],
     renggang = o => !m.tw.some(a => Math.hypot(a[1] - o.a[1], a[2] - o.a[2]) < 22);
-  const T = ['hunter', 'healer', 'sage', 'knight'].filter(t => !ada.includes(t));
-  for (const [k, rk] of [
-    ['F', 'E'],
-    ['E', 'D'],
-    ['D', 'C']
-  ].entries()) {
-    const t = T[k];
-    if (!t) return;
+  const T = TAWANAN.filter(t => !ada.includes(t));
+  /* tiga hero biasa di sarang yang makin kuat, hero khusus Bertahan Malam mulai dari sarang rank E */
+  for (const [k, t] of T.entries()) {
+    const rk = U[t].mlm
+      ? [
+          ['E', 'D'],
+          ['D', 'C'],
+          ['D', 'C'],
+          ['C', 'B']
+        ][Object.keys(DASAR).indexOf(t)]
+      : [
+          ['F', 'E'],
+          ['E', 'D'],
+          ['D', 'C']
+        ][Math.min(k, 2)];
     const C = L.filter(o => !pakai.has(o.i)).sort((a, b) => a.d - b.d),
       cocok = o => rk.includes(U[o.a[0]].rk),
-      o = C.find(o => cocok(o) && renggang(o)) || C.find(cocok) || C.find(renggang) || C[0];
+      /* sarang yang tertutup hutan tidak dipakai */ bisa = o =>
+        (o.ok ??= tersambung(h.x, h.z + 3, [o.a[1], o.a[2], o.a[1], o.a[2]], 0, 0)),
+      o =
+        C.find(o => cocok(o) && renggang(o) && bisa(o)) || C.find(o => cocok(o) && bisa(o)) || C.find(o => renggang(o) && bisa(o)) || C[0];
     if (!o) return;
     pakai.add(o.i);
     const q = freeNear(o.a[1] + 2.5, o.a[2] + 0.5) || [o.a[1], o.a[2]];
@@ -360,7 +405,7 @@ const bebaskan = () => {
       if (mates(f, q))
         tellTo(
           q,
-          `${U[a[0]].n} diselamatkan dan bergabung${q === g ? ' denganmu' : ''}. Mulai malam berikutnya monsternya ${Math.round(10 / pihak().length)}% lebih banyak.`,
+          `${U[a[0]].n} diselamatkan dan bergabung${q === g ? ' denganmu' : ''}. Mulai malam berikutnya monsternya ${dec((MLM.bebas(m.x / pihak().length) - MLM.bebas((m.x - 1) / pihak().length)) * 100)}% lebih banyak.`,
           7
         );
   }
@@ -422,6 +467,7 @@ const bukaPeti = () => {
     say(x, 1.4, z, s, '#ffe07a');
     tellTo(f, `Peti berisi ${s}.`, 4);
     if (!f) sfx('coin', x, z);
+    if (!isBot(f)) majuMisi(f, 'peti');
   }
 };
 
@@ -470,9 +516,10 @@ const fajar = bersih => {
       nanti.heroBot(b, m.n);
     }
   turn(0);
-  /* pihak yang belum punya hero untuk dicari, misalnya teman yang baru bergabung */ for (const f of pihak())
-    if (!m.tw.some(a => (a[5] || 0) === f)) tawan(f);
+  /* pihak yang belum punya hero untuk dicari, misalnya teman yang baru bergabung, dan simpanan lama yang tawanannya baru tiga */ for (const f of pihak())
+    tawan(f);
   taruhPeti();
+  pagiSiang();
   nanti.fajarSekutu();
   nanti.keep?.(true);
   if (m.n >= MLM.tamat && !m.menang) {
@@ -591,6 +638,7 @@ const stepMalam = dt => {
   tandaPeta();
   if ((dtk += 0.25) < 1) return;
   dtk = 0;
+  stepSiang();
   for (const f of F) {
     turn(f);
     const h = balai(f);
@@ -697,6 +745,7 @@ const mulaiMalam = () => {
   for (const b of kini.bots) if (!b.out && !b.human) nanti.heroBot(b, 0);
   for (const f of pihak()) tawan(f);
   taruhPeti();
+  pagiSiang();
 };
 /* membersihkan sisa permainan sebelumnya */
 const ulangMalam = () => {
@@ -705,6 +754,7 @@ const ulangMalam = () => {
   duri = [];
   kini.oborL = [];
   ingat = {};
+  tdl.clear();
   gk = 'x';
   tandaPeta();
 };

@@ -1176,7 +1176,11 @@ const unitModel = type => {
       knight: ['kbody', 'karm'],
       hunter: ['hbody', 'harm'],
       sage: ['gbody', 'garm'],
-      healer: ['tbody', 'tarm']
+      healer: ['tbody', 'tarm'],
+      warlord: ['wlbody', 'wlarm'],
+      ninja: ['njbody', 'njarm'],
+      pyro: ['pybody', 'pyarm'],
+      monk: ['mkbody', 'mkarm']
     }[type],
     b = mesh(GEO[bn]),
     a = mesh(GEO[an]),

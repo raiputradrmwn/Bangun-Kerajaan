@@ -21,7 +21,7 @@ import { needT } from '../main/monster';
 import { RAID, raidT } from '../main/raid';
 import { GIFT, campsAt, hallR } from '../main/bangunan';
 import { kindD } from '../main/toko';
-import { RELOC, relC } from '../main/pindah';
+import { bisaGeser, relC } from '../main/pindah';
 import { backG } from '../main/perintah';
 import { goTo, select } from './kamera';
 import { K } from './masukan';
@@ -129,12 +129,16 @@ const ROLE = {
     (o.am ? ' Bisa memukul monster udara, tetapi tidak bisa mengenai kapal.' : ''),
   hunter: () => 'Penembak jauh untuk menjatuhkan satu sasaran kuat, termasuk yang terbang.',
   sage: () => 'Menyambar gerombolan musuh dengan petir.',
-  healer: () => 'Menjaga pasukan tetap hidup dengan pemulihan dan perisai.'
+  healer: () => 'Menjaga pasukan tetap hidup dengan pemulihan dan perisai.',
+  warlord: () => 'Lebih lambat dari Kesatria, tetapi HP-nya paling tebal dan palunya mengenai area yang lebih luas.',
+  ninja: () => 'Cepat dan menyerang bertubi-tubi. Cocok memburu satu musuh kuat, tetapi mudah gugur kalau dikepung.',
+  pyro: () => 'Meledakkan gerombolan musuh dari jarak lebih jauh daripada Ahli Sihir.',
+  monk: () => 'Bertarung di depan sambil memulihkan pasukan di sekitarnya.'
 };
 let chLv = 1;
 const charSheet = () => {
   const top = $('char').open ? $('char').scrollTop : 0,
-    by = f => Object.keys(ROLE).filter(t => f(U[t])),
+    by = f => Object.keys(ROLE).filter(t => (kini.mlm || !U[t].mlm) && f(U[t])),
     icos = o =>
       `<span class="c">${o.g == null ? '' : `<em>${ic('gold')}${fmt(o.g)}</em>`}${o.w ? `<em>${ic('wood')}${o.w}</em>` : ''}${o.pop ? `<em>${ic('pop')}${o.pop}</em>` : ''}${o.crew ? `<em>${ic('crew')}${o.crew}</em>` : ''}</span>`;
   const card = t => {
@@ -294,7 +298,7 @@ const GUIDE = {
     ]
   ],
   altar: () => {
-    const h = Object.values(U).filter(u => u.hero);
+    const h = Object.values(U).filter(u => u.hero && !u.mlm);
     return [
       [],
       [
@@ -385,7 +389,7 @@ const bldSheet = () => {
           ['Ukuran', `${o.s} x ${o.s} petak`],
           ['Lama dibangun', num(o.time) + ' detik'],
           ...L,
-          ...(RELOC.includes(t) ? [['Dipindahkan', priceT(relC(t))]] : [])
+          ...(bisaGeser(t) ? [['Dipindahkan', priceT(relC(t))]] : [])
         ],
         P
       );

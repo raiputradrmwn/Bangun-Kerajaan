@@ -1,23 +1,25 @@
 /* Tugas pasukan di mode Bertahan Malam, dan jurus besar hero.
    u.tg: 'j' = Jaga (berkeliling di kota dan mendatangi bangunan yang diserang), 'k' = Keliling (siang berburu monster, mengambil peti, dan menjelajah, senja pulang dan ikut menjaga), kosong = menunggu perintah */
+import { asal } from '../data/hero';
 import { kini, nanti } from '../inti/kini';
 import { U } from '../data/unit';
 import { S, ally, berkah, purse } from '../inti/kerajaan';
-import { LAIRS } from '../peta/peta';
+import { LAIRS, MAPS } from '../peta/peta';
 import { puff } from '../gambar/partikel';
 import { freeNear, tersambung } from '../peta/jalur';
 import { sfx } from '../suara/bunyi';
 import { say } from '../antarmuka/pesan';
 import { addUnit, move } from './unit';
 import { popCap, popUsed } from './sumberdaya';
-import { canHit, dmgOf, highOf, hpOf, hurt, maxHp } from '../tempur/hp';
+import { bakat, canHit, dmgOf, highOf, hpOf, hurt, maxHp } from '../tempur/hp';
 import { attack, away, enlist } from '../tempur/serangan';
 import { foes, heroes, zap } from './hero';
 import { berjalan } from './barisan';
 import { balai, milik, tentara } from './malam';
 import { penguasa } from './bangunan';
 
-const JAUH = 55;
+/* sejauh apa regu keliling dari Balai. Peta yang lebih lega punya angkanya sendiri */
+const JAUH = () => MAPS[kini.MAPK].jauh || 55;
 /* tempat berjaga ke-i dari n: menghadap arah datangnya wave kalau sudah diumumkan */
 const pos = (h, A, i) => {
   if (A?.length) {
@@ -135,7 +137,9 @@ const stepRegu = (f, m) => {
           ? !m.peti.some(p => p[0] === o.x && p[1] === o.z)
           : o.w
             ? d < 5
-            : !m.tw.some(a => !a[4] && a[1] === o.x && a[2] === o.z)
+            : o.a
+              ? purse(f).ms?.[0] !== 'antar'
+              : !m.tw.some(a => !a[4] && a[1] === o.x && a[2] === o.z)
     ) {
       if (o.w) {
         /* menjelajah juga ada hasilnya */ const n = 8 + 2 * m.n;
@@ -195,6 +199,7 @@ const tujuan = (f, m, h, K, R, isi, cx, cz) => {
     bekas = (x, z) => (R.j.some(p => Math.hypot(p[0] - x, p[1] - z) < 15) ? 20 : 0),
     jarak = (x, z) => Math.hypot(x - cx, z - cz),
     tawanan = m.tw.filter(a => !a[4]),
+    ms = purse(f).ms,
     seram = [];
   LAIRS.forEach(([t, x, z], i) => {
     const D = kini.lairs[i].on && isi.get(i);
@@ -203,10 +208,16 @@ const tujuan = (f, m, h, K, R, isi, cx, cz) => {
       seram.push([x, z]);
       return;
     }
-    if (Math.hypot(x - h.x, z - h.z) > JAUH + 25 || (U[t].air && !K.some(u => canHit(u.type, D[0])))) return;
+    if (Math.hypot(x - h.x, z - h.z) > JAUH() + 25 || (U[t].air && !K.some(u => canHit(u.type, D[0])))) return;
     /* sarang yang menjaga hero tertawan didahulukan */
-    l.push({ x, z, i, v: (jarak(x, z) + bekas(x, z)) * (tawanan.some(a => a[3] === i) ? 0.5 : 1) });
+    l.push({
+      x,
+      z,
+      i,
+      v: (jarak(x, z) + bekas(x, z)) * (tawanan.some(a => a[3] === i) || (ms?.[0] === 'sarang' && ms[5] === i) ? 0.5 : 1)
+    });
   });
+  if (ms?.[0] === 'antar' && purse(f).wood >= ms[2]) l.push({ x: ms[3], z: ms[4], a: 1, v: jarak(ms[3], ms[4]) * 0.5 });
   for (const [x, z] of m.peti) if (penguasa(x, z, f) < 0) l.push({ x, z, p: 1, v: jarak(x, z) * 0.8 });
   for (const a of tawanan) if (!isi.has(a[3])) l.push({ x: a[1], z: a[2], v: jarak(a[1], a[2]) * 0.5 });
   l.sort((a, b) => a.v - b.v);
@@ -217,7 +228,7 @@ const tujuan = (f, m, h, K, R, isi, cx, cz) => {
   for (let i = 0; i < 14; i++) {
     if (o && !o.w) break;
     const a = Math.random() * 6.283,
-      d = 18 + Math.random() * 37,
+      d = 18 + Math.random() * (JAUH() - 18),
       q = freeNear(h.x + Math.cos(a) * d, h.z + Math.sin(a) * d);
     if (!q) continue;
     const [x, z] = [q[0] + 0.5, q[1] + 0.5];
@@ -247,7 +258,16 @@ const JURUS: Record<string, any> = {
     cd: 55,
     r: 10,
     d: 'Memulihkan 50% HP semua pasukan dalam 10 petak, dan membangkitkan sampai 3 pasukan yang gugur malam ini selama populasinya cukup'
-  }
+  },
+  warlord: {
+    n: 'Hantaman Bumi',
+    cd: 45,
+    r: 5,
+    d: 'Menghantam semua musuh dalam 5 petak, 5 kali serangannya, dan menahan separuh kerusakan selama 4 detik'
+  },
+  ninja: { n: 'Seribu Tebasan', cd: 40, r: 8, d: 'Menyambar 6 musuh terkuat dalam 8 petak, masing-masing 8 kali serangannya' },
+  pyro: { n: 'Hujan Api', cd: 45, r: 9, d: 'Membakar kerumunan musuh terpadat dalam 9 petak, 6 kali serangannya' },
+  monk: { n: 'Perisai Cahaya', cd: 55, r: 9, d: 'Semua pasukan dalam 9 petak hanya menerima separuh kerusakan selama 8 detik' }
 };
 const siap = u => Math.max(0, (u.jb || 0) - S.time);
 /* pasukan yang gugur sejak senja, untuk Cahaya Fajar */
@@ -261,15 +281,38 @@ const jurus = u => {
   const J = JURUS[u.type];
   if (!J || !kini.mlm || u.dead || u.ship || siap(u) > 0) return false;
   const L = foes(u.x, u.z, J.r, u).filter(e => e.k === 'unit' && !e.dead),
-    dm = dmgOf(u) * 6;
+    /* jurus yang dikuatkan */ jk = 1 + bakat(u, 'jk') / 100,
+    dm = dmgOf(u) * 6 * jk;
   if (u.type !== 'healer' && !L.length) return false;
-  if (u.type === 'knight') {
+  if (u.type === 'warlord') {
+    u.tahT = 4;
+    for (const e of L) if (canHit(u.type, e)) hurt(e, dmgOf(u) * 5 * jk, u);
+    puff(u.x, 0.3, u.z, 'dust', 40, 5, 0.2, 4);
+    sfx('slam', u.x, u.z);
+  } else if (u.type === 'ninja') {
+    const Q = L.filter(e => canHit(u.type, e))
+      .sort((a, b) => hpOf(b) - hpOf(a))
+      .slice(0, 6);
+    if (!Q.length) return false;
+    for (const e of Q) {
+      hurt(e, dmgOf(u) * 8 * jk, u);
+      puff(e.x, highOf(e), e.z, 'chip', 9, 2.2, 0.07);
+    }
+    sfx('hit', u.x, u.z);
+  } else if (u.type === 'monk') {
+    for (const o of kini.units)
+      if (ally(o, u) && !o.duel && Math.hypot(o.x - u.x, o.z - u.z) <= J.r) {
+        o.tahT = 8;
+        puff(o.x, 0.6, o.z, 'gold', 4, 0.8, 0.07, 1);
+      }
+    sfx('ward', u.x, u.z);
+  } else if (u.type === 'knight') {
     for (const e of L) if (canHit(e.type, u)) attack(e, u, e.hm || [e.x, e.z]);
     u.tahT = 7;
     for (const o of kini.units) if (ally(o, u) && !o.duel && Math.hypot(o.x - u.x, o.z - u.z) <= J.r) o.semT = 7;
     puff(u.x, 0.6, u.z, 'gold', 40, 4, 0.12, 4);
     sfx('slam', u.x, u.z);
-  } else if (u.type === 'hunter') {
+  } else if (asal(u.type) === 'hunter' || u.type === 'pyro') {
     let b = L[0],
       n = 0;
     for (const e of L) {
@@ -283,7 +326,16 @@ const jurus = u => {
     for (let i = 0; i < 14; i++) {
       const a = Math.random() * 6.283,
         r = Math.random() * 3.5;
-      puff(x + Math.cos(a) * r, 2.6 + Math.random() * 2, z + Math.sin(a) * r, 'chip', 2, 0.4, 0.08, -2);
+      puff(
+        x + Math.cos(a) * r,
+        2.6 + Math.random() * 2,
+        z + Math.sin(a) * r,
+        u.type === 'pyro' ? 'fire' : 'chip',
+        u.type === 'pyro' ? 5 : 2,
+        0.4,
+        u.type === 'pyro' ? 0.14 : 0.08,
+        -2
+      );
     }
     puff(x, 0.4, z, 'dust', 24, 3, 0.16, 4);
     sfx('blast', x, z);
@@ -318,7 +370,7 @@ const jurus = u => {
     if (!n) return false;
     sfx('ward', u.x, u.z);
   }
-  u.jb = S.time + J.cd * (1 - berkah('jurus', u.foe) / 100);
+  u.jb = S.time + J.cd * (1 - berkah('jurus', u.foe) / 100) * (1 - bakat(u, 'jb') / 100);
   say(u.x, highOf(u) + 2.2, u.z, J.n + '!', '#ffe07a');
   return true;
 };

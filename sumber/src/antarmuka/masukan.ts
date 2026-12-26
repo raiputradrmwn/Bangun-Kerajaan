@@ -25,6 +25,10 @@ const pos: (e: any) => [number, number] = e => {
   return [e.clientX - r.left, e.clientY - r.top];
 };
 const tap = (x, y, add, touch) => {
+  if (kini.tdk) {
+    nanti.taruhTanda(ground(x, y));
+    return;
+  }
   if (kini.place) {
     movePlace(x, y);
     doPlace();
@@ -64,6 +68,7 @@ const tap = (x, y, add, touch) => {
     if (p) order(e, p);
     return;
   }
+  /* menekan tanah kosong menutup panel yang terbuka */ if (!e && !kini.sel.length) nanti.tutupTab();
   select(e ? [e] : add ? kini.sel : [], add && e);
 };
 ov.addEventListener('contextmenu', e => e.preventDefault());
@@ -191,14 +196,15 @@ addEventListener('keydown', e => {
     if (n <= heroMax()) (e.shiftKey ? followNo : pickHero)(n - 1);
     else if (n === shipNo() && !e.shiftKey) pickHero(n - 1);
   } else if (k === 'escape') {
-    if (kini.place) cancelPlace();
-    else kini.sel = [];
+    if (kini.tdk) kini.tdk = '';
+    else if (kini.place) cancelPlace();
+    else if (!nanti.tutupTab()) kini.sel = [];
     nanti.ui(true);
   } else if (k === 'r' && nanti.putarTaruh()) nanti.ui(true);
   else if (nanti.KEYS.includes(k)) {
     const b = [...$('cmd').querySelectorAll('button')].find(b => b.querySelector('kbd')?.textContent.toLowerCase() === k);
     b ? b.click() : nanti.pintas(k);
-  } else if (k === ' ' && kini.mlm && !document.activeElement?.matches(':is(button, summary, select, input):focus-visible')) {
+  } else if (k === ' ' && !document.activeElement?.matches(':is(button, summary, select, input):focus-visible')) {
     /* tombol yang tadi diklik tidak ikut tertekan oleh Spasi */ e.preventDefault();
     ov.focus({ preventScroll: true });
     nanti.lipatPanel();

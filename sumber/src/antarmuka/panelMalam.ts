@@ -1,14 +1,15 @@
 /* Panel mode Bertahan Malam: daftar pekerja, kartu membangun tanpa memilih pekerja dulu, petunjuk langkah berikutnya, tugas pasukan, jurus besar hero, berkah pagi, dan jam siang malam.
    kosongH dan bangunH = isi panel saat tidak ada yang dipilih. actM = tombol-tombolnya, true kalau tombolnya sudah ditangani */
+import { asal } from '../data/hero';
 import { kini, nanti } from '../inti/kini';
 import { $, fmt } from '../inti/dasar';
 import { B, TW } from '../data/bangunan';
 import { U, dec } from '../data/unit';
 import { ITEM } from '../data/item';
-import { BERKAH, JENIS, KAPAK, MLM, TB, TBH, TEMPA, TL } from '../data/malam';
+import { BAKAT, BERKAH, BLV, DAGANG, JENIS, KAPAK, MLM, TB, TBH, TEMPA, TL, bakatT } from '../data/malam';
 import { NET, S, TC, guest, mates, purse } from '../inti/kerajaan';
 import { sfx } from '../suara/bunyi';
-import { ICON, RAPAT, WD } from '../gambar/adegan';
+import { ICON, wajah, RAPAT, WD } from '../gambar/adegan';
 import { mid } from '../peta/jalur';
 import { LAIRS } from '../peta/peta';
 import { crewCap, popCap, popUsed } from '../main/sumberdaya';
@@ -19,6 +20,8 @@ import { raiders } from '../main/raid';
 import { hurts } from '../main/perintah';
 import { PENUH, PR, TUGAS, geser, hitung, kru, muatT, tambang, target } from '../main/pekerjaan';
 import { arahT, isiT, pilihBerkah, rencana, tentara } from '../main/malam';
+import { bakatBaru, pilihBakat } from '../main/hero';
+import { TANDA, dagang, hadiahMisi, misiT, tanda } from '../main/siang';
 import { SEKUTU, anggota, perintahSekutu, tolakAjak } from '../main/sekutu';
 import { JURUS, jurus, siap, tugaskan } from '../main/regu';
 import { posTambang, naikMenara, naikTembok, beliKapak, tempa } from '../main/tempa';
@@ -27,20 +30,28 @@ import { goTo, select } from './kamera';
 import { KEYS, card, cost } from './kartu';
 import { mem } from './lobi';
 
-/* bagian yang terbuka di layar HP: 'k' = pekerja, 'b' = bangun, kosong = ringkas */
+/* bagian yang terbuka di atas baris tombol: k = pekerja, p = pasukan, b = bangun, d = pedagang, t = tanda. Kosong = tertutup */
 let tab = '';
-/* ringkas = panel bawah disembunyikan supaya petanya lebih luas, diingat di browser ini. Yang tersisa satu baris tombol. lipatPanel membukanya lagi */
-let rk: any = null;
-const ringkas = () => !!(rk ??= mem.get('ringkas') || 0);
-nanti.lipatPanel = () => {
-  rk = ringkas() ? 0 : 1;
+/* menutup bagian yang terbuka: peta kosong ditekan, Esc, atau ada yang dipilih. true kalau tadi ada yang terbuka */
+const tutupTab = () => {
+  const n = !!tab;
   tab = '';
-  mem.set('ringkas', rk);
+  return n;
 };
-const lipatH = () => {
-  const t = ringkas() ? 'Tampilkan panel' : 'Sembunyikan panel';
-  return `<button data-a="ringkas" class="lp${ringkas() ? ' tutup' : ''}" title="${t} (Spasi)" aria-label="${t}"><svg class="i" aria-hidden="true"><use href="#s-lipat"/></svg></button>`;
+nanti.tutupTab = tutupTab;
+/* sembunyikan semua tampilan kecuali baris atas */
+nanti.lipatPanel = () => {
+  const on = $('app').classList.toggle('bersih'),
+    t = on ? 'Tampilkan lagi' : 'Sembunyikan tampilan';
+  $('b-lipat').setAttribute('aria-pressed', on);
+  $('b-lipat').title = t + ' (Spasi)';
+  $('b-lipat').setAttribute('aria-label', t);
+  tab = '';
 };
+$('b-lipat').addEventListener('click', () => {
+  nanti.lipatPanel();
+  nanti.ui(true);
+});
 const pasukan = () => kini.units.filter(u => !u.foe && !u.duel && !u.camp && !u.ship && tentara(u) && !u.dead),
   arahDari = (h, x, z) =>
     ['timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut', 'utara', 'timur laut'][
@@ -104,7 +115,7 @@ const kerjaBlok = () => {
     cap = crewCap(),
     n = l.filter(u => !u.task && !u.pin).length,
     P = S.kerja && S.oto === 0;
-  return `<div class="kh"><b>Pekerja ${l.length}</b><span class="mau">sampai ${langkah('mau:-1', '−', 'Kurangi jumlah pekerja yang dilatih', S.mau <= 0)}<b>${Math.min(S.mau, cap)}</b>${langkah('mau:1', '+', 'Tambah jumlah pekerja yang dilatih', S.mau >= cap)}</span>${n ? `<button data-a="idle" class="id">${n} menganggur</button>` : ''}<button data-a="oto" aria-pressed="${!P}" title="Pembagian pekerja diatur sendiri mengikuti kebutuhan">Otomatis</button><button data-a="lind" aria-pressed="${!!S.lindung}" title="Saat malam pekerja masuk ke Balai, Rumah, dan Pos Tambang">Berlindung</button>${WD() && !RAPAT() && !ringkas() ? lipatH() : ''}</div><div class="kt">${PR.map(
+  return `<div class="kh"><b>Pekerja ${l.length}</b><span class="mau">sampai ${langkah('mau:-1', '−', 'Kurangi jumlah pekerja yang dilatih', S.mau <= 0)}<b>${Math.min(S.mau, cap)}</b>${langkah('mau:1', '+', 'Tambah jumlah pekerja yang dilatih', S.mau >= cap)}</span>${n ? `<button data-a="idle" class="id" title="${n} pekerja menganggur">${n} diam</button>` : ''}<button data-a="oto" aria-pressed="${!P}" title="Pembagian pekerja diatur sendiri mengikuti kebutuhan">Otomatis</button><button data-a="lind" aria-pressed="${!!S.lindung}" title="Saat malam pekerja masuk ke Balai, Rumah, dan Pos Tambang">Berlindung</button></div><div class="kt">${PR.map(
     k => {
       const o = TUGAS[k],
         kosong =
@@ -118,21 +129,100 @@ const kerjaBlok = () => {
 const TAK = ['Semua jaga', 'Separuh keliling', 'Semua keliling'];
 const pasukanBlok = () => {
   const P = pasukan();
-  if (!P.length) return '';
-  return `<div class="kp"><b>Pasukan ${P.length}</b><span class="sg" role="group" aria-label="Tugas pasukan">${TAK.map(
+  if (!P.length) return '<p>Belum ada pasukan. Latih di Barak.</p>';
+  return `<div class="kh"><b>Tugas ${P.length} pasukan</b></div><div><span class="sg" role="group" aria-label="Tugas pasukan">${TAK.map(
     (n, i) =>
       `<button data-a="tak:${i}" aria-pressed="${(S.tak ?? 0) === i}" title="${['Semua pasukan menjaga kota', 'Hero dan separuh pasukan berburu monster dan mengambil peti di siang hari, sisanya menjaga kota', 'Semua pasukan berburu di siang hari dan pulang sebelum malam'][i]}">${n}</button>`
-  ).join('')}</span></div>`;
+  ).join(
+    ''
+  )}</span></div><p>${['Semuanya berkeliling di kota dan mendatangi bangunan yang diserang.', 'Hero dan separuh pasukan berburu di siang hari. Sisanya menjaga kota.', 'Semuanya berburu di siang hari dan pulang sebelum malam.'][S.tak ?? 0]}</p>`;
 };
-const kosongH = wd => {
-  const [t, a, n] = petunjuk(),
-    r = hurts().length,
-    tip = `<div class="kb"><p>${t}</p>${a ? `<button class="id" data-a="${a}">${n}</button>` : ''}${r ? `<button data-a="fixall" title="Semua pekerja memperbaiki, lalu kembali ke tugasnya">Perbaiki semua <span id="fm"></span></button>` : ''}</div>`;
-  if (wd && !ringkas()) return `<div class="kr">${kerjaBlok()}${pasukanBlok()}${tip}</div>`;
+const tb = (k, g, n, x = '') => `<button data-a="tab:${k}" aria-pressed="${tab === k}"><span class="md">${g}</span>${n}${x}</button>`,
+  gb = t => `<img src="${wajah(t)}" alt="">`,
+  sv = k => `<svg class="i" aria-hidden="true"><use href="#s-${k}"/></svg>`;
+/* baris tombol di bawah layar, dengan panel yang sedang dibuka di atasnya */
+const kosongH = () => {
   const l = kru(0),
     g = l.filter(u => !u.task && !u.pin).length;
-  return `<div class="kr">${ringkas() ? '' : tip}${tab === 'k' ? kerjaBlok() + pasukanBlok() : ''}<div class="kx"><button data-a="tab:k" aria-pressed="${tab === 'k'}">Pekerja ${l.length}${g ? `<i>${g}</i>` : ''}</button><button data-a="tab:b" aria-pressed="${tab === 'b'}">Bangun</button>${lipatH()}</div></div>`;
+  if ((tab === 'd' && !S.dg) || (tab === 't' && !bersekutu())) tab = '';
+  return `<div class="kr">${tab === 'k' ? `<section>${kerjaBlok()}</section>` : tab === 'p' ? `<section>${pasukanBlok()}</section>` : ''}<div class="dok" role="group" aria-label="Panel">${tb('k', gb('worker'), 'Pekerja', `<b>${l.length}</b>${g ? `<i title="${g} pekerja menganggur">${g}</i>` : ''}`)}${tb('p', gb('soldier'), 'Pasukan', `<b>${pasukan().length}</b>`)}${tb('b', gb('house'), 'Bangun')}${S.dg ? tb('d', sv('dagang'), 'Pedagang') : ''}${bersekutu() ? tb('t', sv('tanda'), 'Tanda') : ''}</div></div>`;
 };
+const bersekutu = () => !S.out && kini.bots.some(b => !b.out && mates(0, b.foe));
+/* yang dijual pedagang */
+const dagangH = () =>
+  DAGANG.map((o, i) => {
+    const n = S.dg.s[i];
+    return card(
+      'dg:' + i,
+      { gold: 'mine', coal: 'mineC', makan: 'sawah' }[o.k] || 'crown',
+      {
+        w: o.w,
+        bd: n,
+        n: o.k === 'item' ? 'Item langka' : `${o.v} ${o.n}`,
+        d: `Tukar ${o.w} kayu dengan ${o.k === 'item' ? 'satu item acak yang kuat' : `${o.v} ${o.n}`}. Pedagangnya pergi saat senja`
+      },
+      n ? `sisa ${n}` : 'habis',
+      i,
+      0,
+      !n
+    );
+  }).join('');
+/* tanda untuk sekutu: pilih jenisnya, lalu tekan tempatnya di peta */
+const tandaH = () =>
+  Object.keys(TANDA)
+    .map(
+      k =>
+        `<button data-a="td:${k}" class="${kini.tdk === k ? 'on' : ''}" data-d="${{ s: 'Sekutumu diajak menyerang ke sini', t: 'Sekutumu diminta membantu di sini', k: 'Sekutumu diminta berkumpul di sini' }[k]}. Tekan tempatnya di peta atau di peta mini"><svg class="gt" style="color:${TANDA[k].w}" aria-hidden="true"><use href="#s-tanda"/></svg><kbd></kbd><b>${TANDA[k].n}</b><span></span><span class="c"></span></button>`
+    )
+    .join('');
+nanti.taruhTanda = p => {
+  const k = kini.tdk;
+  if (!k) return false;
+  kini.tdk = '';
+  tab = '';
+  if (p) {
+    if (guest()) nanti.cmdOut('td', k, [p[0], p[1]], []);
+    else tanda(0, k, p[0], p[1]);
+    nanti.toast(`Tanda "${TANDA[k].n.toLowerCase()}" terlihat oleh sekutumu.`);
+  }
+  nanti.ui(true);
+  return true;
+};
+/* kartu di atas baris tombol */
+const kartuH = () => (tab === 'b' ? bangunH() : tab === 'd' && S.dg ? dagangH() : tab === 't' ? tandaH() : '');
+
+/* ===== PETUNJUK DAN MISI ===== di kiri atas: kerusakan, misi hari ini, lalu satu langkah berikutnya */
+let mh = '',
+  lepit = +(mem.get('catatan') || 0),
+  baca = '';
+const paintMisi = () => {
+  const el = $('misi'),
+    m = kini.mlm;
+  let h = '';
+  if (m && !S.out && !kini.place) {
+    const [t, a, n] = petunjuk(),
+      o = S.ms;
+    if (hurts().length && !kini.sel.length)
+      h +=
+        '<div><p id="fm"></p><button data-a="fixall" title="Semua pekerja memperbaiki, lalu kembali ke tugasnya">Perbaiki</button></div>';
+    if (o)
+      h += `<div title="Hadiahnya ${hadiahMisi(m.n)}. Berlaku sampai senja"><p><b>Misi</b> ${misiT(o)}</p>${o[3] || (o[0] === 'peti' && m.peti.length) ? '<button data-a="misi">Lihat</button>' : ''}</div>`;
+    h += `<div><p>${t}</p>${a ? `<button class="id" data-a="${a}">${n}</button>` : ''}</div>`;
+    /* yang sudah pernah dilihat: jenis misinya dan petunjuknya */ kini.ptj = (o ? o[0] + o[2] : '') + t;
+    h = lepit
+      ? `<button id="b-cat" data-a="catat" title="Buka catatan misi" aria-label="Buka catatan misi"><svg aria-hidden="true"><use href="#s-gulung"/></svg>${baca === kini.ptj ? '' : '<i></i>'}</button>`
+      : `<section>${h}<button class="tt" data-a="catat" title="Lipat catatan" aria-label="Lipat catatan"><svg aria-hidden="true"><use href="#s-x"/></svg></button></section>`;
+    if (!lepit) baca = kini.ptj;
+  }
+  if (h === mh) return;
+  mh = h;
+  el.hidden = !h;
+  el.innerHTML = h;
+};
+$('misi').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (b) nanti.act(b.dataset.a);
+});
 const DAFTAR = ['house', 'rax', 'sawah', 'dermaga', 'tower', 'wall', 'gate', 'pos', 'mill', 'smith', 'multi', 'obor', 'duri', 'hall'];
 const SINGKAT = {
   mill: 'Gudang',
@@ -144,8 +234,7 @@ const SINGKAT = {
   hall: 'Balai',
   wall: 'Tembok'
 };
-const bangunH = wd => {
-  if ((!wd || ringkas()) && tab !== 'b' && (ringkas() || !kini.sel.some(u => u.type === 'worker'))) return '';
+const bangunH = () => {
   return (
     DAFTAR.map((t, i) => {
       const m = most(t),
@@ -188,7 +277,7 @@ const kruH = us => {
           k =>
             `<button class="ld" data-a="beri2:${k}" aria-pressed="${l.every(u => u.pr === k && u.pin !== 2)}" title="${TUGAS[k].n}: ${TUGAS[k].s}"><img src="${ICON[TUGAS[k].i]}" alt="">${{ g: 'Emas', w: 'Kayu', s: 'Makanan', c: 'Batu bara' }[k]}</button>`
         )
-        .join('') + (ringkas() ? `<button class="ld" data-a="tab:b" aria-pressed="${tab === 'b'}">Bangun</button>` : '')
+        .join('') + `<button class="ld" data-a="tab:b" aria-pressed="${tab === 'b'}">Bangun</button>`
     : '';
 };
 const reguH = us => {
@@ -301,7 +390,8 @@ const menaraH = b => {
 };
 
 /* ===== JAM ===== */
-let jm = '';
+let jm = '',
+  cp = -1;
 const jamH = clock => {
   const m = kini.mlm,
     t = Math.max(0, Math.ceil(m.t - S.time)),
@@ -311,6 +401,10 @@ const jamH = clock => {
     r = m.f === 'm' ? `<b>${n} monster</b>` : w ? `<b>${w.k === 'biasa' ? 'Dari ' + arahT(0) : JENIS[w.k].n + ', ' + arahT(0)}</b>` : '',
     /* lamanya bermain, berhenti saat kalah */ tot = clock(S.out ? S.end || S.time : S.time),
     s = [k, t, r, tot].join();
+  /* cincin cakram = sisa siang atau malam ini */
+  const pj = m.f === 'm' ? MLM.malam : m.n ? MLM.siang : MLM.pertama,
+    p = Math.round(Math.min(100, (100 * t) / pj));
+  if (cp !== p) $('cakram').style.setProperty('--p', String((cp = p)));
   if ($('v-main').textContent !== tot) $('v-main').textContent = tot;
   if (jm === s && $('v-fase').textContent === k) return;
   jm = s;
@@ -320,11 +414,13 @@ const jamH = clock => {
   $('v-raid').hidden = !r;
   $('v-raid').classList.toggle('now', m.f === 'm');
   $('clk').classList.toggle('mlm', m.f === 'm');
+  $('u-cak').setAttribute('href', m.f === 'm' ? '#s-bulan' : '#s-surya');
   $('clk').classList.add('mode-m');
   $('clk').title = w ? isiT([...w.b, ...w.L]) : '';
 };
 
 /* ===== JURUS BESAR ===== tombol bulat di samping gambar hero. Diperbarui tanpa membuat ulang tombolnya */
+const PETIR = '<svg aria-hidden="true"><use href="#s-jurus"/></svg>';
 const jurusH = (l, el) => {
   l.forEach(({ u }, i) => {
     const b = el.children[i];
@@ -335,14 +431,15 @@ const jurusH = (l, el) => {
     }
     if (!j) {
       j = document.createElement('span');
+      j.innerHTML = PETIR;
       j.className = 'ju';
       j.dataset.j = i;
       b.append(j);
     }
     const s = Math.ceil(siap(u)),
-      t = s ? String(s) : 'Jurus';
-    if (j.textContent !== t) {
-      j.textContent = t;
+      t = s ? String(s) : '';
+    if (j.textContent !== t || !j.title) {
+      j.innerHTML = t || PETIR;
       j.classList.toggle('ok', !s);
       j.title = `${JURUS[u.type].n}: ${JURUS[u.type].d}`;
     }
@@ -359,34 +456,55 @@ $('heroes').addEventListener(
       h = u.find(u => u.type === t);
     if (!h || siap(h)) return;
     if (guest()) nanti.cmdOut('a', 'jurus', 0, [h]);
-    else if (!jurus(h)) nanti.toast(h.type === 'healer' ? 'Belum ada yang terluka di dekatnya.' : 'Belum ada musuh di dekatnya.');
+    else if (!jurus(h))
+      nanti.toast(asal(h.type) === 'healer' && h.type !== 'monk' ? 'Belum ada yang terluka di dekatnya.' : 'Belum ada musuh di dekatnya.');
   },
   true
 );
 
-/* ===== BERKAH PAGI ===== */
+/* ===== BERKAH PAGI DAN KEMAMPUAN HERO ===== satu kartu untuk keduanya. Berkah didahulukan. Di HP mulai terlipat menjadi satu tombol supaya tidak menutupi peta */
 let bk = '',
-  lipat = 0;
+  lipat = 0,
+  bkj = '';
 const paintBerkah = () => {
   const el = $('berkah'),
     p = kini.mlm && !S.out && S.pilih,
-    s = p ? p.join() + lipat : '';
+    u = kini.mlm && !S.out && !p && kini.units.find(u => !u.foe && !u.duel && !u.dead && bakatBaru(u) >= 0),
+    j = p ? p.join() : u ? u.type + bakatBaru(u) : '';
+  if (j !== bkj) lipat = RAPAT() ? 1 : 0;
+  bkj = j;
+  const s = j && j + '|' + lipat;
   if (s === bk) return;
-  if (p && !bk) lipat = 0;
-  bk = p ? p.join() + lipat : '';
-  el.hidden = !p;
-  if (!p) return;
+  bk = s;
+  el.hidden = !j;
+  if (!j) return;
   el.classList.toggle('lipat', !!lipat);
+  const n = u && U[u.type].n;
   el.innerHTML = lipat
-    ? '<button data-bk="buka">Pilih berkah pagi</button>'
-    : `<h2>Pilih satu berkah</h2><div>${p
-        .map(k => {
-          const o = BERKAH[k],
-            n = S.berkah[k] || 0;
-          return `<button data-bk="${k}"><img src="${ICON[o.i] || ICON.crown}" alt=""><b>${o.n}</b><span>${o.d}</span>${o.kini ? '' : `<small>Punya ${n} dari ${o.m}</small>`}</button>`;
-        })
-        .join('')}</div><button class="nt" data-bk="nanti">Nanti saja</button>`;
+    ? `<button class="id" data-bk="buka">${p ? 'Pilih berkah pagi' : `Kemampuan baru ${n}`}</button>`
+    : `<header><h2>${p ? 'Pilih satu berkah' : `${n} level ${BLV[bakatBaru(u)]}, pilih satu kemampuan`}</h2><button class="nt" data-bk="nanti">Nanti</button></header><div>${
+        p
+          ? p
+              .map(k => {
+                const o = BERKAH[k];
+                return `<button data-bk="${k}"${o.kini ? '' : ` title="Punya ${S.berkah[k] || 0} dari ${o.m}"`}><img src="${ICON[o.i] || ICON.crown}" alt=""><b>${o.n}</b><span>${o.d}</span></button>`;
+              })
+              .join('')
+          : BAKAT[u.type][bakatBaru(u)]
+              .map(
+                ([a, v], i) =>
+                  `<button data-hb="${u.type}${i + 1}"><img src="${wajah(u.type)}" alt=""><b>${a}</b><span>${besar(bakatT(v))}</span></button>`
+              )
+              .join('')
+      }</div>`;
 };
+const besar = s => s[0].toUpperCase() + s.slice(1);
+$('berkah').addEventListener('click', e => {
+  const b = e.target.closest('[data-hb]')?.dataset.hb;
+  if (!b) return;
+  nanti.act('hb:' + b);
+  paintBerkah();
+});
 $('berkah').addEventListener('click', e => {
   const k = e.target.closest('[data-bk]')?.dataset.bk;
   if (!k) return;
@@ -494,11 +612,20 @@ $('ajak').addEventListener('click', e => {
 /* ===== TOMBOL ===== */
 let nl = 0;
 /* yang hanya mengubah layar ini, tidak dikirim ke pembuat room */
-const LOKAL = ['tab', 'ringkas', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke', 'daftar'];
+const LOKAL = ['tab', 'td', 'misi', 'catat', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke', 'daftar'];
 const actM = (k, v, e, a) => {
   if (k === 'tab') tab = tab === v ? '' : v;
-  else if (k === 'ringkas') nanti.lipatPanel();
-  else if (k === 'daftar') $('d-side').open = true;
+  else if (k === 'td') kini.tdk = kini.tdk === v ? '' : v;
+  else if (k === 'catat') mem.set('catatan', (lepit = lepit ? 0 : 1));
+  else if (k === 'misi') {
+    const o = S.ms,
+      h = kini.blds.find(b => b.type === 'hall' && !b.foe);
+    if (o?.[3]) goTo(o[3], o[4]);
+    else if (o && h) {
+      const q = [...kini.mlm.peti].sort((a, b) => Math.hypot(a[0] - h.x, a[1] - h.z) - Math.hypot(b[0] - h.x, b[1] - h.z))[0];
+      if (q) goTo(q[0], q[1]);
+    }
+  } else if (k === 'daftar') $('d-side').open = true;
   else if (k === 'lahan') kini.place?.t === 'lahan' ? cancelPlace() : startPlace('lahan');
   else if (k === 'lihat') {
     const l = kru(0).filter(u => u.pr === v),
@@ -532,7 +659,7 @@ const actM = (k, v, e, a) => {
   } else if (
     guest() &&
     !LOKAL.includes(k) &&
-    ['mau', 'oto', 'lind', 'geser', 'tak', 'pos', 'tb', 'kapak', 'tempa', 'tl', 'beri2', 'regu', 'jurus', 'bk'].includes(k)
+    ['mau', 'oto', 'lind', 'geser', 'tak', 'pos', 'tb', 'kapak', 'tempa', 'tl', 'beri2', 'regu', 'jurus', 'bk', 'dg', 'hb'].includes(k)
   )
     nanti.cmdOut('a', k === 'pos' ? 'pos:' + e?.n : a, 0, e ? undefined : []);
   else if (k === 'mau') S.mau = Math.max(0, Math.min(crewCap(), Math.min(S.mau, crewCap()) + +v));
@@ -569,10 +696,28 @@ const actM = (k, v, e, a) => {
     );
   else if (k === 'jurus') {
     for (const u of kini.sel) if (JURUS[u.type]) jurus(u);
-  } else if (k === 'bk') pilihBerkah(0, v);
+  } else if (k === 'dg') dagang(+v);
+  else if (k === 'hb') pilihBakat(0, v.slice(0, -1), +v.slice(-1));
+  else if (k === 'bk') pilihBerkah(0, v);
   else return false;
   return true;
 };
 nanti.actM = actM;
 
-export { actM, bangunH, jamH, jurusH, kosongH, kruH, menaraH, paintAjak, paintBerkah, reguH, sekutuH, smithH, tambangM };
+export {
+  actM,
+  jamH,
+  jurusH,
+  kartuH,
+  kosongH,
+  kruH,
+  menaraH,
+  paintAjak,
+  paintBerkah,
+  paintMisi,
+  reguH,
+  sekutuH,
+  smithH,
+  tambangM,
+  tutupTab
+};
