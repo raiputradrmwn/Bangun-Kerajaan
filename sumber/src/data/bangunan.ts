@@ -136,8 +136,8 @@ const B: Record<string, any> = {
     g: 0,
     w: 70,
     time: 10,
-    fx: 'emas tanpa habis',
-    d: 'Digarap paling banyak 2 petani. Emasnya lebih sedikit daripada tambang, tetapi tidak pernah habis dan aman di dalam tembok'
+    fx: 'makanan untuk pulih',
+    d: 'Digarap paling banyak 2 petani dan tidak pernah habis. Makanannya memulihkan pasukan yang terluka setelah pertempuran, di mana pun mereka berada'
   },
   obor: {
     n: 'Obor',

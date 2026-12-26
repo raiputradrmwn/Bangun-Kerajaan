@@ -27,7 +27,7 @@ import { heap } from '../main/item';
 import { asleep, sob } from '../main/monster';
 import { recast } from '../main/raid';
 import { wrecks } from '../main/langkahUnit';
-import { fullB, maxed, offSc, putSc, setLv, setOcc, whyNot, workOf } from '../main/bangunan';
+import { fullB, maxed, offSc, putSc, putar, setLv, setOcc, whyNot, workOf } from '../main/bangunan';
 import { addBld, lostBag, setKind } from '../main/toko';
 import { relTo, shiftB } from '../main/pindah';
 import { delBld, fume, volley } from '../main/langkahBangunan';
@@ -116,7 +116,7 @@ const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k),
           ? !b && kini.sel.some(u => u.type === 'worker')
           : a === 'tn' || a === 'semua'
             ? !b
-            : a === 'bongkar' || a === 'gerbang'
+            : a === 'bongkar' || a === 'deret' || a === 'gerbang'
               ? b && !!e.pg && e.done
               : a === 'all'
                 ? !b && !!U[e.type].hero
@@ -176,12 +176,16 @@ const runCmd = (f, c) =>
       return;
     }
     if (!kini.sel.length) return;
-    const p = Array.isArray(b) && b.length === 2 && b.every(Number.isFinite) ? b.map(v => clamp(v, 0, kini.N - 0.01)) : null;
+    /* angka ketiga = arah hadap bangunan */ const p =
+        Array.isArray(b) && (b.length === 2 || b.length === 3) && b.every(Number.isFinite)
+          ? b.slice(0, 2).map(v => clamp(v, 0, kini.N - 0.01))
+          : null,
+      hd = (p && b[2]) || 0;
     if (k === 'o' && p) order(refTo(a), p);
     else if (k === 'a' && okAct(a)) act(a);
     else if (k === 'v' && p) {
       const e = kini.sel[0];
-      if (e.k === 'bld') relTo(e, ...(p.map(Math.floor) as [number, number]));
+      if (e.k === 'bld') relTo(e, ...(p.map(Math.floor) as [number, number]), b.length === 3 ? hd : undefined);
     } else if (k === 'w' && Array.isArray(a) && a.length === 4 && a.every(v => Number.isInteger(v) && v >= 0 && v < kini.N)) {
       const ws = kini.sel.filter(u => u.k === 'unit' && u.type === 'worker');
       if (ws.length) pasang(ws, garis([a[0], a[1]], [a[2], a[3]]));
@@ -197,7 +201,7 @@ const runCmd = (f, c) =>
       if (maxed(a)) toast(fullB(a));
       else {
         const w = whyNot(a, i, j);
-        w ? toast(w) : raiseAt(ws, a, i, j);
+        w ? toast(w) : raiseAt(ws, a, i, j, hd);
       }
     }
   });
@@ -274,7 +278,7 @@ const recB = (b, me) => [
   me && b.q.length ? [b.q.map(q => TYN.get(q.type)), r2(S.time - b.q[0].t, 2)] : 0,
   me && b.rally ? (b.rally.e ? [refOf(b.rally.e)] : [r2(b.rally.x, 10), r2(b.rally.z, 10)]) : 0,
   me && b.gq?.length ? [b.gq.map(t => PAIR.indexOf(t)), r2(S.time - b.gt, 2)] : 0,
-  ...(b.tl > 1 ? [b.tl] : [])
+  /* tingkat menara, dan arah hadapnya */ ...(b.tl > 1 || b.rot ? [b.tl || 0, b.rot || 0] : [])
 ];
 const recS = (f, P) => [
   2,
@@ -302,7 +306,24 @@ const recM = m => {
   const L = o => Object.entries<any>(o || {}).map(([f, v]) => [lab(+f), v]),
     q: Record<string, number> = {};
   for (const a of m.q || []) q[a[2]] = (q[a[2]] || 0) + 1;
-  return [6, m.n, m.f, r2(m.t, 1), m.sd, m.x, m.xs ?? 0, m.menang, m.usai || 0, m.hero, L(m.A), L(q), m.peti, m.tw, L(m.pd), m.kl];
+  return [
+    6,
+    m.n,
+    m.f,
+    r2(m.t, 1),
+    m.sd,
+    m.x,
+    m.xs ?? 0,
+    m.menang,
+    m.usai || 0,
+    m.hero,
+    L(m.A),
+    L(q),
+    m.peti,
+    m.tw.map(a => [...a.slice(0, 5), lab(a[5] || 0)]),
+    L(m.pd),
+    m.kl
+  ];
 };
 /* keadaan cepat satu unit dalam 12 byte: nomor, letak, arah, tanda, dan HP yang hilang */
 const b64 = a => btoa(String.fromCharCode(...a)),
@@ -804,7 +825,7 @@ const RECV = [
     if (kini.mlm && Array.isArray(mm)) [u.pr, u.pin, u.tg, u.bos, u.jb, u.jg] = mm;
     bindU(u);
   },
-  /* bangunan */ ([, n, ty, f0, i, j, pr, dm, lv, up, res, kind, q, ra, gq, tl]) => {
+  /* bangunan */ ([, n, ty, f0, i, j, pr, dm, lv, up, res, kind, q, ra, gq, tl, hd]) => {
     const t = TB[ty],
       f = loc(f0);
     if (!t || (!SIDES[f] && f !== 1) || !inn(i, j) || !inn(i + B[t].s - 1, j + B[t].s - 1)) return;
@@ -874,6 +895,7 @@ const RECV = [
       b.res = null;
     }
     if (!b.kind && V(kind)) setKind(b, kind);
+    putar(b, hd);
     if (tl > 1 && b.tl !== tl) {
       b.tl = tl;
       b.m.scale.setScalar(1 + 0.06 * (tl - 1));
@@ -998,7 +1020,9 @@ const RECV = [
       A: list(A).length ? O(A) : null,
       q: list(q).flatMap(([a, c]) => Array.from({ length: Math.min(99, c | 0) }, () => [0, '', loc(a)])),
       peti: list(peti),
-      tw: list(tw).filter(a => U[a?.[0]] && LAIRS[a[3]]),
+      tw: list(tw)
+        .filter(a => U[a?.[0]] && LAIRS[a[3]])
+        .map(a => [...a.slice(0, 5), loc(a[5])]),
       pd: O(pd),
       kl: kl | 0
     });

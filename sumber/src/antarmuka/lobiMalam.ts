@@ -40,7 +40,8 @@ const paint = () => {
     t =>
       `<button role="radio" aria-checked="${t === hero}" data-t="${t}"><img src="${ICON[t]}" alt=""><b>${U[t].n}</b><span>${SIFAT[t]}</span></button>`
   ).join('');
-  $('hm-d').innerHTML = `<b>${JURUS[hero].n}.</b> ${JURUS[hero].d}. Tiga hero lain ditawan monster dan bisa kamu selamatkan.`;
+  $('hm-d').innerHTML =
+    `<b>${JURUS[hero].n}.</b> ${JURUS[hero].d}. Tiga hero lain ditawan monster dan bisa kamu selamatkan. Main bersama teman, tiap pemain punya tiga hero sendiri untuk dicari.`;
   $('hm-s').innerHTML = skorH(skor());
   const n = cap(peta);
   banyak = Math.min(banyak, n);

@@ -56,6 +56,21 @@ const sambungTembok = e => {
 };
 nanti.setOcc = setOcc;
 
+/* ===== ARAH HADAP ===== b.rot = 0 sampai 3, seperempat putaran tiap angka. 0 = pintunya menghadap ke bawah layar (+z). Tembok dan Gerbang berputar sendiri mengikuti temboknya, Obor dan Jebakan sama dari semua sisi.
+   depan(b, d, s) = titik d petak di depan pintu b, bergeser s petak ke samping */
+const bisaPutar = t => !!B[t] && !B[t].pg && !B[t].inj && !B[t].kc,
+  putar = (b, r) => {
+    r = bisaPutar(b.type) ? (r | 0) & 3 : 0;
+    if (r === (b.rot || 0)) return;
+    b.rot = r;
+    b.m.rotation.y = (r * Math.PI) / 2;
+  },
+  depan = (b, d, s = 0) => {
+    const a = ((b.rot || 0) * Math.PI) / 2,
+      n = b.s / 2 + d;
+    return [b.x + Math.sin(a) * n + Math.cos(a) * s, b.z + Math.cos(a) * n - Math.sin(a) * s];
+  };
+
 /* jarak kosong (petak) antara tambang dan bangunan berukuran s di i,j */
 const gapTo = (m, i, j, s) => Math.max(m.i - i - s, i - m.i - m.s, m.j - j - s, j - m.j - m.s),
   nearMine = (i, j) => kini.mines.some(m => m.gold > 0 && gapTo(m, i, j, B.hall.s) < tune.hallGap);
@@ -247,6 +262,9 @@ const campsAt = l => Math.min(MW.camp.max, HL[l].camps),
   };
 
 export {
+  bisaPutar,
+  depan,
+  putar,
   GIFT,
   POS,
   arahGerbang,

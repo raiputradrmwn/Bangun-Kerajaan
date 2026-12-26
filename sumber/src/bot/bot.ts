@@ -5,7 +5,7 @@ import { U } from '../data/unit';
 import { START } from '../data/aturan';
 import { BOT, BOTT, S, SIDES, mates, popMax, sideN, tune } from '../inti/kerajaan';
 import { LAIRS, MAPS, free, idx, inn, seg } from '../peta/peta';
-import { N2, freeNear, los, mid } from '../peta/jalur';
+import { N2, box, freeNear, los, mid, tersambung } from '../peta/jalur';
 import { crewCap, nearest, nextTree, popCap, popUsed, tellTo, turn } from '../main/sumberdaya';
 import { pay } from '../antarmuka/pesan';
 import { broken, build, fix, gold, idle, jobOf, leave, move, wood, works } from '../main/unit';
@@ -18,7 +18,7 @@ import { tie } from '../main/ikut';
 import { guards } from '../main/monster';
 import { raidSoon } from '../main/raid';
 import { perish } from '../main/langkahUnit';
-import { dugOut, gapTo, hallR, setOcc, upLv, whyNot } from '../main/bangunan';
+import { dugOut, gapTo, hallR, maxed, setOcc, upLv, whyNot } from '../main/bangunan';
 import { addBld, equip, pry, research } from '../main/toko';
 import { train } from '../main/perintah';
 
@@ -26,13 +26,14 @@ import { train } from '../main/perintah';
    Kerajaan teman juga disimpan di bots, dengan l 0 dan tanpa giliran berpikir. Bot memakai aturan yang sama persis dengan pemain: harga, waktu, populasi, jarak bangunan, dan perintah unitnya lewat fungsi yang sama. Bedanya hanya batas di BOT. Tiap bot berpikir sekali per detik (think): manage = ekonomi dan kota, sortie = pasukan.
    Satu bot: slot = titik mulainya, l = tingkatnya, nh = detik paling cepat keluar lagi, ex = tambang baru yang diambilnya, out = sudah kalah, m = keadaan pasukannya: s = home (berjaga), go (berangkat), fight, loot (mengambil item), back (pulang); q = yang ikut, L = pemimpinnya, d = sarang sasaran, f = pihak yang diserang, r = jalur yang ditunda selama menunggu yang tertinggal */
 kini.bots = [];
-const newBot: (...a: any[]) => any = ([slot, l, gold, wood, tech, roster, nh, out, ex, team, hue, name, id, rt, rv, gift]) => {
+const newBot: (...a: any[]) => any = ([slot, l, gold, wood, tech, roster, nh, out, ex, team, hue, name, id, rt, rv, gift, kota]) => {
   const b: any = {
       slot,
       l,
       rt: rt || 0,
       rv: rv || 0,
       gift: !!gift,
+      kota: kota || 0,
       human: l === 0,
       team: team || 0,
       col: hue ?? Math.min(11, slot + 1),
@@ -73,7 +74,8 @@ const saveBot = b => [
   b.id,
   b.rt || 0,
   b.rv || 0,
-  b.gift ? 1 : 0
+  b.gift ? 1 : 0,
+  b.kota || 0
 ];
 const stepBots = dt => {
   for (const b of kini.bots)
@@ -240,6 +242,134 @@ const TOWS = ['bow', 'cannon', 'frost', 'bow', 'storm', 'cannon', 'bow'],
     ['hunter', 'healer']
   ],
   ARMY: any = { soldier: 3, archer: 3, mage: 2, priest: 1, mortar: 1, ballista: 0.9, warship: 0.9, bomber: 0.8 };
+/* ===== TEMBOK BOT ===== kotak di sekeliling kota dengan gerbang di tiap sisi yang bisa dilewati, jadi pasukan dan pekerjanya tetap bebas keluar masuk. b.kota = [x0, z0, x1, z1, gerbang...], ditetapkan sekali dan ikut disimpan, supaya bagian yang roboh dibangun lagi di tempat yang sama. Pohon, tambang, dan air dibiarkan menjadi bagian pagarnya.
+   Gerbangnya didahulukan, lalu temboknya mulai dari sisi yang menghadap tengah peta, sepotong demi sepotong */
+const RING = { min: 9, maks: 15, tepi: 3, potong: 8, sisa: 60 };
+const rencanaTembok = (b, L, h) => {
+  const f = b.foe;
+  let r = [h.x - RING.min, h.z - RING.min, h.x + RING.min, h.z + RING.min];
+  const muat = (i, j, s) => {
+    if (Math.max(Math.abs(i + s / 2 - h.x), Math.abs(j + s / 2 - h.z)) > RING.maks) return;
+    r = [
+      Math.min(r[0], i - RING.tepi),
+      Math.min(r[1], j - RING.tepi),
+      Math.max(r[2], i + s + RING.tepi),
+      Math.max(r[3], j + s + RING.tepi)
+    ];
+  };
+  for (const o of L) if (!o.pg && !o.kc) muat(o.i, o.j, o.s);
+  for (const m of kini.mines) if (gapTo(m, h.i, h.j, h.s) <= hallR()) muat(m.i, m.j, 4);
+  const [x0, z0, x1, z1] = [
+      Math.max(r[0], h.x - RING.maks, 2),
+      Math.max(r[1], h.z - RING.maks, 2),
+      Math.min(r[2], h.x + RING.maks, kini.N - 3),
+      Math.min(r[3], h.z + RING.maks, kini.N - 3)
+    ].map(Math.round),
+    G = [],
+    /* sisi: k = geser dari tengahnya. Dua petak di luar dan di dalam gerbang harus kosong dan tersambung ke Balai */ sisi = (
+      n,
+      at,
+      dx,
+      dz
+    ) => {
+      for (let k = 0; k < n / 2 - 3; k++)
+        for (const s of k ? [k, -k] : [0]) {
+          const [i, j] = at(s);
+          if (
+            [-2, -1, 2, 3].every(q => [0, 1].every(p => free(i + (dx ? q : p), j + (dz ? q : p)))) &&
+            !whyNot('gate', i, j, f) &&
+            [-2, 3].every(q => tersambung(i + (dx ? q : 0) + 0.5, j + (dz ? q : 0) + 0.5, box(h), 1, f))
+          ) {
+            G.push([i, j]);
+            return;
+          }
+        }
+    },
+    cx = (x0 + x1) >> 1,
+    cz = (z0 + z1) >> 1;
+  sisi(x1 - x0, s => [cx + s, z0], 0, 1);
+  sisi(x1 - x0, s => [cx + s, z1 - 1], 0, 1);
+  sisi(z1 - z0, s => [x0, cz + s], 1, 0);
+  sisi(z1 - z0, s => [x1 - 1, cz + s], 1, 0);
+  return G.length > 1 ? [x0, z0, x1, z1, ...G.flat()] : null;
+};
+/* pekerjaan tembok berikutnya: satu gerbang atau sepotong tembok. hand = memilih pekerja, dana = emas dan kayu yang boleh dipakai */
+const tembokBot = (b, L, h, hand, dana) => {
+  const now = S.time,
+    f = b.foe;
+  /* petak yang tidak jadi-jadi (tukangnya tidak bisa sampai) dibatalkan dan dilewati seterusnya */
+  const m = L.find(o => o.pg && !o.done);
+  if (m && now > (b.batasKota || 0)) {
+    (b.takKota ??= new Set()).add(m.i + ',' + m.j);
+    pay({ g: -B[m.type].g, w: -B[m.type].w }, f);
+    nanti.delBld(m);
+  }
+  if (m || (b.tKota || 0) > now) return;
+  b.tKota = now + 3;
+  /* sedang diserang: pekerjanya jangan disuruh keluar */ if (L.some(o => now - (o.lastT ?? -99) < 8)) return;
+  if (!b.kota && !(b.kota = rencanaTembok(b, L, h))) {
+    b.kota = 0;
+    b.tKota = now + 90;
+    return;
+  }
+  const [x0, z0, x1, z1, ...g] = b.kota,
+    G = [];
+  for (let q = 0; q < g.length; q += 2) G.push([g[q], g[q + 1]]);
+  const taruh = (t, l) => {
+    const u = hand(l[0][0], l[0][1]);
+    if (!u) return;
+    const N = [];
+    for (const [i, j] of l) {
+      if (maxed(t, f) || !pay(B[t], f)) break;
+      N.push(enlist(addBld(t, i, j), f));
+    }
+    if (!N.length) return;
+    L.push(...N);
+    build(u, N.shift());
+    u.todo.push(...N);
+    b.batasKota = now + 90;
+    b.tKota = now + 12;
+  };
+  const p = G.find(([i, j]) => kini.occ[idx(i, j)]?.type !== 'gate' && !whyNot('gate', i, j, f));
+  if (p) {
+    if (dana[0] >= B.gate.g + RING.sisa && dana[1] >= B.gate.w) taruh('gate', [p]);
+    return;
+  }
+  const n = Math.min(RING.potong, Math.floor((dana[0] - RING.sisa) / B.wall.g), Math.floor(dana[1] / B.wall.w));
+  if (n < 3) return;
+  /* petak yang masih bolong, menurut sudutnya dari arah tengah peta */
+  const cx = (x0 + x1) / 2,
+    cz = (z0 + z1) / 2,
+    a0 = Math.atan2(b.o[1], b.o[0]),
+    C = [];
+  const cek = (i, j) => {
+    if (
+      !free(i, j) ||
+      b.takKota?.has(i + ',' + j) ||
+      !tersambung(i + 0.5, j + 0.5, box(h), 1, f) ||
+      G.some(([p, q]) => i >= p && j >= q && i < p + 2 && j < q + 2)
+    )
+      return;
+    const d = Math.atan2(j - cz, i - cx) - a0;
+    C.push([Math.atan2(Math.sin(d), Math.cos(d)), i, j]);
+  };
+  for (let i = x0; i <= x1; i++) {
+    cek(i, z0);
+    cek(i, z1);
+  }
+  for (let j = z0 + 1; j < z1; j++) {
+    cek(x0, j);
+    cek(x1, j);
+  }
+  C.sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]));
+  const l = [];
+  for (const [a, i, j] of C) {
+    if (l.length >= n) break;
+    if ((!l.length || a >= 0 === l[0][2] >= 0) && !whyNot('wall', i, j, f)) l.push([i, j, a]);
+  }
+  if (l.length) taruh('wall', l);
+  else b.tKota = now + 60;
+};
 const manage = (b, L, W, A) => {
   const D = BOT[b.l],
     f = b.foe,
@@ -315,7 +445,7 @@ const manage = (b, L, W, A) => {
     K -= c.w;
     return false;
   };
-  const can = t => W.length > 0 && wip.length < lim && !(b.no[t] > now),
+  const can = t => W.length > 0 && wip.reduce((a, o) => a + +!o.pg, 0) < lim && !(b.no[t] > now),
     put = (t, m) => {
       const p = siteFor(b, t, m);
       if (!p) {
@@ -416,6 +546,13 @@ const manage = (b, L, W, A) => {
   drill(4);
   if (!n('mill') && n('rax') && W.length >= 7) raise('mill');
   if (!n('smith') && n('mill') && now > 180) raise('smith');
+  if (D.tb && now > D.tb && halls.length && W.length > 5 && ok('tower').length) {
+    const g = b.gold,
+      w = b.wood;
+    tembokBot(b, L, halls[0], hand, [G, K]);
+    G -= g - b.gold;
+    K -= w - b.wood;
+  }
   if (halls.length && hl < D.hall && now > (hl < 2 ? 270 : 600) && n('smith')) {
     const h = halls.find(h => h.lv === hl);
     if (h.up == null)

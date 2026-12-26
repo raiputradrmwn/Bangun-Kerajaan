@@ -609,6 +609,7 @@ const setSheet = () => {
 };
 nanti.setSheet = setSheet;
 
+$('b-home').onclick = () => nanti.hallGo();
 $('b-set').onclick = $('h-set').onclick = setSheet;
 $('set-x').onclick = () => $('set').close();
 $('set-l').addEventListener(

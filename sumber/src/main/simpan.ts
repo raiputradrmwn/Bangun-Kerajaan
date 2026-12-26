@@ -24,7 +24,7 @@ import { board, enter } from './kapal';
 import { tie } from './ikut';
 import { again, hatch, settled, spot } from './monster';
 import { crashes, wrecks } from './langkahUnit';
-import { putSc, setLv, setOcc } from './bangunan';
+import { putSc, putar, setLv, setOcc } from './bangunan';
 import { addBld, setKind } from './toko';
 import { cancelPlace } from './perintah';
 import { baru, isiPihak, isiTambang, mulaiMalam, simpanPihak, ulangMalam } from './malam';
@@ -98,7 +98,8 @@ const save = () => {
       b.foe || 0,
       b.gq?.length ? [b.gq, b.gt] : 0,
       b.rel && !b.done ? 1 : 0,
-      b.tl || 0
+      b.tl || 0,
+      b.rot || 0
     ]),
     u: us.map(u => [
       u.type,
@@ -298,6 +299,7 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
         const o = addBld(b[0], b[1], b[2], b[3]);
         if (b[13] && !o.done) o.rel = 1;
         if (b[14]) o.tl = b[14];
+        if (b[15]) putar(o, b[15]);
         o.dmg = b[6] || 0;
         if (b[7] > 1 && LVL[b[0]]?.[b[7]]) setLv(o, b[7]);
         if (b[8] != null && nextLv(o)) {

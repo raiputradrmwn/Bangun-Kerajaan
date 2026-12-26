@@ -310,6 +310,7 @@ const ambil: (...a: any[]) => void = (u, o, k) => {
       kini.drops.filter(
         o =>
           !o.tar &&
+          !(S.time < o.td) &&
           Math.hypot(o.x - u.x, o.z - u.z) <= R &&
           !dituju(o) &&
           (U[u.type].air || tersambung(u.x, u.z, box(o), 0, u.foe || 0)) &&
@@ -336,9 +337,14 @@ const ambil: (...a: any[]) => void = (u, o, k) => {
     if (!sibuk.size) toast('Tidak ada item yang bisa dibawa di dekat sini.');
     return sibuk.size;
   },
+  /* item o gagal diambil sendiri: dicoba lagi nanti, makin lama makin jarang */
+  tunda = o => {
+    o.gg = (o.gg || 0) + 1;
+    o.td = S.time + 20 * o.gg;
+  },
   /* pasukan yang sedang diam mengambil sendiri item yang berguna di dekatnya, lalu kembali ke tempatnya. Tidak saat ada musuh di sekitarnya */
   pungut = o => {
-    if (o.tar || S.time - o.t0 < 1) return;
+    if (o.tar || S.time - o.t0 < 1 || S.time < (o.td || 0)) return;
     let u = null,
       bg = 0,
       bd = 0;
@@ -354,7 +360,11 @@ const ambil: (...a: any[]) => void = (u, o, k) => {
         bd = d;
       }
     }
-    if (!u || !(U[u.type].air || los(u.x, u.z, o.x, o.z))) return;
+    if (!u || !(U[u.type].air || (los(u.x, u.z, o.x, o.z) && tersambung(u.x, u.z, box(o), 0, u.foe || 0)))) return;
+    /* tidak ada yang bisa membawanya: jangan didatangi, supaya tidak bolak-balik ke item yang sama */ if (!heir(u, o.type, o.x, o.z)) {
+      tunda(o);
+      return;
+    }
     if (kini.units.some(q => !q.dead && !q.hid && !mates(q.foe, u.foe) && Math.hypot(q.x - o.x, q.z - o.z) < 9)) return;
     ambil(u, o, { balik: [u.x, u.z] });
   };
@@ -388,7 +398,8 @@ const grab = (u, o) => {
     r = heir(u, t, o.x, o.z, solo);
   idle(u);
   if (!r) {
-    toast(noHeir(u, t, solo), 5);
+    if (balik || semua) tunda(o);
+    else toast(noHeir(u, t, solo), 5);
     return;
   }
   offGround(o);
@@ -539,6 +550,7 @@ export {
   slots,
   spill,
   stepDrops,
+  tunda,
   suits,
   swapAt,
   usable

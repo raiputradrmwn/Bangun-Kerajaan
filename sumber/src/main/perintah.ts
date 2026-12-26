@@ -26,6 +26,7 @@ import { folksOf, vanish } from './raid';
 import {
   POS,
   arahGerbang,
+  bisaPutar,
   canPlace,
   dugOut,
   fullB,
@@ -36,6 +37,7 @@ import {
   maxed,
   openR,
   penguasa,
+  putar,
   whyNot,
   widens
 } from './bangunan';
@@ -384,6 +386,17 @@ const train = (b, t) => {
   if (noRoom(d, F)) return;
   if (pay(priceOf(t, F), F)) b.q.push({ type: t, t: 0 });
 };
+/* arah hadap yang terakhir dipakai, jadi bangunan berikutnya langsung menghadap ke sana juga */
+let hadap = 0;
+/* memutar bangunan yang sedang ditaruh seperempat putaran */
+const putarTaruh = () => {
+  if (!kini.place || !bisaPutar(kini.place.t)) return false;
+  hadap = kini.place.r = (kini.place.r + 1) & 3;
+  fitPlace();
+  sfx('go');
+  return true;
+};
+nanti.putarTaruh = putarTaruh;
 /* me = bangunan yang dipindahkan. Tanpa me berarti membangun yang baru */
 const startPlace = (t, me = null) => {
   cancelPlace();
@@ -410,13 +423,14 @@ const startPlace = (t, me = null) => {
     return;
   }
   /* tembok ditarik sebagai garis: a = titik awalnya, L = petak-petaknya, K = nilai tiap petak (lihat nilaiPetak) */
-  kini.place = { t, i: 0, j: 0, ok: false, me, a: null, L: [], K: [] };
+  kini.place = { t, i: 0, j: 0, ok: false, me, a: null, L: [], K: [], r: !bisaPutar(t) ? 0 : me ? me.rot || 0 : hadap };
   kini.ghost = new T.Mesh(GEO[t + (me && LVL[t] && me.lv > 1 ? me.lv : '')], bahanBaru({ transparent: true, opacity: 0.72 }));
   scene.add(kini.ghost);
   pad.visible = true;
   pad.scale.set(B[t].s, 1, B[t].s);
   const red = zoneAt();
-  movePlace(kini.mx, kini.my);
+  /* di layar sentuh contohnya muncul di tengah layar, supaya arahnya terlihat sebelum diketuk */
+  touchy ? movePlace(kini.W / 2, kini.H / 2) : movePlace(kini.mx, kini.my);
   if (t === 'wall') {
     toast(
       `${touchy ? 'Ketuk titik awal tembok, lalu titik akhirnya' : 'Tarik garis tembok, atau klik titik awal lalu titik akhirnya'}. Sisakan jalan, atau pasang Gerbang.`,
@@ -427,7 +441,7 @@ const startPlace = (t, me = null) => {
   toast(
     !kini.zones.length && t === 'hall'
       ? `${B[t].n} hanya bisa dibangun di dekat tambang. Geser layar ke tambang emas dulu.`
-      : `${touchy ? 'Ketuk' : 'Klik'} tanah untuk ${me ? 'memilih tempat baru' : 'menaruh'} ${B[t].n}${B[t].any ? (dugOut() ? '' : ' di dalam garis kuning di sekitar tambang') : ' di dalam garis kuning'}.${red ? ` Petak merah terlalu dekat ${t === 'hall' ? 'tambang atau ' : ''}bangunan lain.` : ''}${touchy ? '' : ' Esc untuk batal.'}`,
+      : `${touchy ? 'Ketuk' : 'Klik'} tanah untuk ${me ? 'memilih tempat baru' : 'menaruh'} ${B[t].n}${B[t].any ? (dugOut() ? '' : ' di dalam garis kuning di sekitar tambang') : ' di dalam garis kuning'}.${red ? ` Petak merah terlalu dekat ${t === 'hall' ? 'tambang atau ' : ''}bangunan lain.` : ''}${bisaPutar(t) && !touchy ? ' R untuk memutar.' : ''}${touchy ? '' : ' Esc untuk batal.'}`,
     5
   );
 };
@@ -587,6 +601,7 @@ const movePlace = (x, y) => {
       return;
     }
     if (kini.place.t === 'gate') kini.ghost.rotation.y = arahGerbang(kini.place.i, kini.place.j);
+    else kini.ghost.rotation.y = (kini.place.r * Math.PI) / 2;
     kini.place.ok = canPlace(kini.place.t, kini.place.i, kini.place.j, 0, kini.place.me);
     pad.material.color.copy(col(kini.place.ok ? '#8ee06a' : '#ff4a2e'));
   };
@@ -621,9 +636,9 @@ const doPlace = () => {
     toast(whyNot(kini.place.t, kini.place.i, kini.place.j, 0, me) || 'Tidak bisa di sini. Pilih tanah kosong.');
     return;
   }
-  if (guest())
-    me ? nanti.cmdOut('v', 0, [kini.place.i, kini.place.j], [me]) : nanti.cmdOut('p', kini.place.t, [kini.place.i, kini.place.j], ws);
-  else if (!(me ? relTo(me, kini.place.i, kini.place.j) : raiseAt(ws, kini.place.t, kini.place.i, kini.place.j))) return;
+  const { t, i, j, r } = kini.place;
+  if (guest()) me ? nanti.cmdOut('v', 0, [i, j, r], [me]) : nanti.cmdOut('p', t, [i, j, r], ws);
+  else if (!(me ? relTo(me, i, j, r) : raiseAt(ws, t, i, j, r))) return;
   sfx('log');
   cancelPlace();
   nanti.ui(true);
@@ -670,8 +685,8 @@ const jadikanGerbang = b => {
     raiseAt([u], 'gate', p[0], p[1]);
   }
 };
-/* mulai membangun t di i, j dengan salah satu pekerja di ws */
-const raiseAt = (ws, t, i, j) => {
+/* mulai membangun t di i, j dengan salah satu pekerja di ws. r = arah hadapnya */
+const raiseAt = (ws, t, i, j, r = 0) => {
   if (!pay(B[t])) return false;
   /* tembok di bawah gerbang baru dibongkar dan harganya kembali penuh */ if (t === 'gate')
     for (let q = 0; q < 4; q++) {
@@ -681,8 +696,9 @@ const raiseAt = (ws, t, i, j) => {
       S.wood += B.wall.w;
       delBld(o);
     }
-  const b = addBld(t, i, j),
-    fr = ws.filter(u => u.task?.t !== 'build'),
+  const b = addBld(t, i, j);
+  putar(b, r);
+  const fr = ws.filter(u => u.task?.t !== 'build'),
     u = nearest({ x: b.i + b.s / 2, z: b.j + b.s / 2 }, fr.length ? fr : ws);
   if (fr.length) build(u, b);
   else u.todo.push(b);

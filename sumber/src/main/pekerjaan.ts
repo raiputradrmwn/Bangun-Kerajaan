@@ -13,11 +13,12 @@ import { POS, gapTo, hallR } from './bangunan';
 const TUGAS: Record<string, any> = {
     g: { n: 'Penambang emas', s: 'menambang emas', i: 'mine' },
     w: { n: 'Penebang kayu', s: 'menebang pohon', i: 'oak' },
-    s: { n: 'Petani', s: 'menggarap sawah', i: 'sawah' },
+    s: { n: 'Petani', s: 'menggarap sawah untuk makanan', i: 'sawah' },
     c: { n: 'Penambang batu bara', s: 'menambang batu bara', i: 'mineC' },
     b: { n: 'Tukang bangun', s: 'membangun dan memperbaiki, menebang selama tidak ada bangunan', i: 'smith' }
   },
-  PR = Object.keys(TUGAS);
+  PR = Object.keys(TUGAS),
+  /* pekerja di satu tambang. Yang keenam hanya mengantre di mulutnya */ PENUH = 5;
 const punya = (f, t) => kini.blds.filter(b => b.type === t && b.done && !b.duel && (b.foe || 0) === f);
 /* tambang jenis j yang punya tempat setor milik pihak f di dekatnya */
 const tambang = (f, j = 'gold') => {
@@ -43,16 +44,20 @@ const saran = (f, N) => {
   else if (P.wood < 300) P.kb = 0;
   /* begitu juga batu bara */ if (P.coal > 220) P.kc = 1;
   else if (P.coal < 90) P.kc = 0;
+  /* dan makanan */ if (P.makan > 400) P.km = 1;
+  else if (P.makan < 150) P.km = 0;
   T.b = N < 5 ? 0 : N < 12 ? 1 : 2;
   T.c = C && !P.kc ? (N < 10 ? 1 : N < 18 ? 2 : 3) : 0;
-  T.s = Math.min(L * (G ? 1 : 3), Math.max(0, N - T.b - T.c - 2));
+  T.s = P.km ? 0 : Math.min(L, Math.max(0, N - T.b - T.c - 2));
   const r = Math.max(0, N - T.b - T.c - T.s);
-  T.g = G ? Math.min(6 * G, Math.round(r * (P.kb ? 0.9 : 0.6))) : 0;
+  T.g = G ? Math.min(PENUH * G, Math.round(r * (P.kb ? 0.9 : 0.6))) : 0;
   T.w = Math.max(0, r - T.g);
   if (T.g + T.w + T.s + T.c + T.b > N) T.c = Math.max(0, T.c - 1);
   return T;
 };
-/* angka yang dipilih pemain, disesuaikan dengan jumlah pekerja yang ada: kelebihannya menjadi penambang, kekurangannya diambil dari tugas terbanyak */
+/* penambang yang masih muat di semua tambang jenis tugas k ('g' atau 'c'). Tugas lain tidak dibatasi */
+const muatT = (f, k) => (k === 'g' || k === 'c' ? PENUH * tambang(f, k === 'g' ? 'gold' : 'coal').length : 1e9);
+/* angka yang dipilih pemain, disesuaikan dengan jumlah pekerja yang ada: kelebihannya menjadi penambang, kekurangannya diambil dari tugas terbanyak. Yang tidak muat di tambang menebang pohon */
 const target = (f, N) => {
   const P = purse(f);
   if (P.oto !== 0 || !P.kerja) return saran(f, N);
@@ -62,6 +67,11 @@ const target = (f, N) => {
   while (n > N) {
     T[PR.reduce((a, k) => (T[k] > T[a] ? k : a), 'g')]--;
     n--;
+  }
+  for (const k of ['g', 'c']) {
+    const v = Math.max(0, T[k] - muatT(f, k));
+    T[k] -= v;
+    T.w += v;
   }
   return T;
 };
@@ -98,18 +108,30 @@ const tandai = (us, henti?) => {
 };
 nanti.tandai = tandai;
 
-const ramai = (t, x) => kini.units.reduce((a, u) => (jobOf(u)?.t === t && (jobOf(u).mine === x || jobOf(u).b === x) ? a + 1 : a), 0);
+/* jumlah pekerja di tiap tambang, sawah, dan bangunan yang sedang dibangun, dihitung sekali jalan */
+const isian = () => {
+  const M = new Map<any, number>();
+  for (const u of kini.units) {
+    const k = jobOf(u),
+      o = k?.t === 'gold' ? k.mine : k?.t === 'tani' || k?.t === 'build' ? k.b : null;
+    if (o) M.set(o, (M.get(o) || 0) + 1);
+  }
+  return M;
+};
 const setor = (u, k) => {
   /* muatan jenis lain disetor dulu */ if (!u.carry.n || u.carry.k === k || !depot(u, u.carry.k)) return false;
   return true;
 };
-const keTambang = (u, f, j) => {
-  const l = tambang(f, j)
+/* tambang jenis j yang paling sepi dan bisa dicapai u, lalu yang terdekat: [isinya, jaraknya, tambangnya] */
+const tambangSepi = (u, f, j, M) =>
+  tambang(f, j)
     .filter(m => tersambung(u.x, u.z, box(m), 1, f))
-    .map(m => [ramai('gold', m) * 6 + Math.hypot(mid(m)[0] - u.x, mid(m)[1] - u.z), m])
-    .sort((a: any, b: any) => a[0] - b[0]);
-  const m: any = l[0]?.[1];
-  if (!m) return false;
+    .map(m => [M.get(m) || 0, Math.hypot(mid(m)[0] - u.x, mid(m)[1] - u.z), m] as [number, number, any])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
+/* yang diperintah pemain tetap ke tambang walaupun semuanya penuh */
+const keTambang = (u, f, j) => {
+  const [n, , m] = tambangSepi(u, f, j, isian()) || [];
+  if (!m || (n >= PENUH && u.pin !== 1)) return false;
   if (setor(u, j)) {
     leave(u);
     u.task = { t: 'gold', mine: m, st: 'go' };
@@ -130,21 +152,23 @@ const keHutan = (u, f) => {
   return true;
 };
 const keSawah = (u, f) => {
-  const l = punya(f, 'sawah')
-    .map(b => [ramai('tani', b), b])
-    .filter(a => a[0] < 2)
-    .sort((a: any, b: any) => a[0] - b[0] || away(a[1], u.x, u.z) - away(b[1], u.x, u.z));
+  const M = isian(),
+    l = punya(f, 'sawah')
+      .map(b => [M.get(b) || 0, b] as [number, any])
+      .filter(a => a[0] < 2)
+      .sort((a, b) => a[0] - b[0] || away(a[1], u.x, u.z) - away(b[1], u.x, u.z));
   if (!l.length) return false;
   tani(u, l[0][1]);
   return true;
 };
 /* bangunan yang belum jadi, lalu yang rusak, lalu lahan yang sedang dibuka */
 const keBangunan = (u, f) => {
+  const M = isian();
   let o = null,
     m = 1e9;
   for (const b of kini.blds) {
     if (b.done || b.rel || b.duel || (b.foe || 0) !== f) continue;
-    const n = kini.units.reduce((a, w) => (jobOf(w)?.t === 'build' && jobOf(w).b === b ? a + 1 : a), 0),
+    const n = M.get(b) || 0,
       d = away(b, u.x, u.z) + 30 * n;
     if (n < (b.pg || b.kc ? 1 : 3) && d < m) {
       m = d;
@@ -166,8 +190,32 @@ const beri = (u, f) => {
   if (k === 'b') return keBangunan(u, f) || keHutan(u, f) || keTambang(u, f, 'gold');
   if (k === 's') return keSawah(u, f) || keHutan(u, f);
   if (k === 'c') return keTambang(u, f, 'coal') || keHutan(u, f);
-  if (k === 'g') return keTambang(u, f, 'gold') || keSawah(u, f) || keHutan(u, f);
+  if (k === 'g') return keTambang(u, f, 'gold') || keHutan(u, f);
   return keHutan(u, f) || keTambang(u, f, 'gold');
+};
+/* satu penambang per detik pindah dari tambang yang ramai ke yang lebih sepi, jadi tambang yang baru dibuka langsung terisi rata.
+   Yang disuruh pemain ke tambang tertentu dibiarkan di sana, kecuali tambangnya kelebihan orang. bagi = tugasnya dari pemain, tetapi tambangnya dipilihkan */
+const ratakan = (f, l) => {
+  const M = isian();
+  for (const j of ['gold', 'coal']) {
+    const T = tambang(f, j);
+    if (T.length < 2) continue;
+    for (const m of T.sort((a, b) => (M.get(b) || 0) - (M.get(a) || 0))) {
+      const n = M.get(m) || 0;
+      if (n < 2) break;
+      const u = l.find(u => {
+        const k = u.task;
+        return k?.t === 'gold' && k.mine === m && !u.hid && k.st !== 'ret' && !u.carry.n && (!u.pin || k.bagi || n > PENUH);
+      });
+      if (!u) continue;
+      const [q, , o] = tambangSepi(u, f, j, M) || [];
+      if (!o || n - q < 2) continue;
+      const { bagi } = u.task;
+      gold(u, o);
+      u.task.bagi = bagi;
+      return;
+    }
+  }
 };
 /* sekali tiap detik untuk pihak f */
 const stepKerja = (f, m) => {
@@ -203,8 +251,12 @@ const stepKerja = (f, m) => {
     const t = jobOf(u)?.t;
     if (!u.task) {
       if (n++ < 6) beri(u, f);
-    } else if (u.pr === 'b' && (t === 'wood' || t === 'gold') && !u.task.lh && u.task.st !== 'in' && n++ < 6) keBangunan(u, f);
+    } else if (u.task.lh || u.task.st === 'in' || n >= 6) continue;
+    else if (u.pr === 'b' && (t === 'wood' || t === 'gold')) (n++, keBangunan(u, f));
+    /* tugasnya tadi penuh atau belum ada tempatnya, jadi ia menebang dulu. Begitu ada tempat, ia pindah */ else if (t === 'wood')
+      u.pr === 'g' ? (n++, keTambang(u, f, 'gold')) : u.pr === 'c' ? (n++, keTambang(u, f, 'coal')) : u.pr === 's' && (n++, keSawah(u, f));
   }
+  ratakan(f, l);
   /* melatih pekerja sampai jumlah yang diminta (P.mau), kalau emasnya cukup */
   const h = punya(f, 'hall').sort((a, b) => a.q.length - b.q.length)[0];
   if (h && P.mau && !h.q.length && h.up == null && crewUsed(f) < Math.min(P.mau, crewCap(f)) && P.gold >= U.worker.g + 60) {
@@ -222,6 +274,7 @@ nanti.beriTugas = (us, k) => {
     u.pin = 1;
     u.todo = [];
     if (!beri(u, u.foe || 0)) u.pin = 0;
+    else if (u.task?.t === 'gold') u.task.bagi = 1;
   }
 };
 /* tombol di daftar pekerja: k = tugas, d = +1 atau -1 */
@@ -229,10 +282,10 @@ const geser = (f, k, d) => {
   const P = purse(f),
     N = kru(f).length,
     T = target(f, N);
-  if (!(k in T) || T[k] + d < 0 || (d > 0 && T[k] >= N)) return;
+  if (!(k in T) || T[k] + d < 0 || (d > 0 && T[k] >= Math.min(N, muatT(f, k)))) return;
   const lain = PR.filter(q => q !== k);
   /* menambah mengambil dari tugas terbanyak, mengurangi memberikannya ke penebang atau penambang */
-  const q = d > 0 ? lain.reduce((a, b) => (T[b] > T[a] ? b : a)) : k === 'w' ? 'g' : 'w';
+  const q = d > 0 ? lain.reduce((a, b) => (T[b] > T[a] ? b : a)) : k !== 'w' ? 'w' : T.g < muatT(f, 'g') ? 'g' : 'b';
   if (d > 0 && !T[q]) return;
   T[k] += d;
   T[q] -= d;
@@ -263,4 +316,4 @@ nanti.pilihKru = pilihKru;
 nanti.bukaLahan = bukaLahan;
 nanti.LR = LR;
 
-export { LR, PR, TUGAS, bukaLahan, geser, hitung, kru, pilihKru, punya, ramai, saran, stepKerja, tambang, tandai, target };
+export { LR, PENUH, PR, TUGAS, bukaLahan, geser, hitung, kru, muatT, pilihKru, punya, saran, stepKerja, tambang, tandai, target };

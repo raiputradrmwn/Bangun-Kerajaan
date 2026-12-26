@@ -56,7 +56,7 @@ const wood = (u, t) => {
   else go(u, box(t), 1, true);
 };
 /* memperbaiki dan membangun: pekerja ingat kegiatan terakhirnya (back: menambang atau menebang, dan membangun kalau sedang memperbaiki) dan kembali ke situ setelah selesai. Sesudah membangun: lihat nextJob */
-/* menggarap sawah b: berdiri di tepinya, emasnya masuk sendiri */
+/* menggarap sawah b: berdiri di tepinya, makanannya masuk sendiri */
 const tani = (u, b) => {
   leave(u);
   u.task = { t: 'tani', b, st: 'go' };

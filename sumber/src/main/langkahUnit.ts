@@ -39,7 +39,7 @@ import { FLY, burst, dmgOf, hpOf, lag, maxHp, nameOf, stepRest, thaw, wound } fr
 import { stepAxe, stepBall, stepHeat, stepRam } from '../tempur/jurus';
 import { attack, bound, eyes, rank, seek, stepFight, wild } from '../tempur/serangan';
 import { bounty, giveXp, heroDown, stepHero } from './hero';
-import { grab, handOn, spill } from './item';
+import { grab, handOn, spill, tunda } from './item';
 import { board, cargo, enter, pace, putDown } from './kapal';
 import { led, marching, stepFollow } from './ikut';
 import { slain, stepWild } from './monster';
@@ -135,8 +135,8 @@ const stepWreck = dt => {
   }
 };
 
-/* Sawah: emas tiap sekian detik untuk satu petani */
-const SAWAH = { tiap: 4, emas: 6 };
+/* Sawah: makanan tiap sekian detik untuk satu petani */
+const SAWAH = { tiap: 4, makan: 4 };
 /* satu pohon ditebang 8 detik (4 detik dengan Kapak Baja), kayunya langsung masuk */
 const LHN = { t: 8, w: 10 };
 const stepLahan = (u, k, t, dt) => {
@@ -300,7 +300,8 @@ const stepUnit = (u, dt) => {
     else if (k.n++ < 3) go(u, box(o), 0, false, [o.x, o.z]);
     else {
       idle(u);
-      toast(U[u.type].n + ' tidak bisa mencapai item itu.');
+      if (k.balik || k.semua) tunda(o);
+      else toast(U[u.type].n + ' tidak bisa mencapai item itu.');
     }
   } else if (k.t === 'board') {
     const s = k.s;
@@ -364,9 +365,7 @@ const stepUnit = (u, dt) => {
       toDrop(u);
       if (m.gold <= 0) {
         toast(
-          kini.mlm
-            ? 'Tambang habis. Bangun Pos Tambang di tambang lain, atau tambah Sawah.'
-            : 'Tambang habis. Bangun Balai Utama baru di dekat tambang lain.',
+          kini.mlm ? 'Tambang habis. Bangun Pos Tambang di tambang lain.' : 'Tambang habis. Bangun Balai Utama baru di dekat tambang lain.',
           5
         );
         puff(mid(m)[0], 1, mid(m)[1], 'dust', 40, 2, 0.3, 3);
@@ -434,9 +433,9 @@ const stepUnit = (u, dt) => {
       u.t = (u.t + dt * 0.8) % 1;
       if ((u.pn += dt) >= SAWAH.tiap) {
         u.pn = 0;
-        const n = Math.round(SAWAH.emas * (1 + berkah('panen', u.foe) / 100));
-        purse(u.foe).gold += n;
-        say(b.x, 1.2, b.z, '+' + n, '#ffe07a');
+        const n = Math.round(SAWAH.makan * (1 + berkah('panen', u.foe) / 100));
+        purse(u.foe).makan = (purse(u.foe).makan || 0) + n;
+        say(b.x, 1.2, b.z, '+' + n, '#b9e07a');
         puff(u.x + Math.sin(u.face) * 0.8, 0.3, u.z + Math.cos(u.face) * 0.8, 'leaf', 3, 0.7, 0.06, 1);
       }
     }

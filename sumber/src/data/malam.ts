@@ -111,7 +111,7 @@ const BERKAH: Record<string, any> = {
   dinding: { n: 'Dinding Kokoh', d: 'HP Tembok dan Gerbang +25%', m: 4, v: 25, i: 'wall' },
   tambang: { n: 'Urat Emas', d: 'Sekali angkut +3 emas', m: 4, v: 3, i: 'mine' },
   kayu: { n: 'Hutan Subur', d: 'Sekali angkut +2 kayu', m: 4, v: 2, i: 'oak' },
-  panen: { n: 'Panen Raya', d: 'Hasil Sawah +25%', m: 4, v: 25, i: 'sawah' },
+  panen: { n: 'Panen Raya', d: 'Makanan dari Sawah +25%', m: 4, v: 25, i: 'sawah' },
   bara: { n: 'Bara Abadi', d: 'Sekali angkut +2 batu bara, Api Balai butuh setengah kayu', m: 2, v: 2, i: 'pos' },
   langkah: { n: 'Langkah Ringan', d: 'Pasukan, hero, dan pekerja berjalan 6% lebih cepat', m: 3, v: 6, i: 'boots' },
   penjaga: { n: 'Penjaga Setia', d: 'Tiap Barak mengeluarkan 1 Penjaga lagi tiap malam', m: 3, v: 1, i: 'rax' },

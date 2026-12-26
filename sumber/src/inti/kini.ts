@@ -13,6 +13,7 @@ export const kini = {
   dums: undefined as any,
   mines: undefined as any,
   place: undefined as any,
+  popL: false as any,
   sel: undefined as any,
   shots: undefined as any,
   trees: undefined as any,
@@ -159,6 +160,7 @@ export const nanti = {
   miniBase: undefined as any,
   /* antarmuka/panel */
   KEYS: undefined as any,
+  putarTaruh: undefined as any,
   act: undefined as any,
   hallGo: undefined as any,
   lasts: undefined as any,

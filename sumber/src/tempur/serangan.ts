@@ -541,15 +541,17 @@ const stepFight = (u, dt) => {
       Object.assign(u.task, { lalu: e, man: k.man });
       return true;
     }
-    if (u.penuh && !u.path && !mv) {
-      /* sekeliling sasarannya penuh: cari musuh lain di dekatnya, atau tunggu giliran */
+    if (k.px != null && u.penuh && !u.path && !mv) {
+      /* sekeliling sasarannya penuh: cari musuh lain di dekatnya, atau tunggu giliran. px kosong = sasarannya baru saja diganti, jadi dicoba didekati dulu. Tanpa itu, unit yang dikelilingi sasaran penuh berganti sasaran tiap langkah dan tidak pernah bergerak */
       if (k.rt > 0) return false;
-      if (h && !k.man && !lock) {
+      if (!lock && !u.duel) {
         u.shun = e;
         u.shunT = S.time + 2;
-        const n = seek(u, eyes(u));
+        const n = seek(u, k.man ? 5 : eyes(u));
         if (n) {
           attack(u, n, h);
+          /* sasaran yang ditunjuk pemain dilanjutkan lagi sesudahnya */ if (k.man)
+            Object.assign(u.task, { man: k.man, lalu: k.lalu || e });
           return true;
         }
       }

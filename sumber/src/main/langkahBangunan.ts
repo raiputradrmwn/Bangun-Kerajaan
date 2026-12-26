@@ -19,7 +19,7 @@ import { burst, flies, hpOf, lend, listing, maxHp, nameOf, opens, tier } from '.
 import { choose, enlist, rank, rivals, shoot } from '../tempur/serangan';
 import { priceOf, zap } from './hero';
 import { RAID, waveOf, waveT } from './raid';
-import { GIFT, giveGift, offSc, setLv, setOcc } from './bangunan';
+import { GIFT, depan, giveGift, offSc, setLv, setOcc } from './bangunan';
 import { stepCamp } from './kamp';
 import { pry, repair, stepRes, unpile } from './toko';
 import { relT } from './pindah';
@@ -39,7 +39,7 @@ nanti.delBld = delBld;
 const spawn = (b, t) => {
   const [x, z] = mid(b),
     r = b.rally,
-    [tx, tz] = r ? (r.e ? mid(r.e) : [r.x, r.z]) : [x + 0.5, z + b.s / 2 + 1],
+    [tx, tz] = r ? (r.e ? mid(r.e) : [r.x, r.z]) : depan(b, 1, 0.5),
     dx = tx - x,
     dz = tz - z,
     l = Math.hypot(dx, dz) || 1,
@@ -52,7 +52,8 @@ const spawn = (b, t) => {
   if (!b.foe && !NET.proxy && !U[t].hero) sfx('ready');
   if (r) nanti.command([u], r.e && !r.e.dead && r.e.gold !== 0 ? r.e : null, tx, tz);
   else if (t !== 'worker') {
-    const g = freeNear(x + (Math.random() - 0.5) * 4, z + b.s / 2 + 2.5);
+    const [gx, gz] = depan(b, 2.5, (Math.random() - 0.5) * 4),
+      g = freeNear(gx, gz);
     if (g) move(u, ...g);
   }
   if (U[t].hero) {

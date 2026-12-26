@@ -81,6 +81,23 @@ Di laptop angkanya turun, tetapi masih jauh di atas 60 gambar per detik. Di HP l
 
 Batas supaya tidak terasa patah adalah 16 milidetik, dan selama 25 menit itu tidak ada yang melewatinya. Saat 100 pasukan baru diperintah, satu dari lima percobaan sempat 16,2 milidetik.
 
+## 11. Pekerja, keliling, makanan, dan tembok bot (26 Desember 2026)
+- **Tambang baru langsung kebagian.** Mode Otomatis menghitung semua tambang yang punya tempat setor. Paling banyak 5 orang per tambang dan dibagi rata
+- **Keliling lebih jauh dan bervariasi.** Item yang tidak bisa dicapai, misalnya di tengah pohon, dilewati dulu, jadi pasukan tidak bolak-balik ke sana
+- **Makanan memulihkan HP.** Sawah menghasilkan makanan, bukan emas. Yang terluka pulih sesudah bertempur, di mana pun, selama makanan masih ada
+- **Tombol pulang** di atas layar untuk kembali ke Balai Utama
+- **Bangunan bisa diputar** saat ditaruh, dan arahnya ikut tersimpan
+- **Hero tawanan lebih banyak dan rata** untuk tiap pemain, tersebar di peta
+- **Batas pasukan.** Penjaga gratis tidak lagi dihitung sebagai pasukan, dan bantuan Cahaya Fajar mengikuti batas
+- **Pasukan dan monster diam saat menyerang.** Ada dua sebabnya: unit yang sasarannya sudah dikepung penuh berganti sasaran terus tanpa pernah berjalan, dan monster malam bisa muncul di kantong tertutup di antara pohon
+- **Bongkar sederet:** pilih satu Tembok, semua yang segaris dibongkar sekali tekan, separuh harganya kembali
+- **Bot membangun Tembok dan Gerbang.** Bot Normal mulai menit 10, bot Sulit mulai menit 7, bot Mudah tidak. Pohon dipakai sebagai bagian pagarnya, dan bagian yang roboh dibangun lagi
+- **HP miring yang pendek:** panel, angka, dan tombol tidak lagi saling menutupi
+
+Versi sambungan main bersama naik ke 5. **Semua pemain harus memuat ulang halamannya.**
+
+Yang sudah dites: simpanan lama, permainan 11 bot, main bersama lewat sambungan tiruan, dan layar monitor, laptop, HP tegak, serta HP miring. Yang belum: HP asli dan main bersama lewat internet.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

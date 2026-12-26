@@ -16,7 +16,7 @@ import { halangan, maxed, most, tally, tuan } from '../main/bangunan';
 import { guards } from '../main/monster';
 import { raiders } from '../main/raid';
 import { hurts } from '../main/perintah';
-import { PR, TUGAS, geser, hitung, kru, tambang, target } from '../main/pekerjaan';
+import { PENUH, PR, TUGAS, geser, hitung, kru, muatT, tambang, target } from '../main/pekerjaan';
 import { arahT, isiT, pilihBerkah, rencana, tentara } from '../main/malam';
 import { JURUS, jurus, siap, tugaskan } from '../main/regu';
 import { posTambang, naikMenara, naikTembok, beliKapak, tempa } from '../main/tempa';
@@ -50,7 +50,8 @@ const petunjuk = (): any[] => {
   if (S.wood < bayar) return [`Simpan ${bayar} kayu untuk Api Balai malam ini.`];
   if (popUsed() >= popCap() - 1) return ['Populasi penuh. Bangun Rumah supaya bisa menambah pasukan.', 'b:house', 'Bangun Rumah'];
   if (P.length < 4 + m.n * 2) return ['Tambah pasukan di Barak sebelum malam.', 'ke:rax', 'Ke Barak'];
-  if (!n('sawah')) return ['Bangun Sawah di dalam kota: hasilnya kecil, tapi tidak pernah habis.', 'b:sawah', 'Bangun Sawah'];
+  if (!n('sawah'))
+    return ['Bangun Sawah di dalam kota. Makanannya memulihkan pasukan yang terluka di mana pun.', 'b:sawah', 'Bangun Sawah'];
   if (!n('tower')) return ['Bangun Menara Jaga di sisi datangnya monster.', 'b:tower', 'Bangun Menara'];
   const t = tambang(0),
     sisa = t.reduce((a, x) => a + x.gold, 0);
@@ -59,7 +60,7 @@ const petunjuk = (): any[] => {
   if (hallLv(0) === 1 && m.n >= 2) return ['Naikkan Balai ke level 2 untuk pasukan dan menara yang lebih kuat.', 'ke:hall', 'Ke Balai'];
   if (!tambang(0, 'coal').length && m.n >= 2 && !n('pos'))
     return ['Batu bara ada di tambang hitam. Pakai untuk menempa item dan menguatkan menara.', 'cari:coal', 'Cari batu bara'];
-  const w = m.tw.find(a => !a[4]);
+  const w = tawananku();
   if (w)
     return [`${U[w[0]].n} ditawan di ${arahDari(h, w[1], w[2])}, dijaga ${U[LAIRS[w[3]][0]].n}. Kalahkan penjaganya.`, 'tawan', 'Lihat'];
   if (hallLv(0) === 2 && m.n >= 5) return ['Naikkan Balai ke level 3 sebelum boss malam ke-10.', 'ke:hall', 'Ke Balai'];
@@ -68,6 +69,11 @@ const petunjuk = (): any[] => {
 
 /* ===== PANEL SAAT TIDAK ADA YANG DIPILIH ===== */
 const langkah = (a, v, d, no?) => `<button data-a="${a}" class="st1" aria-label="${d}" title="${d}"${no ? ' disabled' : ''}>${v}</button>`;
+/* hero yang dicari pemain ini, kalau sudah bebas semua baru milik temannya */
+const tawananku = () => {
+  const l = kini.mlm.tw.filter(a => !a[4]);
+  return l.find(a => !a[5]) || l[0];
+};
 const kerjaBlok = () => {
   const l = kru(0),
     T = target(0, l.length),
@@ -79,7 +85,7 @@ const kerjaBlok = () => {
     k => {
       const o = TUGAS[k],
         kosong = (k === 'c' && !tambang(0, 'coal').length) || (k === 's' && !tally('sawah')) || (k === 'g' && !tambang(0).length);
-      return `<div class="ko${kosong ? ' off' : ''}" title="${o.n}: ${o.s}"><button data-a="lihat:${k}" aria-label="Lihat ${o.n}"><img src="${ICON[o.i]}" alt=""><b>${c[k]}${c[k] !== T[k] ? `<i>/${T[k]}</i>` : ''}</b></button><span>${{ g: 'Emas', w: 'Kayu', s: 'Sawah', c: 'Batu bara', b: 'Tukang' }[k]}</span><div>${langkah('geser:' + k + '-', '−', 'Kurangi ' + o.n, !T[k])}${langkah('geser:' + k + '+', '+', 'Tambah ' + o.n, T[k] >= l.length || (kosong && k !== 'g'))}</div></div>`;
+      return `<div class="ko${kosong ? ' off' : ''}" title="${o.n}: ${o.s}"><button data-a="lihat:${k}" aria-label="Lihat ${o.n}"><img src="${ICON[o.i]}" alt=""><b>${c[k]}${c[k] !== T[k] ? `<i>/${T[k]}</i>` : ''}</b></button><span>${{ g: 'Emas', w: 'Kayu', s: 'Sawah', c: 'Batu bara', b: 'Tukang' }[k]}</span><div>${langkah('geser:' + k + '-', '−', 'Kurangi ' + o.n, !T[k])}${langkah('geser:' + k + '+', '+', 'Tambah ' + o.n, kosong || T[k] >= Math.min(l.length, muatT(0, k)))}</div></div>`;
     }
   ).join('')}</div>`;
 };
@@ -159,7 +165,7 @@ const reguH = us => {
   return kini.mlm && l.length
     ? [
         ['j', 'Jaga', 'Berkeliling di kota dan mendatangi bangunan yang diserang'],
-        ['k', 'Keliling', 'Siang berburu monster dan mengambil peti, pulang sebelum malam']
+        ['k', 'Keliling', 'Siang berburu monster, mengambil peti, dan menjelajah, pulang sebelum malam']
       ]
         .map(([k, n, d]) => `<button data-a="regu:${k}" aria-pressed="${l.every(u => u.tg === k)}" title="${d}">${n}</button>`)
         .join('')
@@ -177,7 +183,7 @@ const tambangM = m => {
     r = '';
   if (m.gold <= 0) s = 'Isinya sudah habis.';
   else if (t === 0 || (p && !p.foe))
-    s = p && !p.done ? 'Pos Tambang sedang dibangun di sini.' : `${k} pekerja di sini. Yang paling pas 5 sampai 6.`;
+    s = p && !p.done ? 'Pos Tambang sedang dibangun di sini.' : `${k} pekerja di sini. Paling banyak ${PENUH}.`;
   else if (g) s = `Dijaga ${g}. Kalahkan dulu, lalu bangun Pos Tambang.`;
   else {
     s = halangan(m) || `Bangun Pos Tambang supaya pekerja bisa menyetor di sini dan berlindung saat malam.`;
@@ -393,7 +399,7 @@ const actM = (k, v, e, a) => {
       goTo(...mid(m));
     } else nanti.toast('Tidak ada tambang lain yang masih berisi.');
   } else if (k === 'tawan') {
-    const w = kini.mlm.tw.find(a => !a[4]);
+    const w = tawananku();
     if (w) goTo(w[1], w[2]);
   } else if (
     guest() &&

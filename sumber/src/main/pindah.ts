@@ -8,7 +8,7 @@ import { farT } from './sumberdaya';
 import { pay, toast } from '../antarmuka/pesan';
 import { leave, toDrop, walkTo } from './unit';
 import { titleB } from '../tempur/hp';
-import { putSc, setOcc, whyNot } from './bangunan';
+import { putSc, putar, setOcc, whyNot } from './bangunan';
 import { unpile } from './toko';
 
 /* ===== MEMINDAHKAN BANGUNAN ===== jenis di RELOC yang sudah selesai dibangun bisa dipindahkan ke tempat lain di area kota sendiri, dengan aturan letak yang sama seperti membangun. Biaya dan lamanya tune.movG dan tune.movT persen dari harga dan waktu bangunnya. Berjalan sendiri tanpa pekerja, seperti naik level. Level dan HP yang hilang tetap.
@@ -43,7 +43,8 @@ const shiftB = (b, i, j) => {
   farT.t = -1;
   unpile(b);
 };
-const relTo = (b, i, j) => {
+/* r = arah hadap barunya, kosong = tetap */
+const relTo = (b, i, j, r?) => {
   const no = relWhy(b) || whyNot(b.type, i, j, b.foe || 0, b);
   if (no) {
     toast(no);
@@ -51,6 +52,7 @@ const relTo = (b, i, j) => {
   }
   if (!pay(relC(b.type), b.foe)) return false;
   shiftB(b, i, j);
+  if (r != null) putar(b, r);
   b.done = false;
   b.prog = 0;
   b.rel = 1;

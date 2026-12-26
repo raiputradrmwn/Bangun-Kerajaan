@@ -219,7 +219,7 @@ const visuals = dt => {
       } else {
         const e = b.aim;
         if (e && !e.dead) {
-          let d = Math.atan2(e.x - b.x, e.z - b.z) - t.rotation.y;
+          let d = Math.atan2(e.x - b.x, e.z - b.z) - b.m.rotation.y - t.rotation.y;
           d = Math.atan2(Math.sin(d), Math.cos(d));
           t.rotation.y += d * Math.min(1, dt * 12);
         }

@@ -194,7 +194,8 @@ addEventListener('keydown', e => {
     if (kini.place) cancelPlace();
     else kini.sel = [];
     nanti.ui(true);
-  } else if (nanti.KEYS.includes(k))
+  } else if (k === 'r' && nanti.putarTaruh()) nanti.ui(true);
+  else if (nanti.KEYS.includes(k))
     [...$('cmd').querySelectorAll('button')].find(b => b.querySelector('kbd')?.textContent.toLowerCase() === k)?.click();
   else if (k === 'h') nanti.hallGo();
   else if (k === 'i') nanti.nextIdle();
