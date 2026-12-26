@@ -4,7 +4,6 @@ import * as T from 'three';
 import { touchy } from '../inti/dasar';
 import { B, HL, LVL } from '../data/bangunan';
 import { U } from '../data/unit';
-import { HERO_MAX } from '../data/hero';
 import { NET, S, guest, heroMax, hostile, isBot, mates, popMax, purse, tune } from '../inti/kerajaan';
 import { clamp, free, idx, inn } from '../peta/peta';
 import { GEO, bahanBaru, col } from '../gambar/model';
@@ -24,7 +23,22 @@ import { berjalan, menyerbu } from './barisan';
 import { follow } from './ikut';
 import { guards } from './monster';
 import { folksOf, vanish } from './raid';
-import { arahGerbang, canPlace, dugOut, fullB, gapMin, gapTo, halangan, hallR, maxed, openR, penguasa, whyNot, widens } from './bangunan';
+import {
+  POS,
+  arahGerbang,
+  canPlace,
+  dugOut,
+  fullB,
+  gapMin,
+  gapTo,
+  halangan,
+  hallR,
+  maxed,
+  openR,
+  penguasa,
+  whyNot,
+  widens
+} from './bangunan';
 import { addBld } from './toko';
 import { relC, relTo, relWhy } from './pindah';
 import { delBld, spawn } from './langkahBangunan';
@@ -195,8 +209,14 @@ const setWork = t => {
         : 'Tidak ada pohon di dekat sini.'
     );
   else if (l.length && !NET.proxy) sfx('go');
+  nanti.tandai(l);
 };
+/* perintah langsung dari pemain mengganti tugas otomatisnya (mode Bertahan Malam) */
 const order = (e, p) => {
+  order0(e, p);
+  if (!guest()) nanti.tandai(kini.sel.filter(o => o.k === 'unit' && !o.foe && !o.camp));
+};
+const order0 = (e, p) => {
   if (!kini.sel.length || kini.sel[0].foe || bound(kini.sel[0])) return;
   const us = kini.sel.filter(o => o.k === 'unit'),
     b = kini.sel[0];
@@ -341,7 +361,7 @@ const train = (b, t) => {
       return;
     }
     if (!st && n >= heroMax(F)) {
-      toast(`Sudah memilih ${HERO_MAX} hero, tidak bisa diganti.`);
+      toast(`Sudah memilih ${heroMax(F)} hero, tidak bisa diganti.`);
       return;
     }
     if (!n) {
@@ -367,6 +387,18 @@ const train = (b, t) => {
 /* me = bangunan yang dipindahkan. Tanpa me berarti membangun yang baru */
 const startPlace = (t, me = null) => {
   cancelPlace();
+  if (t === 'lahan') {
+    kini.place = { t, i: 0, j: 0, ok: false, me: null, a: null, L: [], K: [] };
+    kini.ghost = new T.Mesh(
+      new T.RingGeometry(nanti.LR - 0.25, nanti.LR, 44).rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({ color: col('#8ee06a'), transparent: true, opacity: 0.9, depthTest: false })
+    );
+    kini.ghost.renderOrder = 4;
+    scene.add(kini.ghost);
+    zoneAt();
+    movePlace(kini.mx, kini.my);
+    return;
+  }
   const no = me ? relWhy(me) : maxed(t) ? fullB(t) : '',
     c = me ? relC(t) : B[t];
   if (no) {
@@ -420,6 +452,7 @@ const VIEW = 85,
       o.geometry.dispose();
     }
     kini.zones = [];
+    if (t === 'lahan') return false;
     /* kotak-kotak di tanah: terang = petak yang bisa dipakai, merah = terlalu dekat bangunan lain, atau terlalu dekat tambang untuk Balai. Garis kuning = batas area membangun, atau batas jarak dari tambang untuk Balai. Seluruh bangunannya harus di dalam garis itu */
     const me = kini.place.me,
       red = [
@@ -434,7 +467,7 @@ const VIEW = 85,
       cov = any ? null : new Uint8Array(kini.N * kini.N),
       into = (i, j) => any || (inn(i, j) && cov[idx(i, j)] === 1);
     if (cov && B[t].any) {
-      const r = hallR() + B[t].s;
+      const r = (t === 'pos' ? POS.jauh : hallR()) + B[t].s;
       for (const m of kini.mines)
         if (m.gold > 0 && !halangan(m))
           for (let j = Math.max(0, j0 - 1, m.j - r); j < Math.min(kini.N, j1 + 1, m.j + m.s + r); j++)
@@ -530,18 +563,24 @@ const garisTembok = () => {
 const movePlace = (x, y) => {
     if (!kini.place) return;
     const g = nanti.ground(x, y),
-      s = B[kini.place.t].s;
+      s = B[kini.place.t]?.s || 1;
     if (!g) return;
     const i = Math.round(g[0] - s / 2),
       j = Math.round(g[1] - s / 2);
     /* masih di petak yang sama: tidak perlu dihitung lagi */ if (i === kini.place.i && j === kini.place.j && kini.ghost.position.y) return;
     kini.place.i = i;
     kini.place.j = j;
-    kini.ghost.position.set(kini.place.i + s / 2, 0.02, kini.place.j + s / 2);
+    kini.ghost.position.set(kini.place.i + s / 2, kini.place.t === 'lahan' ? 0.3 : 0.02, kini.place.j + s / 2);
     pad.position.set(kini.place.i + s / 2, 0.16, kini.place.j + s / 2);
     fitPlace();
   },
   fitPlace = () => {
+    if (kini.place.t === 'lahan') {
+      const { i, j } = kini.place;
+      kini.place.ok = kini.trees.some(t => !t.off && Math.hypot(t.x - i - 0.5, t.z - j - 0.5) <= nanti.LR);
+      kini.ghost.material.color.copy(col(kini.place.ok ? '#8ee06a' : '#ff4a2e'));
+      return;
+    }
     if (kini.place.t === 'wall') {
       garisTembok();
       pad.visible = false;
@@ -552,10 +591,26 @@ const movePlace = (x, y) => {
     pad.material.color.copy(col(kini.place.ok ? '#8ee06a' : '#ff4a2e'));
   };
 const doPlace = () => {
-  const me = kini.place.me,
-    ws = kini.sel.filter(u => u.type === 'worker' && u.k === 'unit');
+  const me = kini.place.me;
+  let ws = kini.sel.filter(u => u.type === 'worker' && u.k === 'unit' && !u.foe);
+  /* mode Bertahan Malam: pekerjanya dipilihkan */ if (kini.mlm && !me && !ws.length)
+    ws = nanti.pilihKru(kini.place.t === 'wall' || kini.place.t === 'lahan' ? 3 : 1, kini.place.i, kini.place.j);
   if (me ? !kini.blds.includes(me) : !ws.length) {
     cancelPlace();
+    if (kini.mlm) toast('Pekerja masih berlindung. Tunggu sampai pagi, atau matikan tombol Berlindung.');
+    return;
+  }
+  if (kini.place.t === 'lahan') {
+    const { i, j, ok } = kini.place;
+    if (!ok) {
+      toast('Tidak ada pohon di sini. Pilih hutannya.');
+      return;
+    }
+    if (guest()) nanti.cmdOut('p', 'lahan', [i + 0.5, j + 0.5], ws);
+    else nanti.bukaLahan(ws, i + 0.5, j + 0.5);
+    sfx('log');
+    cancelPlace();
+    nanti.ui(true);
     return;
   }
   if (kini.place.t === 'wall') {
@@ -567,7 +622,7 @@ const doPlace = () => {
     return;
   }
   if (guest())
-    me ? nanti.cmdOut('v', 0, [kini.place.i, kini.place.j], [me]) : nanti.cmdOut('p', kini.place.t, [kini.place.i, kini.place.j]);
+    me ? nanti.cmdOut('v', 0, [kini.place.i, kini.place.j], [me]) : nanti.cmdOut('p', kini.place.t, [kini.place.i, kini.place.j], ws);
   else if (!(me ? relTo(me, kini.place.i, kini.place.j) : raiseAt(ws, kini.place.t, kini.place.i, kini.place.j))) return;
   sfx('log');
   cancelPlace();
@@ -591,7 +646,7 @@ const tarikTembok = ws => {
   }
   const sama = p.a[0] === q[0] && p.a[1] === q[1];
   if (p.ok) {
-    if (guest()) nanti.cmdOut('w', [...p.a, ...q]);
+    if (guest()) nanti.cmdOut('w', [...p.a, ...q], 0, ws);
     else pasang(ws, p.L);
     sfx('log');
   } else if (!sama) {

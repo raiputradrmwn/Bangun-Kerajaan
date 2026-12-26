@@ -3,7 +3,7 @@ import { kini, nanti } from '../inti/kini';
 import { calm } from '../inti/dasar';
 import { U } from '../data/unit';
 import { KIN } from '../data/hero';
-import { S, ally, tune } from '../inti/kerajaan';
+import { NET, S, ally, berkah, purse, tune } from '../inti/kerajaan';
 import { hgt } from '../peta/peta';
 import { hilang } from '../gambar/pasukan';
 import { puff } from '../gambar/partikel';
@@ -27,6 +27,7 @@ import {
   look,
   nextFix,
   nextJob,
+  lahan,
   onJob,
   resume,
   shaking,
@@ -65,6 +66,7 @@ const wrecks = [],
     kini.units = kini.units.filter(o => o !== u);
     kini.sel = kini.sel.filter(o => o !== u);
     if (kini.hover === u) kini.hover = null;
+    nanti.catatGugur(u);
     if (wild(u) && !u.duel) slain(u); /* unit, mesin, kapal, dan hero lawan juga memberi XP */
     else if (!u.duel && u.last && S.time - u.lastT < 5 && u.last.foe !== 1 && !ally(u.last, u))
       giveXp(u.x, u.z, bounty(u), u.last.foe || 0);
@@ -133,6 +135,41 @@ const stepWreck = dt => {
   }
 };
 
+/* Sawah: emas tiap sekian detik untuk satu petani */
+const SAWAH = { tiap: 4, emas: 6 };
+/* satu pohon ditebang 8 detik (4 detik dengan Kapak Baja), kayunya langsung masuk */
+const LHN = { t: 8, w: 10 };
+const stepLahan = (u, k, t, dt) => {
+  if (t.dead) lahan(u, k.lh);
+  else if (k.st === 'go') {
+    if (adjTo(u, t)) {
+      k.st = 'chop';
+      u.t = 0;
+      look(u, t);
+    } else {
+      /* pohonnya terkurung pohon lain: kerjakan yang di luar dulu */ if (u.buntu === t || (k.n = (k.n || 0) + 1) > 3) {
+        resume(u, k.back);
+        return;
+      }
+      u.buntu = t;
+      lahan(u, k.lh);
+    }
+  } else if ((u.t += (dt * 5) / (LHN.t / (purse(u.foe).kapak ? 2 : 1))) >= 1) {
+    u.t -= 1;
+    t.cut += tune.treeWood / 5;
+    t.shake = 0.35;
+    t.dir = Math.atan2(t.x - u.x, t.z - u.z);
+    shaking.add(t);
+    sfx('chop', t.x, t.z);
+    puff((t.x + u.x) / 2, 0.5, (t.z + u.z) / 2, 'chip', 4, 1, 0.05);
+    if (left(t) <= 0.01) {
+      fell(t, u);
+      purse(u.foe).wood += LHN.w;
+      say(t.x, 2, t.z, '+' + LHN.w, '#ffd9a6');
+      if (!lahan(u, k.lh) && !u.foe && !NET.proxy) toast('Lahannya sudah bersih.');
+    }
+  }
+};
 const lihat = (u, p) => untuk(u.foe === 1 ? -1 : u.foe || 0, () => los(u.x, u.z, p[0], p[1]));
 const stepUnit = (u, dt) => {
   if (u.dead) return;
@@ -178,6 +215,8 @@ const stepUnit = (u, dt) => {
   if (u.task?.t === 'atk' && stepFight(u, dt)) return;
   if (wild(u) && !u.duel && u.task?.t !== 'atk') stepWild(u, dt);
   if (u.camp && u.task?.t !== 'atk') nanti.stepWard(u, dt);
+  if (u.tahT > 0) u.tahT -= dt;
+  if (u.semT > 0) u.semT -= dt;
   if (u.type === 'folk' && u.task?.t !== 'atk') stepFolk(u, dt);
   /* bangunannya sudah pulih atau hancur sebelum pekerjanya sampai: tidak perlu berjalan sampai ke sana */ if (
     u.path &&
@@ -316,14 +355,20 @@ const stepUnit = (u, dt) => {
       u.t = tune.mineT;
       k.st = 'in';
     } else if (k.st === 'in' && (u.t -= dt) <= 0) {
-      const n = Math.min(loadOf('gold', u.foe), m.gold);
+      const j = m.kind === 'coal' ? 'coal' : 'gold',
+        n = Math.min(loadOf(j, u.foe), m.gold);
       m.gold -= n;
-      u.carry = { k: 'gold', n };
+      u.carry = { k: j, n };
       u.hid = false;
       m.in = null;
       toDrop(u);
       if (m.gold <= 0) {
-        toast('Tambang habis. Bangun Balai Utama baru di dekat tambang lain.', 5);
+        toast(
+          kini.mlm
+            ? 'Tambang habis. Bangun Pos Tambang di tambang lain, atau tambah Sawah.'
+            : 'Tambang habis. Bangun Balai Utama baru di dekat tambang lain.',
+          5
+        );
         puff(mid(m)[0], 1, mid(m)[1], 'dust', 40, 2, 0.3, 3);
         nanti.setOcc(m, null);
         kini.sel = kini.sel.filter(e => e !== m);
@@ -332,7 +377,8 @@ const stepUnit = (u, dt) => {
     }
   } else if (k.t === 'wood') {
     const t = k.tree;
-    if (k.st === 'ret') {
+    if (k.lh) stepLahan(u, k, t, dt);
+    else if (k.st === 'ret') {
       if (kini.blds.includes(u.drop) && adjTo(u, u.drop)) {
         deposit(u);
         wood(u, t.dead ? nextTree(t.x, t.z, u.foe) : t);
@@ -373,6 +419,37 @@ const stepUnit = (u, dt) => {
       puff((t.x + u.x) / 2, 0.5, (t.z + u.z) / 2, 'chip', 4, 1, 0.05);
       if (left(t) <= 0) fell(t, u);
       if (u.carry.n >= l) toDrop(u);
+    }
+  } else if (k.t === 'tani') {
+    const b = k.b;
+    if (!kini.blds.includes(b)) idle(u);
+    else if (!b.done) nextJob(Object.assign(u, { task: { t: 'build', b, back: null } }));
+    else if (k.st === 'go') {
+      if (adjTo(u, b)) {
+        k.st = 'work';
+        u.t = u.pn = 0;
+        look(u, b);
+      } else idle(u);
+    } else {
+      u.t = (u.t + dt * 0.8) % 1;
+      if ((u.pn += dt) >= SAWAH.tiap) {
+        u.pn = 0;
+        const n = Math.round(SAWAH.emas * (1 + berkah('panen', u.foe) / 100));
+        purse(u.foe).gold += n;
+        say(b.x, 1.2, b.z, '+' + n, '#ffe07a');
+        puff(u.x + Math.sin(u.face) * 0.8, 0.3, u.z + Math.cos(u.face) * 0.8, 'leaf', 3, 0.7, 0.06, 1);
+      }
+    }
+  } else if (k.t === 'sembunyi') {
+    /* berlindung di dalam bangunan b sampai pagi */ if (!kini.blds.includes(k.b)) {
+      idle(u);
+      u.sm = 0;
+    } else if (k.st === 'go') {
+      if (adjTo(u, k.b)) {
+        k.st = 'in';
+        u.hid = true;
+        kini.sel = kini.sel.filter(o => o !== u);
+      } else idle(u);
     }
   } else if (k.t === 'build' || k.t === 'fix') {
     const b = k.b,
@@ -418,4 +495,4 @@ const stepUnit = (u, dt) => {
   }
 };
 
-export { crashes, perish, stepCrash, stepUnit, stepWreck, wrecks };
+export { LHN, SAWAH, crashes, perish, stepCrash, stepUnit, stepWreck, wrecks };

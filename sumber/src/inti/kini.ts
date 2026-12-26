@@ -3,6 +3,10 @@
  nanti = fungsi dari modul yang dimuat belakangan. Diisi begitu modulnya dimuat, jadi hanya boleh dipanggil saat permainan sudah berjalan. */
 export const kini = {
   /* inti/kerajaan */
+  mlm: undefined as any,
+  jenisMalam: undefined as any,
+  oborL: [] as any,
+  terang: undefined as any,
   blds: undefined as any,
   demo: undefined as any,
   drops: undefined as any,
@@ -194,6 +198,26 @@ export const nanti = {
   netSay: undefined as any,
   netTake: undefined as any,
   refOf: undefined as any,
+  /* main/pekerjaan, main/malam, main/regu */
+  catatGugur: undefined as any,
+  LR: undefined as any,
+  actM: undefined as any,
+  beriTugas: undefined as any,
+  bukaLahan: undefined as any,
+  hasilMalam: undefined as any,
+  itemT: undefined as any,
+  pilihKru: undefined as any,
+  rencana: undefined as any,
+  jurus: undefined as any,
+  keep: undefined as any,
+  malamBaru: undefined as any,
+  might: undefined as any,
+  mulaiMalam: undefined as any,
+  stepKerja: undefined as any,
+  stepRegu: undefined as any,
+  tandai: undefined as any,
+  ulangMalam: undefined as any,
+  upah: undefined as any,
   /* main/simulasi */
   FOE: undefined as any,
   simOf: undefined as any,

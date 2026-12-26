@@ -66,7 +66,7 @@ addEventListener('pagehide', () => keepSave(true));
 
 /* lob = isi lobi. mode: 'solo', 'host' (pembuat room), 'guest' (ikut room teman). rows = satu baris per kerajaan: l = 0 pemain, 1 sampai 3 tingkat bot; id = 'me' di baris sendiri atau pengenal teman; col = nomor warna di TC; team = nomor aliansi, 0 = tanpa aliansi */
 const MAXP = 12,
-  lob = { mode: '', view: '', rows: [], map: 'besar', cut: [] };
+  lob = { mode: '', view: '', rows: [], map: 'besar', cut: [], /* 1 = mode Bertahan Malam */ mlm: 0 };
 /* map = peta yang dipilih, cut = bot yang tidak muat di peta itu dan kembali kalau petanya diganti ke yang lebih besar. cap = banyaknya tempat.
    Peta baru cukup ditambah di MAPS: gambarnya, banyaknya tempat, dan pilihannya di lobi mengikuti sendiri. Peta dev hanya untuk main sendiri */
 const cap = (k = lob.map) => Math.min(MAXP, MAPS[k].spawns.length),
@@ -98,7 +98,7 @@ const freeCol = () => {
 const view = v => {
   lob.view = v;
   if (v !== 'lobby' && $('maps').open) $('maps').close();
-  for (const k of ['start', 'room', 'lobby']) $('h-' + k).hidden = k !== v;
+  for (const k of ['start', 'malam', 'room', 'lobby']) $('h-' + k).hidden = k !== v;
   $('home').scrollTop = 0;
   if (v === 'start') {
     const s = mem.get('save'),
@@ -120,6 +120,7 @@ const view = v => {
 const openLobby = m => {
   lob.mode = m;
   if (m === 'solo') {
+    lob.mlm = 0;
     const o = mem.get('lob'),
       ok =
         Array.isArray(o) &&
@@ -197,7 +198,7 @@ const paintLobby: (() => void) & { h?: string } = () => {
           )
         : `<span>${TC[r.col][0]}</span>`
     }</td><td>${
-      can
+      can && !lob.mlm
         ? pickH(
             'team',
             i,
@@ -205,7 +206,7 @@ const paintLobby: (() => void) & { h?: string } = () => {
             Array.from({ length: TEAMS + 1 }, (_, t) => [t, t ? 'Aliansi ' + t : nil]),
             'Aliansi' + of
           )
-        : `<span>${r.team ? 'Aliansi ' + r.team : nil}</span>`
+        : `<span>${lob.mlm ? 'Sekutu' : r.team ? 'Aliansi ' + r.team : nil}</span>`
     }</td><td class="x">${edit && i ? `<button data-x="${i}" title="Hapus" aria-label="Hapus ${nm}">×</button>` : ''}</td></tr>`;
   }).join('');
   if (paintLobby.h !== h) {
@@ -214,17 +215,24 @@ const paintLobby: (() => void) & { h?: string } = () => {
     $('l-b').innerHTML = paintLobby.h = h;
     if (k?.[0]) $('l-b').querySelector(`[data-k="${k[0]}"][data-i="${k[1]}"]`)?.focus();
   }
+  $('l-mode').hidden = m === 'solo' || !n;
+  for (const b of $('l-mode').children) {
+    b.setAttribute('aria-pressed', String(!!+b.dataset.v === !!lob.mlm));
+    b.disabled = m !== 'host';
+  }
   $('l-note').textContent = !n
     ? ''
-    : full < 2
-      ? 'Peta ini untuk satu pemain, jadi tanpa lawan.'
-      : n < 2
-        ? 'Belum ada lawan, jadi hanya ada monster.'
-        : T0 && L.every(r => r.team === T0)
-          ? 'Semua di aliansi yang sama, jadi lawannya hanya monster.'
-          : n >= full
-            ? 'Semua tempat sudah terisi.'
-            : `${n} dari ${full} tempat terisi.`;
+    : lob.mlm
+      ? `${n} dari ${full} tempat terisi. Semua kerajaan bersekutu melawan monster malam.`
+      : full < 2
+        ? 'Peta ini untuk satu pemain, jadi tanpa lawan.'
+        : n < 2
+          ? 'Belum ada lawan, jadi hanya ada monster.'
+          : T0 && L.every(r => r.team === T0)
+            ? 'Semua di aliansi yang sama, jadi lawannya hanya monster.'
+            : n >= full
+              ? 'Semua tempat sudah terisi.'
+              : `${n} dari ${full} tempat terisi.`;
   {
     const k = lob.map,
       c = $('l-mapc');
@@ -307,6 +315,12 @@ const paintMaps: (() => void) & { h?: string } = () => {
     for (const b of $('mp-l').children) prevMap(b.firstChild, b.dataset.m, 1);
   }
 };
+$('l-mode').onclick = e => {
+  const v = e.target.closest('[data-v]')?.dataset.v;
+  if (v == null || lob.mode !== 'host') return;
+  lob.mlm = +v;
+  lobChanged();
+};
 $('l-maps').onclick = () => {
   paintMaps();
   $('maps').showModal();
@@ -386,6 +400,7 @@ const seats = (rows, n = cap()) => {
 };
 const rowBot = (r, slot) => [slot, r.l, null, null, null, null, 0, 0, null, r.team, r.col, r.name, r.id];
 const startGame = rows => {
+  if (lob.mlm) rows = rows.map(r => ({ ...r, team: 1 }));
   const host = NET.role === 'host',
     at = seats(rows),
     me = rows[0];
@@ -398,7 +413,9 @@ const startGame = rows => {
     map: lob.map,
     slot: at[0],
     bots: rows.slice(1).map((r, i) => rowBot({ ...r, name: r.l ? `Bot ${BOT[r.l].n} ${i + 2}` : r.name }, at[i + 1])),
-    me: [me.team, me.col, me.name]
+    me: [me.team, me.col, me.name],
+    mode: lob.mlm ? 'malam' : '',
+    hero: mem.get('heroM') || 'knight'
   });
   if (host) nanti.goLive();
 };
@@ -508,7 +525,7 @@ const demoCam = () => {
 
 /* menang atau kalah. Kalahnya ditentukan stepFate. S.fate = yang sudah diberitahukan: 1 = menang, 2 = kalah */
 const fateSheet = () => {
-  if (kini.demo) return;
+  if (kini.demo || kini.mlm) return;
   const k = S.out ? 2 : won() ? 1 : 0;
   if (!k || S.fate >= k) return;
   S.fate = k;

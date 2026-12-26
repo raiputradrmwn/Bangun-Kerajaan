@@ -1,4 +1,5 @@
 /* Semua yang bergerak tiap gambar. */
+import { gelapkan } from './gelap';
 import { kini } from '../inti/kini';
 import * as T from 'three';
 import { calm } from '../inti/dasar';
@@ -255,6 +256,7 @@ const visuals = dt => {
     const [x, z] = b.rally.e ? mid(b.rally.e) : [b.rally.x, b.rally.z];
     flag.position.set(x + (b.rally.e ? 0.6 : 0), 0, z + (b.rally.e ? 0.6 : 0));
   }
+  gelapkan(dt);
   if (!calm) gerakLaut(performance.now() / 1000);
   rapikanTanaman(dt);
 };

@@ -43,8 +43,14 @@ const pay = (o, f?) => {
     nope('wood');
     return false;
   }
-  P.gold -= o.g;
-  P.wood -= o.w;
+  if (o.c && !(P.coal >= o.c)) {
+    toast('Batu bara kurang. Bangun Pos Tambang di tambang hitam.');
+    nope('coal');
+    return false;
+  }
+  P.gold -= o.g || 0;
+  P.wood -= o.w || 0;
+  if (o.c) P.coal -= o.c;
   return true;
 };
 const floats = [],

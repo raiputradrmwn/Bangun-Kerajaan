@@ -3,10 +3,10 @@ import { kini, nanti } from '../inti/kini';
 import { $, fmt, touchy } from '../inti/dasar';
 import { B, HL, LINE, LVL, MW, PACE, SHOP, TW, UPS, UW, gunOf, gunT, hitT, homePop, kindOf, nextLv } from '../data/bangunan';
 import { RK, TIER, U, dec, per } from '../data/unit';
-import { HERO_MAX, HX, KIN, KINS, LEND, SKILL, SK_LV, XPR, skLv } from '../data/hero';
+import { HX, KIN, KINS, LEND, SKILL, SK_LV, XPR, skLv } from '../data/hero';
 import { CLS, GOODS, ITEM, PLUS_MAX, TR, naik } from '../data/item';
 import { TUNE } from '../data/aturan';
-import { NET, S, TC, guest, mates, purse, sideN, tune } from '../inti/kerajaan';
+import { NET, S, TC, guest, heroMax, mates, purse, sideN, tune } from '../inti/kerajaan';
 import { ICON, RAPAT } from '../gambar/adegan';
 import { mid } from '../peta/jalur';
 import { crewCap, crewUsed, left, popCap, popUsed } from '../main/sumberdaya';
@@ -57,7 +57,7 @@ import {
   slots
 } from '../main/item';
 import { cargo, pace, unload } from '../main/kapal';
-import { SHIPNO, follow, followNo, myShip, numbered, pickHero, troops } from '../main/ikut';
+import { shipNo, follow, followNo, myShip, numbered, pickHero, troops } from '../main/ikut';
 import { cries, cryL, guards } from '../main/monster';
 import { RAID, folksOf, raidR, raiders, waveOf, waveT, wavesAt } from '../main/raid';
 import { cancelUp, fleet, giftT, maxed, moreK, most, mostK, tally, tallyK, tuan, upLv } from '../main/bangunan';
@@ -81,20 +81,10 @@ import {
 import { bongkar } from '../main/tembok';
 import { cnt } from '../bot/bot';
 import { goTo, select } from './kamera';
+import { KEYS, card, cost, ic } from './kartu';
+import { actM, bangunH, jamH, jurusH, kosongH, kruH, menaraH, paintBerkah, reguH, smithH, tambangM } from './panelMalam';
 
 /* ===== PANEL ===== */
-const ic = k => `<svg class="i"><use href="#s-${k}"/></svg>`;
-const cost = o =>
-  `<span class="c">${o.free ? '<em>Gratis</em>' : ''}${o.g ? `<em class="${S.gold < o.g ? 'no' : ''}">${ic('gold')}${o.g}</em>` : ''}${o.w ? `<em class="${S.wood < o.w ? 'no' : ''}">${ic('wood')}${o.w}</em>` : ''}${o.pop ? `<em class="p">${ic('pop')}${o.pop}</em>` : ''}${o.crew ? `<em class="p">${ic('crew')}${o.crew}</em>` : ''}</span>`;
-/* huruf untuk kartu ke-i. Angka dipakai untuk memilih hero */
-const KEYS = [...'rtyfgzcvbj'],
-  SIGN = { up: 'up', uph: 'up', back: 'back', rel: 'move' },
-  signOf = a => SIGN[a.split(':')[0]];
-nanti.KEYS = KEYS;
-
-/* data-d = keterangan lengkapnya, ditampilkan showTip. sy = tanda di pojok gambar untuk naik level, kembalikan, dan pindahkan, bd = angka di pojok gambar (stok atau tingkat). Keduanya untuk kartu tanpa nama */
-const card = (a, img, o, fx, i, on?, lock?) =>
-  `<button data-a="${a}" class="${lock || S.gold < o.g || S.wood < (o.w || 0) ? 'poor' : ''} ${on ? 'on' : ''}" data-d="${o.d || 'Latih ' + o.n}"><img src="${ICON[img]}" alt="">${signOf(a) ? `<i class="sy"><svg aria-hidden="true"><use href="#s-${signOf(a)}"/></svg></i>` : ''}${o.bd != null ? `<em class="bd" aria-hidden="true">${o.bd}</em>` : ''}<kbd>${(KEYS[i] || '').toUpperCase()}</kbd><b${o.sn ? ` data-n="${o.n}"` : ''}>${o.sn || o.n}</b><span class="${lock ? 'lk' : ''}">${fx}</span>${cost(o)}</button>`;
 /* tipA = kartu yang sedang ditunjuk kursor atau dipilih dengan Tab. Isinya dibaca dari kartunya sendiri */
 let tipA = '';
 const showTip: (() => void) & { h?: string } = () => {
@@ -169,7 +159,7 @@ const heroBar: (() => void) & { h?: string } = () => {
   const l = numbered().map((o, i) => ({ ...o, i })),
     sp = myShip(),
     el = $('heroes');
-  if (sp) l.push({ t: sp.type, u: sp, i: SHIPNO - 1 });
+  if (sp) l.push({ t: sp.type, u: sp, i: shipNo() - 1 });
   const h = l
     .map(({ t, u, i }) => {
       const n = u ? kini.units.filter(o => o.lead === u).length : 0,
@@ -184,6 +174,7 @@ const heroBar: (() => void) & { h?: string } = () => {
     b.style.width = 100 * v + '%';
     b.style.background = nanti.hpCol(v);
   });
+  jurusH(l, el);
 };
 $('heroes').addEventListener('click', e => {
   const b = e.target.closest('[data-h]');
@@ -335,7 +326,7 @@ const lockT = t => {
     o = `hero lain level ${LEND.hero} ke atas`;
   return hallLv() < LEND.lv
     ? `Terbuka di Balai level ${LEND.lv}: penuh kalau ${n} sudah terpilih, dipangkas kalau hanya ada ${o}.`
-    : picked().length >= HERO_MAX
+    : picked().length >= heroMax()
       ? `Naikkan hero ke level ${LEND.hero} untuk memakainya dengan kekuatan yang dipangkas.`
       : `Panggil ${n} di Altar Hero untuk memakainya penuh, atau dipangkas kalau ada ${o}.`;
 };
@@ -537,6 +528,8 @@ const tambangT = m => {
 };
 /* selama memilih tempat, panelnya berisi petunjuk dan satu tombol untuk selesai. Di layar sentuh kartu-kartunya disembunyikan dulu, supaya tanahnya terlihat luas */
 const taruhH = () => {
+  if (kini.place.t === 'lahan')
+    return `<img src="${ICON.oak}" alt=""><div><h2>Buka lahan</h2><p>${touchy ? 'Ketuk' : 'Klik'} hutan yang mau dikosongkan. Semua pohon di dalam lingkaran ditebang</p><div class="row"><button class="ld id" data-a="lahan">Batal</button></div></div>`;
   const { t, me, a } = kini.place,
     w = t === 'wall',
     kt = touchy ? 'Ketuk' : 'Klik';
@@ -554,19 +547,22 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   if (NET.proxy || kini.demo) return;
   $('v-gold').textContent = fmt(S.gold);
   $('v-wood').textContent = fmt(S.wood);
+  if ($('r-coal').hidden === !!kini.mlm) $('r-coal').hidden = !kini.mlm;
+  if (kini.mlm) $('v-coal').textContent = fmt(S.coal);
   $('v-crew').textContent = crewUsed() + '/' + crewCap();
   $('v-pop').textContent = popUsed() + '/' + popCap();
   heroBar();
   const n = crewBy('').length,
     wd = !RAPAT();
   drawSides();
+  paintBerkah();
   const e = kini.sel[0],
     us = kini.sel.filter(o => o.k === 'unit');
   let h = '',
     cm = '';
   if (!e) {
-    h = jobsH();
-    cm = hallsH();
+    h = kini.mlm ? kosongH(wd) : jobsH();
+    cm = kini.mlm ? bangunH(wd) : hallsH();
   } else if (e.foe && !e.duel) h = foeH(e);
   else if (bound(e)) h = wardH(e);
   else if (us.length) {
@@ -583,8 +579,9 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
                   .join(', ')
               : doing(e) + xpT(e) + restT(e) + (broken(e) ? '. <span id="fc"></span>' : '')
           }</p>`
-    }${us.length > 1 ? '' : HPB + (U[e.type].hold ? `<p>Muatan ${cargo(e)}/${U[e.type].hold} pasukan, kecepatan ${(pace(e) / PACE).toLocaleString('id-ID', { maximumFractionDigits: 2 })}</p>` : `<p class="st">${e.type === 'worker' ? `Memperbaiki ${tune.repHp} HP per detik` : `Serangan ${nanti.num(dmgOf(e))} tiap ${cdOf(e).toLocaleString('id-ID')} detik, jarak ${dec(rangeOf(e))}${U[e.type].mn ? `, minimal ${dec(U[e.type].mn)}` : ''}${U[e.type].bm ? `, ke bangunan ${nanti.num(dmgOf(e) * U[e.type].bm)}` : ''}${U[e.type].heroM ? `, ke hero ${nanti.num(dmgOf(e) * U[e.type].heroM)}` : ''}${U[e.type].am ? `, ke monster udara ${nanti.num(dmgOf(e) * U[e.type].am)}` : ''}${U[e.type].crash ? `, saat jatuh ${nanti.num(dmgOf(e) * U[e.type].crash)}` : ''}${pct('def') && army(e.type) ? `, pertahanan ${pct('def')}%` : ''}${gear(e, 'run') ? `, kecepatan ${dec(pace(e) / PACE)}` : ''}${armOf(e) ? `, armor ${nanti.num(armOf(e))}` : ''}${gear(e, 'eva') ? `, menghindar ${nanti.num(gear(e, 'eva'))}%` : ''}${gear(e, 'amp') ? `, skill +${nanti.num(gear(e, 'amp') * skLv(e.lv))}%` : ''}${auraOf(e, 'aPow') || auraOf(e, 'aArm') ? `, dalam ${ITEM.crown.n}` : ''}`}</p>`)}<div class="row">${us.some(u => U[u.type].hold && cargo(u)) ? `<button data-a="out" title="Turunkan muatan (U)">Turunkan semua</button>` : ''}<button data-a="stop">Berhenti</button>${workH(us)}${w === us.length && n ? `<button class="ld id" data-a="idle" title="Ke pekerja yang menganggur berikutnya (I)"><img src="${ICON.worker}" alt="">${n} menganggur</button>` : ''}${semuaH(us)}${autoH(us)}${followH(us)}${us.length === 1 && broken(e) ? '<button data-a="fix" title="Kirim satu pekerja untuk memperbaikinya">Perbaiki</button>' : ''}${touchy ? '<button data-a="none">Lepas</button>' : ''}${wd ? '' : packH(e, us)}</div></div>`;
-    if (w)
+    }${us.length > 1 ? '' : HPB + (U[e.type].hold ? `<p>Muatan ${cargo(e)}/${U[e.type].hold} pasukan, kecepatan ${(pace(e) / PACE).toLocaleString('id-ID', { maximumFractionDigits: 2 })}</p>` : `<p class="st">${e.type === 'worker' ? `Memperbaiki ${tune.repHp} HP per detik` : `Serangan ${nanti.num(dmgOf(e))} tiap ${cdOf(e).toLocaleString('id-ID')} detik, jarak ${dec(rangeOf(e))}${U[e.type].mn ? `, minimal ${dec(U[e.type].mn)}` : ''}${U[e.type].bm ? `, ke bangunan ${nanti.num(dmgOf(e) * U[e.type].bm)}` : ''}${U[e.type].heroM ? `, ke hero ${nanti.num(dmgOf(e) * U[e.type].heroM)}` : ''}${U[e.type].am ? `, ke monster udara ${nanti.num(dmgOf(e) * U[e.type].am)}` : ''}${U[e.type].crash ? `, saat jatuh ${nanti.num(dmgOf(e) * U[e.type].crash)}` : ''}${pct('def') && army(e.type) ? `, pertahanan ${pct('def')}%` : ''}${gear(e, 'run') ? `, kecepatan ${dec(pace(e) / PACE)}` : ''}${armOf(e) ? `, armor ${nanti.num(armOf(e))}` : ''}${gear(e, 'eva') ? `, menghindar ${nanti.num(gear(e, 'eva'))}%` : ''}${gear(e, 'amp') ? `, skill +${nanti.num(gear(e, 'amp') * skLv(e.lv))}%` : ''}${auraOf(e, 'aPow') || auraOf(e, 'aArm') ? `, dalam ${ITEM.crown.n}` : ''}`}</p>`)}<div class="row">${us.some(u => U[u.type].hold && cargo(u)) ? `<button data-a="out" title="Turunkan muatan (U)">Turunkan semua</button>` : ''}<button data-a="stop">Berhenti</button>${kini.mlm ? kruH(us) : workH(us)}${w === us.length && n ? `<button class="ld id" data-a="idle" title="Ke pekerja yang menganggur berikutnya (I)"><img src="${ICON.worker}" alt="">${n} menganggur</button>` : ''}${semuaH(us)}${reguH(us)}${autoH(us)}${followH(us)}${us.length === 1 && broken(e) ? '<button data-a="fix" title="Kirim satu pekerja untuk memperbaikinya">Perbaiki</button>' : ''}${touchy ? '<button data-a="none">Lepas</button>' : ''}${wd ? '' : packH(e, us)}</div></div>`;
+    if (w && kini.mlm) cm = bangunH(true);
+    else if (w)
       cm = ['hall', 'altar', 'rax', 'house', 'smith', 'mill', 'multi', 'tower', 'wall', 'gate']
         .map((t, i) => {
           const m = most(t),
@@ -639,7 +636,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
                       ? `Menampung ${homePop(e.lv)} populasi. ${gn ? `Menyerang satu musuh di darat${gn.aa ? ' atau udara' : ''} yang mendekat` : 'Mulai level 2 bisa menyerang musuh di dekatnya'}`
                       : hall
                         ? nx
-                          ? `Level ${e.lv + 1}: ${fmt(nx.hp)} HP, sampai ${nx.men} pekerja, ${nx.cap} populasi${plusT(e.lv + 1)}${gn ? `, serangan ${dec(nx.dmg)}` : gunT(nx)}${op ? ', ' + op : ''}${wavesAt(e.lv + 1).length && hallLv(0) <= e.lv ? `. Membuka ${wavesAt(e.lv + 1).length} wave raid: ${raidR(e.lv + 1)}` : ''}`
+                          ? `Level ${e.lv + 1}: ${fmt(nx.hp)} HP, sampai ${nx.men} pekerja, ${nx.cap} populasi${plusT(e.lv + 1)}${gn ? `, serangan ${dec(nx.dmg)}` : gunT(nx)}${op ? ', ' + op : ''}${!kini.mlm && wavesAt(e.lv + 1).length && hallLv(0) <= e.lv ? `. Membuka ${wavesAt(e.lv + 1).length} wave raid: ${raidR(e.lv + 1)}` : ''}`
                           : `Level tertinggi, sampai ${HL[e.lv].men} pekerja, menampung ${HL[e.lv].cap} populasi${plusT(e.lv)}`
                         : e.type === 'smith' && (pct('atk') || pct('def'))
                           ? `Pasukan selain mesin: serangan +${pct('atk')}%, pertahanan +${pct('def')}%`
@@ -806,6 +803,8 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
           );
         }).join('');
       /* tanpa tombol huruf dan selalu paling belakang, supaya letak kartu lain tidak bergeser */
+      if (kini.mlm && e.type === 'smith' && !e.res) cm += smithH();
+      if (kini.mlm && tw && e.type === 'tower') cm = menaraH(e);
       if (RELOC.includes(e.type) && !e.duel) {
         const o = relC(e.type),
           no = relWhy(e);
@@ -827,7 +826,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
       /* setelah dua hero terpilih, hanya kartu keduanya yang tampil */
       if (e.type === 'altar') {
         const p = picked(),
-          full = p.length >= HERO_MAX;
+          full = p.length >= heroMax();
         cm = Object.keys(U)
           .filter(t => U[t].hero && (!full || p.includes(t)))
           .map((t, i) => {
@@ -866,7 +865,9 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
     const jp = penjemput(e);
     h = `<img src="${ICON[e.type]}" alt=""><div><h2>${nameOf(e)} ${trH(e.type)}</h2><p>${kindT(e.type)}. ${itemT(e.type)}</p><p>${jp ? `Paling berguna untuk ${nameOf(jp)}.` : 'Belum ada hero atau pasukan yang bisa membawanya.'}${tune.dropT > 0 ? ' Hilang dalam <span id="dl"></span>.' : ''}</p>${jp ? `<div class="row"><button class="ld id" data-a="jemput"><img src="${ICON[jp.type]}" alt="">Suruh ${U[jp.type].n} mengambil</button></div>` : ''}</div>`;
   } else if (e.k === 'mine')
-    h = `<img src="${ICON.mine}" alt=""><div><h2>Tambang emas</h2><p>Sisa ${fmt(e.gold)} emas. ${tambangT(e)}</p></div>`;
+    h = kini.mlm
+      ? tambangM(e)
+      : `<img src="${ICON.mine}" alt=""><div><h2>Tambang emas</h2><p>Sisa ${fmt(e.gold)} emas. ${tambangT(e)}</p></div>`;
   else h = `<img src="${ICON.oak}" alt=""><div><h2>Pohon</h2><p>Sisa ${left(e)} kayu</p></div>`;
   if (lihat && (us.length !== 1 || e !== lihat.u || e.bag[lihat.i] !== lihat.t)) lihat = null;
   if (lihat) h = lihatH(e, lihat.i);
@@ -1024,6 +1025,10 @@ const act = a => {
     ui(true);
     return;
   }
+  if (kini.mlm && actM(k, v, e, a)) {
+    ui(true);
+    return;
+  }
   if (guest() && k !== 'b' && k !== 'none') {
     if (e) nanti.cmdOut('a', a);
     return;
@@ -1043,6 +1048,7 @@ const act = a => {
         idle(u);
         u.todo = [];
         u.lead = null;
+        nanti.tandai([u], 1);
       }
   if (k === 'tn') {
     const l = ownFight(kini.sel),
@@ -1139,8 +1145,10 @@ nanti.lasts = lasts;
 
 /* daftar kerajaan di kiri atas, sekutu berdampingan */
 const drawSides: (() => void) & { h?: string; r?: string } = () => {
-  $('v-time').textContent = clock(S.out ? S.end || S.time : S.time);
-  /* hitung mundur wave berikutnya, atau sisa monster yang sedang menyerang */ {
+  if (kini.mlm) jamH(clock);
+  else $('v-time').textContent = clock(S.out ? S.end || S.time : S.time);
+  if ($('v-fase').textContent !== 'Bertahan' && !kini.mlm) $('v-fase').textContent = 'Bertahan';
+  /* hitung mundur wave berikutnya, atau sisa monster yang sedang menyerang */ if (!kini.mlm) {
     const n = raiders(0).length,
       w = waveOf(0),
       t = S.out
@@ -1162,7 +1170,7 @@ const drawSides: (() => void) & { h?: string; r?: string } = () => {
     h = l
       .map(f => {
         const P = purse(f);
-        return `<li${P.out ? ' class="out"' : ''} style="--c:${TC[P.col][1]}"><i></i><b>${f ? P.name : NET.role ? P.name + ' (kamu)' : 'Kamu'}</b><span>${P.out ? 'kalah' : P.off ? 'terputus' : P.team ? 'Aliansi ' + P.team : ''}</span></li>`;
+        return `<li${P.out ? ' class="out"' : ''} style="--c:${TC[P.col][1]}"><i></i><b>${f ? P.name : NET.role ? P.name + ' (kamu)' : 'Kamu'}</b><span>${P.out ? 'kalah' : P.off ? 'terputus' : kini.mlm ? '' : P.team ? 'Aliansi ' + P.team : ''}</span></li>`;
       })
       .join('');
   if (drawSides.h !== h) {
@@ -1184,4 +1192,4 @@ $('sliders').addEventListener('input', e => {
   ui(true);
 });
 
-export { KEYS, act, clock, hallGo, ic, lasts, nextIdle, pauseGame, rkH, sliders, ui };
+export { act, clock, hallGo, lasts, nextIdle, pauseGame, rkH, sliders, ui };

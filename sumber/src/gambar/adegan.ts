@@ -19,7 +19,9 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.normalBias = 0.03;
 sun.shadow.bias = -0.0004;
-scene.add(hemi(), sun, sun.target);
+/* langit = cahaya dari atas, diredupkan saat malam (lihat gelap.ts) */
+const langit = hemi();
+scene.add(langit, sun, sun.target);
 /* layar = ukuran layar, dibaca sekali tiap kali berubah: membacanya di setiap gambar memaksa browser menata ulang halaman */
 const layar = { w: innerWidth, h: innerHeight };
 addEventListener('resize', () => Object.assign(layar, { w: innerWidth, h: innerHeight }));
@@ -65,6 +67,12 @@ const ICON: Record<string, string> = {};
     'mach',
     'bld',
     'mine',
+    'mineC',
+    'pos',
+    'sawah',
+    'obor',
+    'duri',
+    'petiH',
     'oak',
     'dummy',
     'kite',
@@ -142,4 +150,4 @@ const deep = new T.Mesh(new T.PlaneGeometry(420, 420).rotateX(-PI / 2), new T.Me
 deep.position.set(38, -2.55, 38);
 scene.add(deep);
 
-export { ICON, RAPAT, WD, ZMAX, ZMIN, ZOOM, cam, deep, eye, scene, sun };
+export { ICON, RAPAT, WD, ZMAX, ZMIN, ZOOM, cam, deep, eye, langit, scene, sun };

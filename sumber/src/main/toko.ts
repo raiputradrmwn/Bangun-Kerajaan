@@ -262,16 +262,18 @@ const addBld: (...a: any[]) => any = (type, i, j, prog = 0) => {
       aim: null,
       m: type === 'gate' ? gerbangM() : mesh(GEO[type]),
       sc: null,
-      pg: d.pg
+      pg: d.pg,
+      inj: d.inj,
+      kc: d.kc
     };
   setOcc(b, b);
   b.m.position.set(i + d.s / 2, 0, j + d.s / 2);
   /* tembok digambar sekaligus seperti pasukan, supaya seratus petak tidak menjadi seratus perintah gambar */ d.pg
     ? tampil(b.m)
     : scene.add(b.m);
-  if (!b.done && !d.pg) putSc(b);
+  if (!b.done && !d.pg && !d.kc) putSc(b);
   kini.blds.push(b);
-  /* tembok yang belum jadi belum menghalangi siapa pun */ if (d.pg && !b.done) nanti.miniBase(i, j, d.s);
+  /* tembok yang belum jadi belum menghalangi siapa pun, jebakan tidak pernah */ if (d.inj || (d.pg && !b.done)) nanti.miniBase(i, j, d.s);
   else unpile(b);
   return paint(b);
 };

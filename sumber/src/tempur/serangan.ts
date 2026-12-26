@@ -146,7 +146,7 @@ const rivalsG = (a, x, z, r) => {
 /* urutan sasaran: 0 = yang bisa menyerang, 1 = pekerja, kapal angkut, dan bangunan biasa, 2 = sasaran latihan. choose = yang terdekat dari urutan terdepan. grade = urutan itu untuk penyerang a: monster tidak membedakan pekerja, pasukan, dan menara, jadi sasarannya selalu yang terdekat, dan hanya bangunan biasa yang terakhir */
 /* PRI = isi daftar pri yang mencakup beberapa jenis sekaligus: hero = semua hero, gun = mesin yang berjalan di darat. pri = urutan e untuk penyerang yang punya daftar pri di U (Mortar, Mesin Pemanah, Kapal Perang, dan Kapal Pengebom): 0, 0,1, dan seterusnya kalau e ada di daftarnya dan sudah dalam jarak serangannya (priS: jarak pandangnya), selain itu -1. Jadi mesin tidak berjalan melewati musuh lain hanya untuk mengejar yang didahulukan. Musuh lain yang bisa menyerang ada di urutan sesudah daftarnya, bangunan biasa sesudah itu */
 /* tembok dan gerbang (pg) diserang paling akhir, kecuali kalau menghalangi jalan */
-const rank = e => (e.k === 'dum' ? 2 : e.pg ? 1.5 : (e.k === 'unit' ? 'dmg' in U[e.type] : TW[e.kind]) ? 0 : 1),
+const rank = e => (e.k === 'dum' ? 2 : e.pg || e.kc ? 1.5 : (e.k === 'unit' ? 'dmg' in U[e.type] : TW[e.kind]) ? 0 : 1),
   PRI = { hero: ['Hero', d => d.hero], gun: ['Mortar atau Mesin Pemanah', d => d.mach && !d.air] },
   pri = (a, e) => {
     const l = U[a.type]?.pri,
@@ -159,7 +159,7 @@ const rank = e => (e.k === 'dum' ? 2 : e.pg ? 1.5 : (e.k === 'unit' ? 'dmg' in U
     return l.slice(0, -1).join(', ') + ', lalu ' + l[l.length - 1];
   },
   grade = (a, e) => {
-    if (wild(a)) return e.pg ? 1.5 : +(e.k === 'bld' && !TW[e.kind]);
+    if (wild(a)) return e.pg || e.kc ? 1.5 : +(e.k === 'bld' && !TW[e.kind]);
     const i = pri(a, e);
     return i < 0 ? rank(e) || (U[a.type]?.pri?.length || 0) / 10 : i;
   },
@@ -234,6 +234,7 @@ const GUARD = 6,
           (!wild(u) || u.duel || inNest(u, e)) &&
           (C ? away(e, C.x, C.z) <= tune.restR : away(e, u.x, u.z) <= r || (p && away(e, p.i + 2, p.j + 2) <= GUARD)) &&
           canHit(u.type, e) &&
+          !e.inj &&
           !nanti.strays(u, e) &&
           inR(u, e) &&
           !(e === u.shun && S.time < u.shunT) &&

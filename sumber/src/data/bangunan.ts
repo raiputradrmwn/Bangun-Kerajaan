@@ -109,6 +109,64 @@ const B: Record<string, any> = {
     time: 10,
     fx: 'pintu tembok',
     d: 'Bisa dilewati pasukanmu dan sekutu, tertutup untuk musuh. Boleh ditaruh di atas tembok sendiri'
+  },
+  /* mlm = hanya ada di mode Bertahan Malam. kc = benda kecil: tidak memperluas area dan bukan sasaran utama monster. inj = bisa diinjak, tidak menghalangi jalan. tb = ditaruh di dekat tambang */
+  pos: {
+    n: 'Pos Tambang',
+    mlm: 1,
+    any: 1,
+    tb: 1,
+    max: 6,
+    hp: 1400,
+    s: 3,
+    h: 2.6,
+    g: 150,
+    w: 100,
+    time: 18,
+    fx: 'setor di tambang',
+    d: 'Tempat setor di samping tambang yang jauh. Malam hari pekerja di sekitarnya berlindung di dalam, dan 2 Penjaga gratis ikut menjaga'
+  },
+  sawah: {
+    n: 'Sawah',
+    mlm: 1,
+    max: 6,
+    hp: 300,
+    s: 3,
+    h: 0.7,
+    g: 0,
+    w: 70,
+    time: 10,
+    fx: 'emas tanpa habis',
+    d: 'Digarap paling banyak 2 petani. Emasnya lebih sedikit daripada tambang, tetapi tidak pernah habis dan aman di dalam tembok'
+  },
+  obor: {
+    n: 'Obor',
+    mlm: 1,
+    kc: 1,
+    max: 24,
+    hp: 150,
+    s: 1,
+    h: 1.7,
+    g: 20,
+    w: 15,
+    time: 4,
+    fx: 'terang di malam',
+    d: 'Pasukan dan menara dalam 6 petak menyerang 15% lebih kuat di malam hari. Padam saat malam badai'
+  },
+  duri: {
+    n: 'Jebakan Duri',
+    mlm: 1,
+    kc: 1,
+    inj: 1,
+    max: 30,
+    hp: 300,
+    s: 1,
+    h: 0.3,
+    g: 30,
+    w: 15,
+    time: 4,
+    fx: 'melukai yang lewat',
+    d: 'Melukai musuh di darat yang menginjaknya. Sedikit rusak tiap kali kena, dan diperbaiki tukang bangun'
   }
 };
 /* PGH = bagian upgrade Bangunan yang didapat tembok dan gerbang */

@@ -5,7 +5,8 @@ import { ROAM, U, per } from '../data/unit';
 import { KIN, KINS, LEND, skLv } from '../data/hero';
 import { ITEM } from '../data/item';
 import { DUMMY } from '../data/aturan';
-import { S, SIDES, ally, guest, mates, purse, sideN, tag, tune } from '../inti/kerajaan';
+import { TBH } from '../data/malam';
+import { S, SIDES, ally, berkah, guest, mates, purse, sideN, tag, tune } from '../inti/kerajaan';
 import { puff } from '../gambar/partikel';
 import { tell, tellTo } from '../main/sumberdaya';
 import { sfx } from '../suara/bunyi';
@@ -34,7 +35,15 @@ const titleB = b => (kindOf(b.kind) || B[b.type]).n + tag(b),
 /* tier = upgrade Gudang Kayu jalur k yang berlaku untuk e. tk = tingkat khusus untuk simulasi */
 const NIL = { ma: 0, mh: 0, bh: 0, br: 0 },
   tier = (e, k) => (e.foe === 1 ? NIL : UW[e.tk ?? purse(e.foe).tech[k]] || NIL);
-const maxHp = e => {
+const maxHp = e => (kini.mlm && e.foe !== 1 && e.k !== 'dum' ? Math.round(hp0(e) * kuatHp(e)) : hp0(e));
+/* tambahan HP dari berkah pagi, dan dari level Tembok (P.tb) */
+const kuatHp = e =>
+  e.k === 'bld'
+    ? e.pg
+      ? TBH[purse(e.foe).tb || 1] * (1 + berkah('dinding', e.foe) / 100)
+      : 1
+    : 1 + (U[e.type].hero ? berkah('hero', e.foe) : army(e.type) ? berkah('raga', e.foe) : 0) / 100;
+const hp0 = e => {
   if (e.k === 'dum') return DUMMY.hp;
   const b = e.k === 'bld',
     d = (b ? B : U)[e.type];
@@ -112,6 +121,10 @@ const pct = (k, f?) => UP[purse(f).tech[k]]?.[k] || 0,
   dmgOf = u => {
     const d = U[u.type];
     return (
+      (kini.mlm && u.foe !== 1
+        ? (1 + ((d.hero ? berkah('hero', u.foe) : army(u.type) ? berkah('pedang', u.foe) : 0) + kini.terang(u)) / 100) *
+          (u.semT > 0 ? 1.3 : 1)
+        : 1) *
       ((d.hero ? per(d, 'dmg', u.lv) : d.dmg * (u.wk || 1) + (d.dmgL ? d.dmgL * (u.lv - 1) : 0) + (d.mach ? tier(u, 'mach').ma : 0)) +
         gear(u, 'pow') +
         auraOf(u, 'aPow')) *
@@ -119,7 +132,9 @@ const pct = (k, f?) => UP[purse(f).tech[k]]?.[k] || 0,
       (1 + powOf(u) / 100)
     );
   },
-  take = (e, n) => (e.k === 'unit' && army(e.type) ? n * (1 - pct('def', e.foe) / 100) : n);
+  take = (e, n) =>
+    (e.k === 'unit' && army(e.type) ? n * (1 - pct('def', e.foe) / 100) * (1 - berkah('perisai', e.foe) / 100) : n) *
+    (e.tahT > 0 ? 0.5 : 1);
 /* flies = sasaran e sedang di udara: unit terbang atau layang-layang latihan */
 /* am di U = serangan ke monster udara dikali ini, untuk yang tidak punya aa. Kapal dan layang-layang tetap tidak bisa mereka kenai. airX = pengali serangan jenis t ke sasaran e */
 const flies = e => !!(e.k === 'unit' ? U[e.type].air : e.air),
@@ -176,7 +191,7 @@ const parry = e => {
 /* bangunan yang HP-nya habis */
 const raze = b => {
   b.dead = true;
-  /* penjaga ikut bubar bersama kampnya */ if (b.kind === 'camp')
+  /* penjaga ikut bubar bersama kamp, Barak, atau Pos Tambangnya */ if (b.kind === 'camp' || kini.mlm)
     for (const u of nanti.guardsOf(b)) {
       puff(u.x, 0.5, u.z, 'dust', 8, 1, 0.12, 3);
       nanti.vanish(u);
@@ -208,7 +223,7 @@ const bell = (e, by) => {
   for (const k in SIDES) {
     const f = +k,
       P = SIDES[k];
-    if ((f && !P.human) || !mates(f, e.foe) || Math.abs(S.time - (P.bell ?? -99)) < 25) continue;
+    if ((f && !P.human) || (kini.mlm ? f !== (e.foe || 0) : !mates(f, e.foe)) || Math.abs(S.time - (P.bell ?? -99)) < 25) continue;
     P.bell = S.time;
     tellTo(f, `${titleB(e)} diserang ${by.foe === 1 ? 'monster raid' : sideN(by.foe)}!`, 5);
   }

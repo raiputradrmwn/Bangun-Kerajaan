@@ -5,6 +5,8 @@ import { B, LINE, LVL, MW, PAIR, SHOP, TW, UPS, gunOf, kindOf, nextLv, resTab } 
 import { U } from '../data/unit';
 import { HERO_LV } from '../data/hero';
 import { GOODS, ITEM, plusT } from '../data/item';
+import { MLM, BERKAH, TEMPA } from '../data/malam';
+import { HARTA, tandaPeta } from '../main/malam';
 import { TUNE0 } from '../data/aturan';
 import { BOT, NET, S, SIDES, TC, TEAMS, VNET, guest, isBot, tune } from '../inti/kerajaan';
 import { LAIRS, clamp, hgt, idx, inn } from '../peta/peta';
@@ -63,7 +65,7 @@ const SWAP = ['gold', 'wood', 'tech', 'roster', 'team', 'col', 'name', 'out', 'e
           for (const e of l)
             if (e.foe === foe) e.foe = 0;
             else if (!e.foe) e.foe = foe;
-        for (const k of SWAP) [S[k], P[k]] = [P[k], S[k]];
+        for (const k of kini.mlm ? [...SWAP, ...HARTA] : SWAP) [S[k], P[k]] = [P[k], S[k]];
       };
     flip();
     NET.proxy = foe;
@@ -82,6 +84,25 @@ const SWAP = ['gold', 'wood', 'tech', 'roster', 'team', 'col', 'name', 'out', 'e
       kini.sel = s0.filter(o => (o.k === 'bld' ? kini.blds.includes(o) : o.k === 'unit' ? kini.units.includes(o) : !o.dead));
     }
   };
+/* tombol mode Bertahan Malam yang boleh dikirim teman. Sebagian berlaku untuk seluruh kerajaan, jadi tidak perlu ada yang dipilih */
+const okM = a => {
+  const [k, v = ''] = typeof a === 'string' ? a.split(':') : [''],
+    pola = {
+      mau: /^-?1$/,
+      oto: /^$/,
+      lind: /^$/,
+      geser: /^[gwscb][+-]$/,
+      tak: /^[012]$/,
+      tb: /^$/,
+      kapak: /^$/,
+      tl: /^$/,
+      beri2: /^[gwsc]$/,
+      regu: /^[jk]$/,
+      jurus: /^$/,
+      pos: /^\d{1,4}$/
+    }[k];
+  return !!kini.mlm && (pola ? pola.test(v) : k === 'tempa' ? hasOwn(TEMPA, v) : k === 'bk' && hasOwn(BERKAH, v));
+};
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k),
   okAct = a => {
     const e = kini.sel[0],
@@ -150,6 +171,10 @@ const runCmd = (f, c) =>
     const own = new Set(ids.slice(0, 260)),
       is = o => !o.foe && own.has(idN(o));
     kini.sel = [...kini.units.filter(u => is(u) && !u.ship && !bound(u)), ...kini.blds.filter(is)];
+    if (k === 'a' && okM(a)) {
+      act(a);
+      return;
+    }
     if (!kini.sel.length) return;
     const p = Array.isArray(b) && b.length === 2 && b.every(Number.isFinite) ? b.map(v => clamp(v, 0, kini.N - 0.01)) : null;
     if (k === 'o' && p) order(refTo(a), p);
@@ -160,7 +185,12 @@ const runCmd = (f, c) =>
     } else if (k === 'w' && Array.isArray(a) && a.length === 4 && a.every(v => Number.isInteger(v) && v >= 0 && v < kini.N)) {
       const ws = kini.sel.filter(u => u.k === 'unit' && u.type === 'worker');
       if (ws.length) pasang(ws, garis([a[0], a[1]], [a[2], a[3]]));
-    } else if (k === 'p' && p && hasOwn(B, a) && a !== 'wall') {
+    } else if (k === 'p' && p && a === 'lahan' && kini.mlm)
+      nanti.bukaLahan(
+        kini.sel.filter(u => u.k === 'unit' && u.type === 'worker'),
+        ...p
+      );
+    else if (k === 'p' && p && hasOwn(B, a) && a !== 'wall') {
       const ws = kini.sel.filter(u => u.k === 'unit' && u.type === 'worker'),
         [i, j] = p.map(Math.floor);
       if (!ws.length) return;
@@ -203,7 +233,11 @@ const taskN = k =>
                     ? ['l']
                     : k.t === 'run'
                       ? ['e', k.job?.t || '']
-                      : ['m'];
+                      : k.t === 'tani'
+                        ? ['n', idN(k.b), k.st]
+                        : k.t === 'sembunyi'
+                          ? ['h', idN(k.b), k.st]
+                          : ['m'];
 const recU = u => [
   0,
   idN(u),
@@ -216,11 +250,13 @@ const recU = u => [
   u.lead ? (u.lead.dead ? -1 - TYN.get(u.lead.type) : idN(u.lead)) : 0,
   u.ship ? idN(u.ship) : 0,
   taskN(u.task),
-  u.carry.n * 2 + (u.carry.k === 'wood' ? 1 : 0),
+  /* batu bara dikirim sebagai angka minus */ u.carry.k === 'coal' ? -u.carry.n : u.carry.n * 2 + (u.carry.k === 'wood' ? 1 : 0),
   u.camp ? 'c' + idN(u.camp) : u.raid != null ? -2 - lab(u.raid) : (u.den ?? -1),
   u.fury || u.agile || u.hard ? -1 : u.wk || 0,
   /* sedang memancarkan Hawa Panas */ u.hwt > 0 ? 1 : 0,
-  /* Serang otomatis dimatikan */ u.tn ? 1 : 0
+  /* Serang otomatis dimatikan */ u.tn ? 1 : 0,
+  /* mode Bertahan Malam: tugas pekerja, diperintah langsung, tugas pasukan, boss, jurus besar, Penjaga */
+  ...(kini.mlm ? [[u.pr || 0, u.pin || 0, u.tg || 0, u.bos || 0, r2(u.jb || 0, 1), u.jg || 0]] : [])
 ];
 const recB = (b, me) => [
   1,
@@ -237,7 +273,8 @@ const recB = (b, me) => [
   b.kind || 0,
   me && b.q.length ? [b.q.map(q => TYN.get(q.type)), r2(S.time - b.q[0].t, 2)] : 0,
   me && b.rally ? (b.rally.e ? [refOf(b.rally.e)] : [r2(b.rally.x, 10), r2(b.rally.z, 10)]) : 0,
-  me && b.gq?.length ? [b.gq.map(t => PAIR.indexOf(t)), r2(S.time - b.gt, 2)] : 0
+  me && b.gq?.length ? [b.gq.map(t => PAIR.indexOf(t)), r2(S.time - b.gt, 2)] : 0,
+  ...(b.tl > 1 ? [b.tl] : [])
 ];
 const recS = (f, P) => [
   2,
@@ -257,8 +294,16 @@ const recS = (f, P) => [
   P.off ? 1 : 0,
   P.l ? 0 : Math.round(P.rt || 0),
   P.gift ? 1 : 0,
-  P.l ? 0 : P.rv || 0
+  P.l ? 0 : P.rv || 0,
+  ...(kini.mlm ? [HARTA.map(k => (P.l && k !== 'kl' ? 0 : (P[k] ?? 0)))] : [])
 ];
+/* keadaan mode Bertahan Malam untuk layar teman. Pihak ditulis dengan nomor lab, dan antrean wave cukup jumlahnya */
+const recM = m => {
+  const L = o => Object.entries<any>(o || {}).map(([f, v]) => [lab(+f), v]),
+    q: Record<string, number> = {};
+  for (const a of m.q || []) q[a[2]] = (q[a[2]] || 0) + 1;
+  return [6, m.n, m.f, r2(m.t, 1), m.sd, m.x, m.xs ?? 0, m.menang, m.usai || 0, m.hero, L(m.A), L(q), m.peti, m.tw, L(m.pd), m.kl];
+};
 /* keadaan cepat satu unit dalam 12 byte: nomor, letak, arah, tanda, dan HP yang hilang */
 const b64 = a => btoa(String.fromCharCode(...a)),
   stateU = u => {
@@ -421,6 +466,7 @@ const hostTick = () => {
   for (const a of acks) put('a', a);
   for (const m of NET.say) put('z', m);
   for (const f in SIDES) offer('s' + f, recS(+f, SIDES[f]));
+  if (kini.mlm) offer('mlm', recM(kini.mlm));
   const now = new Set();
   for (const l of [kini.units, kini.blds, kini.drops]) for (const e of l) now.add(idN(e));
   for (const i of NET.ids) if (!now.has(i)) put('d', i);
@@ -573,6 +619,7 @@ const guestTick = () => {
       return;
     }
     lob.map = M;
+    lob.mlm = h.presence.h.m ? 1 : 0;
   }
   NET.listed = true;
   /* pilihan sendiri yang belum sampai ke host tetap ditampilkan */ if (NET.want && NET.want[2] > me.w) [me.col, me.team] = NET.want;
@@ -594,7 +641,8 @@ const enterGame = (R, me) => {
     empty: 1,
     slot: me.slot,
     bots: R.filter(r => r !== me).map(r => rowBot(r, r.slot)),
-    me: [me.team, me.col, me.name]
+    me: [me.team, me.col, me.name],
+    mode: lob.mlm ? 'malam' : ''
   });
   kini.sel = [];
   EN.clear();
@@ -683,19 +731,21 @@ const bindU = u => {
     else if (q === 'w' && kini.trees[k[1]]) t = { t: 'wood', tree: kini.trees[k[1]], st };
     else if (q === 'l') t = { t: 'fol' };
     else if (q === 'e') t = { t: 'run', job: /^(gold|wood|build|fix)$/.test(k[1]) ? { t: k[1] } : null };
-    else if (/^[bfats]$/.test(q)) {
+    else if (/^[bfatsnh]$/.test(q)) {
       const e = ref(k[1]);
       if (e)
         t =
           q === 'b'
             ? { t: 'build', b: e, st }
-            : q === 'f'
-              ? { t: 'fix', b: e, st }
-              : q === 'a'
-                ? { t: 'atk', e, on: !!u.on }
-                : q === 't'
-                  ? { t: 'take', o: e }
-                  : { t: 'board', s: e };
+            : q === 'n' || q === 'h'
+              ? { t: q === 'n' ? 'tani' : 'sembunyi', b: e, st }
+              : q === 'f'
+                ? { t: 'fix', b: e, st }
+                : q === 'a'
+                  ? { t: 'atk', e, on: !!u.on }
+                  : q === 't'
+                    ? { t: 'take', o: e }
+                    : { t: 'board', s: e };
     }
     t ??= { t: 'move' };
   }
@@ -703,15 +753,17 @@ const bindU = u => {
   if (st !== was) u.t = 0;
   u.lo = lo;
 };
+/* level hero tertinggi di mode yang sedang dimainkan */
+const LVM = () => (kini.mlm ? MLM.level : HERO_LV);
 const RECV = [
-  /* unit */ ([, n, ty, f0, lv, xp, fr, bag, ld, sh, k, ca, den, wk, hw, tn]) => {
+  /* unit */ ([, n, ty, f0, lv, xp, fr, bag, ld, sh, k, ca, den, wk, hw, tn, mm]) => {
     const t = TY[ty],
       f = loc(f0);
     if (!t || (f !== 1 && !SIDES[f])) return;
     let u = EN.get(n);
     if (u && u.type !== t) {
       if (!crewed(u) || !crewed({ type: t })) return;
-      recast(u, t, clamp(lv | 0, 1, HERO_LV));
+      recast(u, t, clamp(lv | 0, 1, LVM()));
     }
     const nw = !u;
     if (nw) {
@@ -727,12 +779,12 @@ const RECV = [
       say(u.x, highOf(u) + 1.9, u.z, 'Level ' + (lv | 0), '#ffe07a');
       puff(u.x, 1, u.z, 'gold', 20, 1.8, 0.09, 4);
     }
-    const c = { k: ca & 1 ? 'wood' : 'gold', n: ca >> 1 };
+    const c = ca < 0 ? { k: 'coal', n: -ca } : { k: ca & 1 ? 'wood' : 'gold', n: ca >> 1 };
     if (!nw && !f && u.carry.n && !c.n && u.task?.st === 'ret') sfx(u.carry.k === 'gold' ? 'coin' : 'log', u.x, u.z);
     if (!nw && !f && u.carry.n && !c.n && u.task?.st === 'ret')
       say(u.x, 2.6, u.z, '+' + u.carry.n, u.carry.k === 'gold' ? '#ffe07a' : '#ffd9a6');
     Object.assign(u, {
-      lv: clamp(lv | 0, 1, HERO_LV),
+      lv: clamp(lv | 0, 1, LVM()),
       xp: +xp || 0,
       free: fr | 0,
       bag: list(bag)
@@ -741,7 +793,7 @@ const RECV = [
       carry: c,
       den: LAIRS[den] ? den : null,
       raid: den < -1 ? loc(-2 - den) : undefined,
-      wk: wk > 0 && wk <= 1 ? wk : 0,
+      wk: wk > 0 && (wk <= 1 || kini.mlm) ? wk : 0,
       fury: wk === -1 && !!U[t].raH,
       agile: wk === -1 && !!U[t].swH,
       hard: wk === -1 && !!U[t].hdH,
@@ -749,9 +801,10 @@ const RECV = [
       tn: tn === 1,
       rw: [+ld || 0, +sh || 0, k, typeof den === 'string' ? +den.slice(1) || 0 : 0]
     });
+    if (kini.mlm && Array.isArray(mm)) [u.pr, u.pin, u.tg, u.bos, u.jb, u.jg] = mm;
     bindU(u);
   },
-  /* bangunan */ ([, n, ty, f0, i, j, pr, dm, lv, up, res, kind, q, ra, gq]) => {
+  /* bangunan */ ([, n, ty, f0, i, j, pr, dm, lv, up, res, kind, q, ra, gq, tl]) => {
     const t = TB[ty],
       f = loc(f0);
     if (!t || (!SIDES[f] && f !== 1) || !inn(i, j) || !inn(i + B[t].s - 1, j + B[t].s - 1)) return;
@@ -821,6 +874,10 @@ const RECV = [
       b.res = null;
     }
     if (!b.kind && V(kind)) setKind(b, kind);
+    if (tl > 1 && b.tl !== tl) {
+      b.tl = tl;
+      b.m.scale.setScalar(1 + 0.06 * (tl - 1));
+    }
     b.gq = Array.isArray(gq)
       ? list(gq[0])
           .slice(0, PAIR.length)
@@ -837,9 +894,12 @@ const RECV = [
     const r = Array.isArray(ra) ? (ra.length > 1 ? { x: +ra[0], z: +ra[1] } : refTo(ra[0])) : null;
     b.rally = r ? (r.k ? { e: r } : r) : null;
   },
-  /* kerajaan */ ([, f0, g, w, te, ro, tm, , nm, out, end, off, rt, gf, rv]) => {
+  /* kerajaan */ ([, f0, g, w, te, ro, tm, , nm, out, end, off, rt, gf, rv, hm]) => {
     const P = SIDES[loc(f0)];
     if (!P) return;
+    if (kini.mlm && Array.isArray(hm)) HARTA.forEach((k, i) => (P[k] = hm[i]));
+    P.berkah ||= {};
+    P.pilih ||= null;
     Object.assign(P, {
       rt: +rt || 0,
       rv: rv | 0,
@@ -860,7 +920,7 @@ const RECV = [
         .map(([t, lv, xp, bag]) => [
           TY[t],
           {
-            lv: clamp(lv | 0, 1, HERO_LV),
+            lv: clamp(lv | 0, 1, LVM()),
             xp: +xp || 0,
             bag: list(bag)
               .map(i => TI[i])
@@ -919,6 +979,33 @@ const RECV = [
     o.x = +x || 0;
     o.z = +z || 0;
     o.m.position.set(o.x, Math.max(-0.25, hgt(o.x, o.z)), o.z);
+  },
+  /* mode Bertahan Malam */ ([, n, f, t, sd, x, xs, mn, us, hero, A, q, peti, tw, pd, kl]) => {
+    const m = kini.mlm;
+    if (!m) return;
+    const O = l => Object.fromEntries(list(l).map(([a, v]) => [loc(a), v])),
+      dulu = [m.menang, m.usai];
+    Object.assign(m, {
+      n: n | 0,
+      f: f === 'm' ? 'm' : 's',
+      t: +t || 0,
+      sd: +sd || 0,
+      x: x | 0,
+      xs: xs | 0,
+      menang: mn ? 1 : 0,
+      usai: us ? 1 : 0,
+      hero: String(hero),
+      A: list(A).length ? O(A) : null,
+      q: list(q).flatMap(([a, c]) => Array.from({ length: Math.min(99, c | 0) }, () => [0, '', loc(a)])),
+      peti: list(peti),
+      tw: list(tw).filter(a => U[a?.[0]] && LAIRS[a[3]]),
+      pd: O(pd),
+      kl: kl | 0
+    });
+    kini.jenisMalam = m.f === 'm' ? nanti.rencana(0).k : '';
+    tandaPeta();
+    if (m.menang && !dulu[0]) nanti.hasilMalam(true);
+    else if (m.usai && !dulu[1]) nanti.hasilMalam(false);
   }
 ];
 /* pemutar gerakan di layar teman. Letak pasukan diputar sedikit di belakang kiriman host, jadi kiriman yang telat tidak membuatnya patah-patah. v = [waktu datang, telatnya terhadap kiriman sebelumnya] selama sepuluh detik terakhir, c = selisih jam di sini dengan jam host yang sedang diputar, t = jam host yang sedang diputar, T = jam kiriman terbaru. Makin tersendat sambungannya, makin panjang cadangannya, paling lama .9 detik */

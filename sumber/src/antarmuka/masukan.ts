@@ -1,14 +1,14 @@
 /* Tetikus, sentuhan, dan papan tombol. */
 import { kini, nanti } from '../inti/kini';
 import { $ } from '../inti/dasar';
-import { HERO_MAX } from '../data/hero';
+import { heroMax } from '../inti/kerajaan';
 import { clamp } from '../peta/peta';
 import { ZMAX, ZMIN, eye } from '../gambar/adegan';
 import { mends } from '../main/unit';
 import { highOf } from '../tempur/hp';
 import { bound } from '../tempur/serangan';
 import { rides } from '../main/kapal';
-import { SHIPNO, followNo, pickHero } from '../main/ikut';
+import { shipNo, followNo, pickHero } from '../main/ikut';
 import { cancelPlace, doPlace, movePlace, order } from '../main/perintah';
 import { ground, pan, pick, scr, select } from './kamera';
 
@@ -188,8 +188,8 @@ addEventListener('keydown', e => {
     if (k[0] === 'a' && k.length > 1) e.preventDefault();
   } else if (e.repeat) return;
   else if (n) {
-    if (n <= HERO_MAX) (e.shiftKey ? followNo : pickHero)(n - 1);
-    else if (n === SHIPNO && !e.shiftKey) pickHero(n - 1);
+    if (n <= heroMax()) (e.shiftKey ? followNo : pickHero)(n - 1);
+    else if (n === shipNo() && !e.shiftKey) pickHero(n - 1);
   } else if (k === 'escape') {
     if (kini.place) cancelPlace();
     else kini.sel = [];

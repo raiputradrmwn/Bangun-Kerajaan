@@ -1,6 +1,6 @@
 # Log perubahan (26 Desember 2026)
 
-Berisi tahap 4 (pantai dan layar awal) dan tahap 5 (audit). Versi sebelum audit ada di `versi/2026-12-26-tahap4`, versi sesudahnya di `versi/2026-12-26-tahap5`.
+Berisi tahap 4 (pantai dan layar awal) dan tahap 5 (audit). Salinan versi lamanya hanya ada di laptop pemilik game, tidak ikut di git.
 
 ## 1. Dunia dan layar awal (tahap 4)
 - Pantai punya buih, dan air makin gelap ke tengah laut
@@ -73,9 +73,11 @@ Menara tetap boleh menempel ke Balai, dan antar Menara tetap 6 petak. Kotak saat
 | | Sebelum audit | Sekarang |
 |---|---|---|
 | Perang 150 lawan 150, meniru HP lambat | 13 sampai 15 gambar per detik | 20 sampai 24 |
-| Perang yang sama di laptop | 199 | 194, praktis sama |
+| Perang yang sama di laptop, rata-rata 3 kali | 306 | 268, turun sekitar 12% |
 | 8 kerajaan selama 25 menit: hitungan terlama | 10,4 milidetik | 11,4 milidetik |
 | Unduhan, tanpa font | 545 KB | 557 KB |
+
+Di laptop angkanya turun, tetapi masih jauh di atas 60 gambar per detik. Di HP lambat, perang sebesar itu belum mulus. Angka laptop berubah-ubah tergantung kesibukan laptopnya, jadi yang dibandingkan hanya pengukuran yang bergantian.
 
 Batas supaya tidak terasa patah adalah 16 milidetik, dan selama 25 menit itu tidak ada yang melewatinya. Saat 100 pasukan baru diperintah, satu dari lima percobaan sempat 16,2 milidetik.
 

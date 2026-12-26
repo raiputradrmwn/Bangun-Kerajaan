@@ -37,7 +37,7 @@ const untuk = (f, fn) => {
   lewat = n => {
     if (kini.dry[n] !== 1) return false;
     const o = kini.occ[n];
-    return !o || (o.pg && (!o.done || sisi === -2 || (o.type === 'gate' && sisi >= 0 && mates(o.foe || 0, sisi))));
+    return !o || o.inj || (o.pg && (!o.done || sisi === -2 || (o.type === 'gate' && sisi >= 0 && mates(o.foe || 0, sisi))));
   },
   BD = 0.27,
   muat = (x, z) => {
@@ -299,7 +299,7 @@ const root = (P, a) => {
       const o = occ[n],
         kiri = i ? lab[n - 1] : 0;
       if (++i === N) i = 0;
-      if (dry[n] !== 1 || (o && !(o.pg && !o.done))) {
+      if (dry[n] !== 1 || (o && !o.inj && !(o.pg && !o.done))) {
         lab[n] = 0;
         continue;
       }

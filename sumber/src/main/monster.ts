@@ -226,9 +226,11 @@ const slain = u => {
   const d = U[u.type],
     XP = Math.round(d.xp * (u.wk || 1)),
     n = Math.round(10 + d.r * 24),
-    got = (d.nil || (u.raid != null && Math.random() >= nanti.RAID.drop) || (u.wk && Math.random() >= u.wk) ? [] : haul(d.rk)).filter(t =>
-      lay(t, u.x, u.z)
-    ),
+    got = (
+      d.nil || (u.raid != null && Math.random() >= (kini.mlm ? (u.bos ? 1 : 0.1) : nanti.RAID.drop)) || (u.wk && Math.random() >= u.wk)
+        ? []
+        : haul(d.rk)
+    ).filter(t => lay(t, u.x, u.z)),
     by = u.last?.foe > 1 ? u.last.foe : 0,
     drop = got.length ? ` dan menjatuhkan ${listing(got.map(t => ITEM[t].n))}` : '',
     /* penjaga terakhir sebuah tambang */ g = u.den != null ? LAIRS[u.den][3] : null,
@@ -247,14 +249,17 @@ const slain = u => {
   ); /* yang dikalahkan pihak lain hanya diberitahukan kalau ada pasukan pemain di dekatnya */
   if (by && (RK[d.rk].t || got.length) && kini.units.some(o => !o.foe && !o.duel && Math.hypot(o.x - u.x, o.z - u.z) <= 20))
     tellTo(0, `${d.n} rank ${d.rk} dikalahkan ${sideN(by)}${drop}.`, 5);
-  if (RK[d.rk].t || d.pack < 2 || got.length || bebas)
+  if (u.raid != null && kini.mlm) nanti.upah(u, by, got);
+  else if (RK[d.rk].t || d.pack < 2 || got.length || bebas)
     tellTo(
       by,
       `${d.n} rank ${d.rk} tumbang${drop}. ${cries(u) ? `Tangisannya memanggil ${cryL(d)}. ` : ''}` +
         (kini.units.some(o => U[o.type].hero && (o.foe || 0) === by && !o.duel && !o.ship && Math.hypot(o.x - u.x, o.z - u.z) <= XPR)
           ? `${fmt(XP)} XP untuk hero di dekatnya.`
           : `Tidak ada hero dalam ${XPR} petak, jadi XP-nya hilang.`) +
-        (bebas ? ' Tambangnya sekarang bebas: pilih tambangnya, lalu tekan Bangun Balai di sini.' : ''),
+        (bebas
+          ? ' Tambangnya sekarang bebas: pilih tambangnya, lalu tekan ' + (kini.mlm ? 'Bangun Pos Tambang' : 'Bangun Balai di sini') + '.'
+          : ''),
       bebas ? 7 : 5
     );
   giveXp(u.x, u.z, XP, by);

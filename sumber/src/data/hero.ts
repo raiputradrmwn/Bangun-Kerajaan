@@ -76,6 +76,8 @@ const HERO_MAX = 2,
     9: { xp: 2200, slot: 3 },
     10: { xp: 2700, slot: 4 }
   };
+/* level 11 sampai 20 hanya bisa dicapai di mode Bertahan Malam */
+for (let l = 11; l <= 20; l++) HX[l] = { xp: HX[l - 1].xp + 500 + (l - 11) * 100, slot: 4 };
 nanti.skLv = skLv;
 
 export { HERO_LV, HERO_MAX, HX, KIN, KINS, LEND, SKILL, SK_LV, XPR, skLv };

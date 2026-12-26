@@ -87,7 +87,8 @@ const flood = (i, j, n) => {
   return Q.length >= n ? Q.slice(0, n) : null;
 };
 /* tempat munculnya: tanah lapang yang jalannya tersambung ke kota di x, z, jauh dari pasukan, bangunan, dan sarang */
-const raidSpot = (x, z, n) => {
+/* a0 = arah yang diminta (0 sampai 7, lihat ARAH), kosong = arah mana saja */
+const raidSpot = (x, z, n, a0?) => {
   const a = freeNear(x, z);
   if (!a) return null;
   for (const [lo, hi, g, l] of kini.N > 100
@@ -100,7 +101,7 @@ const raidSpot = (x, z, n) => {
         [15, 45, 9, 0]
       ])
     for (let q = 0; q < 60; q++) {
-      const r = Math.random() * 2 * PI,
+      const r = a0 == null ? Math.random() * 2 * PI : ((a0 + Math.random() - 0.5) * PI) / 4,
         d = lo + Math.random() * (hi - lo),
         i = Math.floor(x + Math.cos(r) * d),
         j = Math.floor(z + Math.sin(r) * d);
@@ -327,9 +328,16 @@ const roamRaid = (u, dt) => {
   }
   if (u.task) return;
   const f = u.raid,
-    l = kini.blds.filter(o => (o.foe || 0) === f && !o.duel && !o.pg);
+    l = kini.blds.filter(o => (o.foe || 0) === f && !o.duel && !o.pg && !o.kc);
   if (!l.length) return;
-  const t = u.rf ? pickOf(l) : nearest(u, l);
+  const t = u.rf
+    ? pickOf(l)
+    : (u.inc &&
+        nearest(
+          u,
+          l.filter(b => u.inc.includes(b.type))
+        )) ||
+      nearest(u, l);
   u.task = { t: 'move', rd: 1 };
   kini.reach1 = 20000;
   go(u, box(t), 1, false);
@@ -351,13 +359,16 @@ const vanish = u => {
 nanti.vanish = vanish;
 
 export {
+  ARAH,
   FOLK,
   RAID,
   crews,
   folksOf,
+  homeOf,
   pickOf,
   raidR,
   raidSoon,
+  raidSpot,
   raidT,
   raiders,
   recast,

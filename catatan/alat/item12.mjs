@@ -1,0 +1,3 @@
+// Memeriksa keterangan semua item untuk semua jenis pasukan: tidak boleh ada undefined atau NaN. Pakai: node item12.mjs <html>
+import {buka} from './peramban.mjs';const{halaman,tutup}=await buka({jam:true});
+try{const p=await halaman(process.argv[2]);console.log(await p.ev(`(()=>{const o=[];let n=0;for(const t in rts.ITEM){for(const w of [undefined,...Object.keys(rts.U)]){n++;try{const s=rts.nanti.itemT(t,w);if(/undefined|NaN|null/.test(s))o.push(t+'/'+w+': '+s)}catch(e){o.push(t+'/'+w+' GAGAL '+e.message)}}}return n+' keterangan, '+Object.keys(rts.ITEM).length+' item, salah: '+o.length+' '+o.slice(0,6).join(' | ')})()`))}finally{await tutup()}

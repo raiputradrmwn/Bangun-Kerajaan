@@ -968,6 +968,89 @@ const mesh = (g, m = MAT) => {
   return o;
 };
 /* bagian atas tiap upgrade Menara Jaga: y = letaknya, h = tinggi menaranya, p = asal tembakannya [jarak dari tengah, tinggi], aim = menghadap sasaran (yang lain berputar pelan) */
+/* ===== ITEM MODE BERTAHAN MALAM ===== sebagian berbentuk sendiri, sebagian memakai bentuk item lain dengan warna lain. warnai = warna k dicampur sebanyak v, terang gelapnya tetap */
+const warnai = (g, k, v = 0.75) => {
+  const o = g.clone(),
+    a = g.attributes.color.clone(),
+    t = col(k),
+    n = (t.r + t.g + t.b) / 3 || 1;
+  for (let i = 0; i < a.count; i++) {
+    const l = (a.getX(i) + a.getY(i) + a.getZ(i)) / 3 / n;
+    a.setXYZ(i, a.getX(i) * (1 - v) + t.r * l * v, a.getY(i) * (1 - v) + t.g * l * v, a.getZ(i) * (1 - v) + t.b * l * v);
+  }
+  o.setAttribute('color', a);
+  return o;
+};
+{
+  const tor = (r, t, n = 18) => new T.TorusGeometry(r, t, 7, n),
+    LG = 'logam',
+    N0: [number, number, number] = [0, 0, 0],
+    N1 = [1, 1, 1];
+  Object.assign(GEO, {
+    tombak: mk([
+      [cy(0.035, 0.035, 1.25, 6), c.log, [-0.42, 0, 0], [0, 0, -0.62]],
+      [cone(0.11, 0.4, 4), c.steel, [0.3, 1, 0], [0, 0, -0.62], N1, LG],
+      [cy(0.07, 0.07, 0.1, 6), c.red, [0.24, 0.9, 0], [0, 0, -0.62]]
+    ]),
+    kapak: mk([
+      [cy(0.045, 0.05, 1.15, 6), c.log, [-0.3, 0, 0], [0, 0, -0.45]],
+      [cy(0.36, 0.36, 0.07, 14).rotateX(PI / 2), c.steel, [0.3, 0.88, 0], N0, [0.75, 1, 1], LG],
+      [cy(0.24, 0.24, 0.09, 14).rotateX(PI / 2), '#8b5a3a', [0.12, 0.84, 0]],
+      [ico(0.08), c.gold, [0.22, 1.05, 0]]
+    ]),
+    palu: mk([
+      [cy(0.05, 0.055, 1, 6), '#5a3a22', [-0.26, 0, 0], [0, 0, -0.4]],
+      [bx(0.72, 0.36, 0.38), '#7f8ea3', [0.2, 0.8, 0], [0, 0, -0.4], N1, LG],
+      [bx(0.12, 0.42, 0.44), c.gold, [0.12, 0.76, 0], [0, 0, -0.4], N1, LG],
+      [ico(0.11), '#8fe3ff', [0.24, 1.04, 0.2]]
+    ]),
+    perisai: mk([
+      [cy(0.5, 0.5, 0.09, 8).rotateX(PI / 2), c.steel, [0, 0.55, 0], N0, N1, LG],
+      [cy(0.4, 0.4, 0.13, 8).rotateX(PI / 2), '#8a5a34', [0, 0.55, 0], N0, N1, 'papan'],
+      [ico(0.13), c.gold, [0, 0.55, 0.12]]
+    ]),
+    tameng: mk([
+      [cy(0.54, 0.54, 0.1, 6).rotateX(PI / 2), '#a83524', [0, 0.58, 0], N0, [0.86, 1.1, 1], LG],
+      [cy(0.42, 0.42, 0.14, 6).rotateX(PI / 2), '#d14a30', [0, 0.58, 0], N0, [0.86, 1.1, 1], LG],
+      ...[-1, 0, 1].map(x => [cone(0.07, 0.26, 5), '#ffe0a0', [x * 0.2, 0.86, 0.06], [0.3, 0, -x * 0.4]]),
+      [ico(0.12), '#ffb12e', [0, 0.52, 0.13]]
+    ]),
+    cincin: mk([
+      [tor(0.33, 0.075), c.gold, [0, 0.38, 0], N0, N1, LG],
+      [ico(0.17), '#59d08a', [0, 0.8, 0]]
+    ]),
+    gelang: mk([
+      [tor(0.4, 0.13), '#8f897e', [0, 0.52, 0], N0, N1, 'batuan'],
+      ...[0, 1, 2, 3].map(i => [ico(0.1), '#c9a15c', [Math.cos(i * 1.57 + 0.78) * 0.4, 0.52 + Math.sin(i * 1.57 + 0.78) * 0.4, 0.12]])
+    ]),
+    kalung: mk([
+      [tor(0.4, 0.035, 22), '#cdb7ff', [0, 0.66, 0], N0, N1, LG],
+      [new T.OctahedronGeometry(0.2), '#7a52d6', [0, 0.18, 0.02], N0, [0.8, 1.2, 0.6]]
+    ]),
+    ramuan: mk([
+      [ico(0.36, 1), '#5fc46a', [0, 0.36, 0]],
+      [cy(0.11, 0.14, 0.3, 8), '#d9f3df', [0, 0.64, 0]],
+      [cy(0.13, 0.12, 0.13, 8), '#a9703f', [0, 0.92, 0]]
+    ]),
+    jimat: mk([
+      [tor(0.3, 0.03, 18), '#a9703f', [0, 0.78, 0]],
+      [ico(0.26), '#2b2e36', [0, 0.3, 0]],
+      [ico(0.12), '#ff7a2e', [0.04, 0.32, 0.17]]
+    ])
+  });
+  const D: [string, string, string, number?][] = [
+    ['panahes', 'arrows', '#6fc4ff'],
+    ['busurapi', 'quiver', '#ff7a33', 0.6],
+    ['tongkatapi', 'staff', '#ff6a2e'],
+    ['kitab', 'tome', '#ffd36a'],
+    ['sepatu', 'boots', '#7fd6ff'],
+    ['jubah', 'robe', '#5a4aa8'],
+    ['taring', 'fang3', '#ff5340', 0.55],
+    ['mahkota', 'crown', '#fff0b8', 0.6]
+  ];
+  for (const [t, a, k, v] of D) GEO[t] = warnai(GEO[a], k, v);
+}
+
 const TOP = {
     bow: { y: 2.65, h: 4.1, p: [0.5, 3], aim: 1 },
     cannon: { y: 2.68, h: 3.5, p: [1, 3.4], aim: 1 },

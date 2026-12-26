@@ -1,5 +1,5 @@
 /* Menyalakan permainan. */
-import { kini } from './inti/kini';
+import { kini, nanti } from './inti/kini';
 import { $ } from './inti/dasar';
 import { B, HL, HO, MW, PACE, PAIR, TW, UP, UPS, UW, gunOf, gunR, hitT, kindOf } from './data/bangunan';
 import { MONS, RK, TIER, U, WITH, brood, lives, per } from './data/unit';
@@ -11,6 +11,11 @@ import { R } from './gambar/render';
 import { GEO, TOP, mesh, unitModel } from './gambar/model';
 import { ICON, cam, eye, scene } from './gambar/adegan';
 import { setMap } from './gambar/panggung';
+import * as M from './main/malam';
+import * as K from './main/pekerjaan';
+import * as G from './main/regu';
+import * as TP from './main/tempa';
+import { TEMPA } from './data/malam';
 import { search, tersambung, untuk } from './peta/jalur';
 import { nearTree, nextTree, popCap, popUsed, turn } from './main/sumberdaya';
 import { AU, SND } from './suara/suara';
@@ -175,6 +180,15 @@ const start = d => {
   requestAnimationFrame(frame);
 };
 window.rts = {
+  malam: M,
+  kerja: K,
+  regu: G,
+  tempa: TP,
+  TEMPA,
+  nanti,
+  get mlm() {
+    return kini.mlm;
+  },
   cmdOut,
   worn,
   give,

@@ -3,9 +3,9 @@ import { kini, nanti } from '../inti/kini';
 import * as T from 'three';
 import { fmt } from '../inti/dasar';
 import { U, per } from '../data/unit';
-import { HERO_LV, HERO_MAX, HX, KIN, SKILL, XPR } from '../data/hero';
+import { HX, KIN, SKILL, XPR } from '../data/hero';
 import { ITEM } from '../data/item';
-import { XPK, ally, owner, purse, topLv } from '../inti/kerajaan';
+import { XPK, ally, berkah, heroMax, owner, purse, topLv } from '../inti/kerajaan';
 import { GEO } from '../gambar/model';
 import { scene } from '../gambar/adegan';
 import { puff } from '../gambar/partikel';
@@ -54,7 +54,9 @@ const heroDown = u => {
   const p = priceOf(u.type, u.foe);
   tell(
     u,
-    `${nameOf(u)} gugur${lost.length ? ` dan menjatuhkan ${listing(lost.map(t => ITEM[t].n))}` : ''}. Bangkitkan di Altar Hero: ${costT(p)}, ${p.time} detik.`,
+    kini.mlm
+      ? `${nameOf(u)} gugur. Ia kembali saat fajar.`
+      : `${nameOf(u)} gugur${lost.length ? ` dan menjatuhkan ${listing(lost.map(t => ITEM[t].n))}` : ''}. Bangkitkan di Altar Hero: ${costT(p)}, ${p.time} detik.`,
     6
   );
 };
@@ -208,7 +210,7 @@ const giveXp = (x, z, n, f = 0) => {
         u => U[u.type].hero && (u.foe || 0) === f && !u.duel && !u.ship && u.lv < topLv(f) && Math.hypot(u.x - x, u.z - z) <= XPR
       );
   for (const u of l) {
-    const v = Math.round(n / l.length);
+    const v = Math.round((n / l.length) * (1 + berkah('guru', f) / 100));
     u.xp += v;
     say(u.x, highOf(u) + 1.4, u.z, `+${v} XP`, '#d9c8ff');
     lvUp(u);
@@ -217,22 +219,22 @@ const giveXp = (x, z, n, f = 0) => {
 nanti.giveXp = giveXp;
 
 /* tombol coba di menu Data: hero naik satu level tanpa berburu. Bisa sejak heronya dipanggil, tanpa syarat level Balai, dan skill bawaannya ikut naik */
-const canLv = u => u.k === 'unit' && U[u.type].hero && !u.foe && !u.duel && u.lv < HERO_LV,
+const canLv = u => u.k === 'unit' && U[u.type].hero && !u.foe && !u.duel && u.lv < topLv(),
   lvNow = u => {
     u.xp = Math.max(u.xp, HX[u.lv + 1].xp);
     lvUp(u);
   };
-const xpT = u => (!U[u.type].hero ? '' : u.lv < HERO_LV ? `, XP ${fmt(u.xp)}/${fmt(HX[u.lv + 1].xp)}` : ', level maksimal');
+const xpT = u => (!U[u.type].hero ? '' : u.lv < topLv(u.foe) ? `, XP ${fmt(u.xp)}/${fmt(HX[u.lv + 1].xp)}` : ', level maksimal');
 const altarT = () => {
   const p = picked(),
     f = p.filter(t => heroSt(t) === 'fallen'),
     l = a => listing(a.map(t => U[t].n));
   return f.length
     ? `${l(f)} gugur. Bisa dibangkitkan dengan level yang sama`
-    : p.length >= HERO_MAX
+    : p.length >= heroMax()
       ? `Hero terpilih: ${l(p)}. Tidak bisa diganti`
       : p.length
-        ? `Masih bisa memilih ${HERO_MAX - p.length} hero lagi, setelah itu tidak bisa diganti`
+        ? `Masih bisa memilih ${heroMax() - p.length} hero lagi, setelah itu tidak bisa diganti`
         : 'Hero pertama gratis dan langsung datang, tetapi tetap memakan populasi';
 };
 

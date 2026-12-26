@@ -87,7 +87,7 @@ const stepBots = dt => {
 kini.fq = 0;
 const alive = () => Object.keys(SIDES).filter(f => !SIDES[f].out),
   stepFate = dt => {
-    if ((kini.fq -= dt) > 0 || MAPS[kini.MAPK].spawns.length < 2) return;
+    if (kini.mlm || (kini.fq -= dt) > 0 || MAPS[kini.MAPK].spawns.length < 2) return;
     kini.fq = 1;
     const on = new Set();
     for (const u of kini.units) if (!u.duel && (U[u.type].pop !== 0 || U[u.type].crew)) on.add(u.foe || 0);
@@ -110,7 +110,7 @@ const think = b => {
     L = kini.blds.filter(o => o.foe === b.foe);
   /* W.off = pekerja yang sedang menjadi Rakyat Bersatu: tetap dihitung supaya tidak dilatih penggantinya */ W.off = 0;
   for (const u of kini.units)
-    if (u.foe === b.foe) {
+    if (u.foe === b.foe && !u.jg) {
       if (u.type === 'folk') W.off++;
       else (u.type === 'worker' ? W : A).push(u);
     }
@@ -118,7 +118,7 @@ const think = b => {
   sortie(b, L, A);
 };
 /* kekuatan tempur gabungan daftar l (unit atau menara): akar dari total HP kali total kerusakan per detik, jadi dua kali pasukan = dua kali kekuatan */
-const might = l => {
+const might: (l: any) => number = (nanti.might = l => {
   let h = 0,
     d = 0;
   for (const u of l) {
@@ -136,7 +136,7 @@ const might = l => {
       (q.hero ? 1.25 : 1);
   }
   return Math.sqrt(h * d);
-};
+});
 /* tempat untuk bangunan jenis t: [i, j], atau null. m = tambang yang mau diberi Balai baru. Bangunannya tidak boleh menutup jalan atau membuat petak yang terkurung */
 const poolA = new Uint32Array(N2),
   poolB = new Uint32Array(N2),
@@ -253,7 +253,7 @@ const manage = (b, L, W, A) => {
     lim = b.l > 1 ? 2 : 1,
     does = t => W.filter(u => u.task?.t === t);
   /* pekerja: empat ke tambang dulu, dua menebang, lalu tambang dipenuhi lima orang dan sisanya menebang */
-  const my = kini.mines.filter(m => m.gold > 0 && halls.some(h => gapTo(m, h.i, h.j, h.s) <= hallR())),
+  const my = kini.mines.filter(m => m.gold > 0 && m.kind !== 'coal' && halls.some(h => gapTo(m, h.i, h.j, h.s) <= hallR())),
     at = m => does('gold').filter(u => u.task.mine === m).length;
   for (const u of W) {
     if (u.task || u.ship) continue;
@@ -500,6 +500,7 @@ const planOf = (b, A) => {
       const d = far(m.i + 2, m.j + 2);
       if (
         m.n < MAPS[kini.MAPK].spawns.length ||
+        m.kind === 'coal' ||
         m.gold <= 0 ||
         d > 130 ||
         d > s ||
@@ -657,8 +658,14 @@ const sortie = (b, L, A) => {
       return;
     }
   }
+  /* mode Bertahan Malam: pulang sebelum senja dan menjaga kota sampai pagi */
+  const gelap = kini.mlm && (kini.mlm.f === 'm' || kini.mlm.t - now < 40);
+  if (gelap && m.q && m.s !== 'back' && m.s !== 'home') {
+    home(true);
+    return;
+  }
   if (m.s === 'home') {
-    /* menunggu raid di kota */ if (raidSoon(b.foe, 75) || kini.units.some(u => u.raid === b.foe)) return;
+    /* menunggu raid di kota */ if (gelap || raidSoon(b.foe, 75) || kini.units.some(u => u.raid === b.foe)) return;
     if (now < BOTT.hunt || now < b.nh || !A.some(u => U[u.type].hero)) return;
     let l = A.filter(u => !u.ship && D(u, ...b.at) < 30);
     if (!l.length) return;

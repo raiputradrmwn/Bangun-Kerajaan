@@ -1,8 +1,7 @@
 /* Nomor hero dan perintah ikuti. */
 import { kini, nanti } from '../inti/kini';
 import { U } from '../data/unit';
-import { HERO_MAX } from '../data/hero';
-import { S, guest, isBot, owner, tune } from '../inti/kerajaan';
+import { S, guest, heroMax, isBot, owner, tune } from '../inti/kerajaan';
 import { clamp, free, idx } from '../peta/peta';
 import { go, los, mid } from '../peta/jalur';
 import { toast } from '../antarmuka/pesan';
@@ -15,9 +14,9 @@ import { heroSt, heroes } from './hero';
    numbered = hero bernomor, urut dari yang pertama kali dipanggil: t = jenisnya, u = unitnya (null selama gugur). Nomor yang masih kosong diisi contoh hero dari menu Data */
 const numbered = () => {
   const l = Object.keys(S.roster)
-    .slice(0, HERO_MAX)
+    .slice(0, heroMax())
     .map(t => ({ t, u: heroes().find(u => u.type === t) || null }));
-  for (const u of kini.units) if (l.length < HERO_MAX && u.free === 2 && U[u.type].hero && !u.foe && !u.duel) l.push({ t: u.type, u });
+  for (const u of kini.units) if (l.length < heroMax() && u.free === 2 && U[u.type].hero && !u.foe && !u.duel) l.push({ t: u.type, u });
   return l;
 };
 const noHero = (i, o) =>
@@ -31,7 +30,7 @@ const noHero = (i, o) =>
         : U[o.t].n + ' gugur. Bangkitkan di Altar Hero.'
   );
 /* nomor SHIPNO di bar hero dan di keyboard = Kapal Udara, juga selama heronya belum dua */
-const SHIPNO = 3,
+const shipNo = () => (kini.mlm ? 5 : 3),
   myShip = () => kini.units.find(u => U[u.type].hold && !u.foe && !u.duel) || null;
 /* memilih u. Kamera pindah kalau u di luar layar, atau kalau ia sudah terpilih */
 const toUnit = u => {
@@ -43,7 +42,7 @@ const toUnit = u => {
 };
 /* memilih hero nomor i (mulai dari 0), atau Kapal Udara di nomor SHIPNO */
 const pickHero = i => {
-  if (i === SHIPNO - 1) {
+  if (i === shipNo() - 1) {
     const s = myShip();
     if (s) toUnit(s);
     else toast(`Belum ada ${U.airship.n}. Latih di Barak, butuh Balai level ${U.airship.lv}.`);
@@ -188,4 +187,4 @@ const stepFollow = (u, dt) => {
   }
 };
 
-export { SHIPNO, follow, followNo, led, marching, myShip, numbered, pickHero, stepFollow, tie, troops };
+export { shipNo, follow, followNo, led, marching, myShip, numbered, pickHero, stepFollow, tie, troops };

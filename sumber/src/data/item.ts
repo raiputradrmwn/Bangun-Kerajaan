@@ -1,4 +1,5 @@
 /* Data item dan peluang jatuhnya. */
+import { kini } from '../inti/kini';
 
 /* item untuk hero dan pasukan, dijatuhkan monster (LOOT). cls = kelasnya, satu pembawa hanya bisa membawa satu senjata, satu armor, dan UNIQ_MAX pasif unik yang efeknya berbeda (lihat fxOf). tr = tiernya di TR (k = warnanya, d = penjelasan di bagan item). hp = tambahan HP maksimum, vamp = HP yang pulih tiap serangan dasar, pow = tambahan serangan, arm = kerusakan yang ditahan dari tiap serangan yang diterima, asp = jeda serangan berkurang (detik), run = tambahan kecepatan jalan (1 = kecepatan normal), far = tambahan jarak serangan (petak), eva = peluang (%) menghindari satu serangan sepenuhnya, cdr = jeda pemulihan berkurang (detik), plus = tambahan jumlah unit yang disembuhkan, dur = tambahan lama Daya Sihir dan Perisai Tabib (detik). fit = pembawa yang paling cocok: nilainya dikali mul, dan hanya mereka yang mendapat plus (unit) dan xarm (tahanan, ditambahkan ke arm). only = yang mendapat efeknya, tanpa only berarti semua pembawa item. Hero di luar only tidak bisa membawanya, pasukan bisa tetapi tanpa efek. to = kolom yang hanya berlaku untuk pembawa tertentu. amp = semua skill hero lebih kuat sekian persen tiap level heronya, powL = tambahan serangan tiap level heronya. aura = jangkauan aura (petak): pembawanya serta semua hero dan pasukan sepihak di dalamnya mendapat aPow serangan dan aArm tahanan. hero = pasukan tidak bisa membawanya sama sekali. shop = hanya dijual di Toko Item seharga g emas, tidak pernah dijatuhkan monster */
 const UNIQ_MAX = 2,
@@ -83,6 +84,88 @@ const UNIQ_MAX = 2,
       g: 200,
       fit: ['mage', 'priest', 'sage', 'healer'],
       only: ['mage', 'priest', 'sage', 'healer']
+    },
+    /* hanya di mode Bertahan Malam (mlm). tp = ditempa di Pandai Besi, tidak pernah jatuh dari monster atau peti */
+    gelang: { n: 'Gelang Batu', tr: 'normal', cls: 'uniq', hp: 100, mlm: 1 },
+    ramuan: { n: 'Ramuan Tangkas', tr: 'normal', cls: 'uniq', asp: 0.15, mlm: 1 },
+    cincin: { n: 'Cincin Pemburu', tr: 'elite', cls: 'uniq', asp: 0.2, mlm: 1 },
+    panahes: { n: 'Panah Es', tr: 'elite', cls: 'weapon', pow: 1, mul: 2, mlm: 1, fit: ['hunter'], only: ['archer', 'hunter'] },
+    kitab: { n: 'Kitab Fajar', tr: 'elite', cls: 'weapon', asp: 0.3, mlm: 1, fit: ['healer', 'priest'], only: ['healer', 'priest'] },
+    sepatu: { n: 'Sepatu Angin', tr: 'epic', cls: 'uniq', run: 0.2, mlm: 1 },
+    kalung: { n: 'Kalung Bayangan', tr: 'epic', cls: 'uniq', eva: 9, mlm: 1 },
+    kapak: { n: 'Kapak Perang', tr: 'epic', cls: 'weapon', pow: 1.5, mul: 2, mlm: 1, fit: ['knight'], only: ['soldier', 'knight'] },
+    tongkatapi: { n: 'Tongkat Api', tr: 'epic', cls: 'weapon', pow: 1.5, mul: 2, mlm: 1, fit: ['sage'], only: ['mage', 'sage'] },
+    jubah: { n: 'Jubah Malam', tr: 'epic', cls: 'armor', arm: 1, hp: 140, mlm: 1 },
+    taring: { n: 'Taring Naga', tr: 'legend', cls: 'uniq', vamp: 7, mlm: 1, hero: 1, only: ['knight', 'hunter', 'sage', 'healer'] },
+    mahkota: {
+      n: 'Mahkota Fajar',
+      tr: 'legend',
+      cls: 'uniq',
+      aura: 8,
+      aPow: 1.5,
+      aArm: 0.5,
+      mlm: 1,
+      hero: 1,
+      only: ['knight', 'hunter', 'sage', 'healer']
+    },
+    tombak: {
+      n: 'Tombak Baja',
+      tr: 'normal',
+      cls: 'weapon',
+      pow: 0.8,
+      mlm: 1,
+      tp: 1,
+      fit: ['soldier', 'knight'],
+      only: ['soldier', 'knight']
+    },
+    busurapi: {
+      n: 'Busur Api',
+      tr: 'normal',
+      cls: 'weapon',
+      pow: 0.8,
+      mlm: 1,
+      tp: 1,
+      fit: ['archer', 'hunter'],
+      only: ['archer', 'hunter']
+    },
+    perisai: {
+      n: 'Perisai Besi',
+      tr: 'normal',
+      cls: 'armor',
+      arm: 0.8,
+      mlm: 1,
+      tp: 1,
+      fit: ['soldier', 'knight', 'archer', 'hunter', 'mage', 'sage', 'healer']
+    },
+    jimat: {
+      n: 'Jimat Bara',
+      tr: 'elite',
+      cls: 'uniq',
+      hp: 180,
+      mlm: 1,
+      tp: 1,
+      fit: ['soldier', 'knight', 'archer', 'hunter', 'mage', 'sage', 'healer']
+    },
+    tameng: {
+      n: 'Tameng Naga',
+      tr: 'epic',
+      cls: 'armor',
+      arm: 1.6,
+      hp: 80,
+      mlm: 1,
+      tp: 1,
+      fit: ['knight', 'soldier', 'hunter', 'sage', 'healer']
+    },
+    palu: {
+      n: 'Palu Petir',
+      tr: 'epic',
+      cls: 'weapon',
+      pow: 2,
+      mlm: 1,
+      tp: 1,
+      hero: 1,
+      fit: ['knight', 'hunter', 'sage', 'healer'],
+      only: ['knight', 'hunter', 'sage', 'healer']
     }
   };
 /* ===== ITEM +1 ===== dua item yang sama digabung menjadi satu yang lebih kuat. Tiap tambahan menaikkan angkanya PLUS_P (dari angka aslinya), paling tinggi +PLUS_MAX. Jenisnya ditulis seperti 'sword+1', dan datanya ikut di ITEM tetapi tidak ikut terhitung di Object.keys, jadi bagan, toko, dan peluang jatuh tetap memakai item dasarnya.
@@ -135,7 +218,7 @@ const lootSum = o => Object.keys(TR).reduce((a, t) => a + o[t], 0),
       q = Math.random() * 100;
     for (let n = q < o.x3 ? 3 : q < o.x3 + o.x2 ? 2 : 1; n--;) {
       const t = lootTier(o),
-        c = Object.keys(ITEM).filter(k => ITEM[k].tr === t && !ITEM[k].shop && !l.includes(k));
+        c = Object.keys(ITEM).filter(k => ITEM[k].tr === t && !ITEM[k].shop && !ITEM[k].tp && (kini.mlm || !ITEM[k].mlm) && !l.includes(k));
       if (c.length) l.push(c[Math.floor(Math.random() * c.length)]);
     }
     return l;

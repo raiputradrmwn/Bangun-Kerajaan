@@ -1,8 +1,9 @@
 /* Perintah dasar unit dan pekerjaan pekerja. */
+import { KAPAK, MLM } from '../data/malam';
 import { kini, nanti } from '../inti/kini';
 import { HL } from '../data/bangunan';
 import { U, dec } from '../data/unit';
-import { NET, hostile, purse, tune } from '../inti/kerajaan';
+import { NET, berkah, hostile, purse, tune } from '../inti/kerajaan';
 import { free, idx, inn } from '../peta/peta';
 import { PI, unitModel } from '../gambar/model';
 import { tampil } from '../gambar/pasukan';
@@ -41,7 +42,7 @@ const toDrop = u => {
 const gold = (u, m) => {
   leave(u);
   u.task = { t: 'gold', mine: m, st: 'go' };
-  if (u.carry.n && u.carry.k === 'gold') toDrop(u);
+  if (u.carry.n && u.carry.k !== 'wood') toDrop(u);
   else go(u, box(m), 1);
 };
 const wood = (u, t) => {
@@ -55,11 +56,50 @@ const wood = (u, t) => {
   else go(u, box(t), 1, true);
 };
 /* memperbaiki dan membangun: pekerja ingat kegiatan terakhirnya (back: menambang atau menebang, dan membangun kalau sedang memperbaiki) dan kembali ke situ setelah selesai. Sesudah membangun: lihat nextJob */
+/* menggarap sawah b: berdiri di tepinya, emasnya masuk sendiri */
+const tani = (u, b) => {
+  leave(u);
+  u.task = { t: 'tani', b, st: 'go' };
+  u.t = 0;
+  go(u, box(b), 1, true);
+};
+/* membuka lahan: menebang semua pohon dalam lingkaran L = {x, z, r}. Lebih cepat bersih karena tidak bolak-balik, tetapi kayunya sedikit */
+const lahan = (u, L, back?) => {
+  const n = new Map();
+  for (const o of kini.units) if (o !== u && o.task?.lh && o.task.tree) n.set(o.task.tree, (n.get(o.task.tree) || 0) + 1);
+  let t = null,
+    m = 1e9;
+  for (const o of kini.trees) {
+    if (o.dead || Math.hypot(o.x - L.x, o.z - L.z) > L.r) continue;
+    const d = Math.hypot(o.x - u.x, o.z - u.z) + 6 * (n.get(o) || 0) + (o === u.buntu ? 99 : 0);
+    if (d < m) {
+      m = d;
+      t = o;
+    }
+  }
+  const b = back === undefined ? (u.task?.lh ? u.task.back : jobOf(u)) : back;
+  leave(u);
+  if (!t) {
+    resume(u, /^(gold|wood|tani|build)$/.test(b?.t) && !b.lh ? b : null);
+    return false;
+  }
+  u.task = { t: 'wood', tree: t, st: 'go', lh: L, back: b?.lh ? null : b };
+  go(u, box(t), 1, true);
+  return true;
+};
 const job = (t, u, b) => {
     const p = jobOf(u),
       q = p?.t === 'fix' ? p.back : p,
       back =
-        t === 'build' ? (q?.t === 'build' ? q.back : /^(gold|wood)$/.test(q?.t) ? q : null) : /^(gold|wood|build)$/.test(q?.t) ? q : null;
+        t === 'build'
+          ? q?.t === 'build'
+            ? q.back
+            : /^(gold|wood|tani)$/.test(q?.t)
+              ? q
+              : null
+          : /^(gold|wood|tani|build)$/.test(q?.t)
+            ? q
+            : null;
     leave(u);
     u.task = { t, b, st: 'go', back, n: 0 };
     walkTo(u, b);
@@ -121,7 +161,7 @@ const flee = (u, by) => {
     y = U[u.type].shy,
     lo = y || RUN.lo,
     hi = y || RUN.hi;
-  if (u.hid || u.ship || u.duel || (k && !r && !(y ? k.t === 'fol' : /^(gold|wood|build|fix)$/.test(k.t)))) return;
+  if (u.hid || u.ship || u.duel || (k && !r && !(y ? k.t === 'fol' : /^(gold|wood|tani|build|fix)$/.test(k.t)))) return;
   const p = r && u.path?.[u.path.length - 1],
     D = Math.min(Math.max(RUN.max, lo), lo + Math.random() * (hi - lo) + (p ? Math.hypot(p[0] - u.x, p[1] - u.z) : 0)),
     dx = u.x - by.x,
@@ -159,6 +199,8 @@ const onJob = (u, k) => {
     return;
   }
   if (k.t === 'gold') gold(u, k.mine);
+  else if (k.t === 'tani') kini.blds.includes(k.b) ? tani(u, k.b) : idle(u);
+  else if (k.lh) lahan(u, k.lh, k.back);
   else if (k.t === 'wood') wood(u, k.tree.dead ? nextTree(k.tree.x, k.tree.z, u.foe) : k.tree);
   else if (k.t === 'fix') {
     if (kini.units.includes(k.b) || kini.blds.includes(k.b)) {
@@ -233,8 +275,13 @@ const fell = (t, u) => {
 const falling: Set<any> = new Set(),
   shaking: Set<any> = new Set();
 /* loadOf = isi sekali angkut pihak f, k = gold atau wood. Di tambang lamanya tetap tune.mineT. Di pohon tetap 5 ayunan, tetapi ayunannya makin cepat mengikuti HL.chop: axeR = ayunan per detik pekerja u, diingat (u.ax) sampai ayunan berikutnya supaya level Balai tidak dicari tiap langkah. axe5 = kayu dari ayunan berikutnya untuk pekerja yang sudah membawa c dari isi penuh l */
-const loadOf = (k, f) => tune[k + 'Load'] + (HL[nanti.hallLv(f)]?.[k === 'wood' ? 'loadW' : 'load'] || 0),
-  axeR = u => u.ax || (u.ax = 5 / (HL[nanti.hallLv(u.foe)] || HL[1]).chop),
+const isiAngkut = (k, f) => (k === 'coal' ? 8 : tune[k + 'Load']) + (HL[nanti.hallLv(f)]?.[k === 'wood' ? 'loadW' : 'load'] || 0),
+  loadOf = (k, f) =>
+    kini.mlm
+      ? Math.round(isiAngkut(k, f) * (k === 'gold' ? MLM.angkut : k === 'wood' ? MLM.angkutKayu : 1)) +
+        berkah(k === 'coal' ? 'bara' : k === 'wood' ? 'kayu' : 'tambang', f)
+      : isiAngkut(k, f),
+  axeR = u => u.ax || (u.ax = (5 / (HL[nanti.hallLv(u.foe)] || HL[1]).chop) * (purse(u.foe).kapak ? KAPAK.v : 1)),
   axe5 = (l, c) => {
     for (let i = 1; i <= 5; i++) {
       const v = Math.round((l * i) / 5);
@@ -253,8 +300,8 @@ const deposit = u => {
     [x, z] = mid(u.drop);
   purse(u.foe)[k] += n;
   u.carry.n = 0;
-  if (!u.foe && !NET.proxy) sfx(k === 'gold' ? 'coin' : 'log', x, z);
-  say(x, u.drop.h + 0.3, z, '+' + n, k === 'gold' ? '#ffe07a' : '#ffd9a6');
+  if (!u.foe && !NET.proxy) sfx(k === 'wood' ? 'log' : 'coin', x, z);
+  say(x, u.drop.h + 0.3, z, '+' + n, k === 'gold' ? '#ffe07a' : k === 'coal' ? '#c9ced6' : '#ffd9a6');
 };
 const nextJob = u => {
   const k = u.task,
@@ -273,6 +320,17 @@ const nextJob = u => {
   if (b.type === 'mill') {
     wood(u, nextTree(u.x, u.z, u.foe));
     return;
+  }
+  if (b.type === 'sawah') {
+    tani(u, b);
+    return;
+  }
+  if (b.type === 'pos') {
+    const m = kini.mines.filter(m => m.gold > 0 && nanti.gapTo(m, b.i, b.j, b.s) <= 4)[0];
+    if (m) {
+      gold(u, m);
+      return;
+    }
   }
   /* Balai di dekat tambang: langsung menambang di situ */
   if (b.type === 'hall') {
@@ -317,6 +375,7 @@ export {
   hurtBy,
   idle,
   jobOf,
+  lahan,
   leave,
   loadOf,
   look,
@@ -328,6 +387,7 @@ export {
   plusT,
   resume,
   shaking,
+  tani,
   toDrop,
   walkTo,
   wood,

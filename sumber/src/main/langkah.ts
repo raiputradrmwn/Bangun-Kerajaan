@@ -13,6 +13,7 @@ import { stepDrops } from './item';
 import { renggang } from './barisan';
 import { asleep, riot, stepLairs } from './monster';
 import { stepRaid } from './raid';
+import { stepMalam } from './malam';
 import { stepCrash, stepUnit } from './langkahUnit';
 import { stepBld } from './langkahBangunan';
 import { stepBots, stepFate } from '../bot/bot';
@@ -50,7 +51,7 @@ const step = dt => {
     stepWards(dt);
     stepArena(dt);
     stepLairs(dt);
-    stepRaid(dt);
+    kini.mlm ? stepMalam(dt) : stepRaid(dt);
     stepDrops();
     for (const e of kini.dums) thaw(e, dt);
     for (const e of kini.dums)

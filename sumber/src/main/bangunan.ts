@@ -16,7 +16,7 @@ import { away, enlist, paint } from '../tempur/serangan';
 /* ===== BANGUNAN ===== */
 /* coba = hanya mencoba tempat sebentar, jadi wilayah jalannya tidak dihitung ulang */
 const setOcc = (e, v, coba?) => {
-  /* tembok yang belum jadi belum menutup jalan */ if (!coba && v && !(v.pg && !v.done)) tutup(v);
+  /* tembok yang belum jadi belum menutup jalan */ if (!coba && v && !v.inj && !(v.pg && !v.done)) tutup(v);
   for (let j = 0; j < e.s; j++)
     for (let i = 0; i < e.s; i++) {
       kini.occ[idx(e.i + i, e.j + j)] = v;
@@ -62,6 +62,8 @@ const gapTo = (m, i, j, s) => Math.max(m.i - i - s, i - m.i - m.s, m.j - j - s, 
 nanti.gapTo = gapTo;
 
 /* Balai harus paling jauh hallR() petak dari tambang yang masih berisi emas, dan tambang dalam jarak itu dianggap milik Balainya. Kalau semua tambang di peta sudah habis (dugOut), Balai boleh di mana saja supaya kota yang hancur tetap bisa dibangun lagi */
+/* jarak Pos Tambang ke tambangnya (petak) */
+const POS = { dekat: 2, jauh: 4 };
 const hallR = () => Math.max(tune.hallGap, Math.floor(tune.hallFar)),
   dugOut = () => !kini.mines.some(m => m.gold > 0),
   byMine = (i, j) => dugOut() || kini.mines.some(m => m.gold > 0 && gapTo(m, i, j, B.hall.s) <= hallR());
@@ -83,7 +85,7 @@ const tuan = m => {
     let d = 1e9,
       o = -1;
     for (const b of L) {
-      if (!b.done || b.duel || b.pg || b.foe === 1) continue;
+      if (!b.done || b.duel || b.pg || b.kc || b.foe === 1) continue;
       const g = b.foe || 0,
         r = away(b, x, z);
       if (r >= d || r > openR(b)) continue;
@@ -96,7 +98,7 @@ const tuan = m => {
 /* jarak kosong minimal (petak) antara bangunan baru jenis t dan bangunan o. Bangunan yang sudah berdiri tidak terpengaruh */
 /* semua bangunan berjarak minimal gapB (antar Rumah gapH). Balai punya jarak sendiri: gapHall, dan Menara Jaga ke Balai gapTB (0 = boleh menempel). Menara Jaga harus berjauhan dari Menara Jaga lain. Tembok dan Gerbang (pg) boleh menempel ke apa saja */
 const gapMin = (t, o) => {
-  if (B[t].pg || o.pg) return 0;
+  if (B[t].pg || o.pg || B[t].kc || o.kc || (t === 'sawah' && o.type === 'sawah')) return 0;
   const a = [t, o.type],
     k = x => a.filter(y => y === x).length;
   return k('tower') > 1 ? tune.gapT : k('house') > 1 ? tune.gapH : k('hall') ? (k('tower') ? tune.gapTB : tune.gapHall) : tune.gapB;
@@ -132,7 +134,7 @@ const GIFT = { lv: 2, t: 'airship' },
   };
 /* petak i,j termasuk area membangun: dalam openR petak dari tepi salah satu bangunan pihak f yang sudah jadi (widens), jadi areanya meluas seiring kotanya. Bangunan yang sudah berdiri tidak terpengaruh */
 const openR = b => (b.type === 'hall' ? tune.areaB : tune.areaX),
-  widens = (b, f = 0) => b.done && !b.duel && !b.pg && (b.foe || 0) === f,
+  widens = (b, f = 0) => b.done && !b.duel && !b.pg && !b.kc && (b.foe || 0) === f,
   covered = (i, j, f = 0, me = null) => kini.blds.some(b => b !== me && widens(b, f) && away(b, i + 0.5, j + 0.5) <= openR(b) + 1e-6);
 /* alasan bangunan jenis t tidak bisa ditaruh di i,j. Kosong berarti bisa. me = bangunan yang sedang dipindahkan: petaknya sendiri dianggap kosong, dan areanya sendiri tidak dihitung supaya kotanya tidak bisa berjalan menjauh sedikit demi sedikit */
 const whyNot = (t, i, j, f?, me = null) => {
@@ -146,6 +148,14 @@ const whyNot = (t, i, j, f?, me = null) => {
           if (!o || !(o === me || (t === 'gate' && o.type === 'wall' && (o.foe || 0) === (f || 0) && !o.duel)))
             return t === 'gate' ? 'Tidak bisa di sini. Pilih tanah kosong atau tembokmu.' : 'Tidak bisa di sini. Pilih tanah kosong.';
         }
+    if (B[t].mlm && !kini.mlm) return `${B[t].n} hanya ada di mode Bertahan Malam.`;
+    if (t === 'pos') {
+      const l = kini.mines.filter(m => m.gold > 0 && gapTo(m, i, j, s) <= POS.jauh);
+      if (!l.length) return `Terlalu jauh dari tambang. ${B.pos.n} harus paling jauh ${POS.jauh} petak dari tambang.`;
+      if (l.some(m => gapTo(m, i, j, s) < POS.dekat)) return `Terlalu dekat tambang. Sisakan ${POS.dekat} petak untuk jalan pekerja.`;
+      const g = l.map(m => halangan(m, f || 0));
+      if (g.every(Boolean)) return g[0];
+    }
     if (t === 'hall' && nearMine(i, j)) return `Terlalu dekat tambang. Beri jarak minimal ${tune.hallGap} petak.`;
     if (t === 'hall' && !byMine(i, j))
       return `Terlalu jauh dari tambang. ${B.hall.n} harus di dalam garis kuning, paling jauh ${hallR()} petak dari tambang.`;
@@ -238,6 +248,7 @@ const campsAt = l => Math.min(MW.camp.max, HL[l].camps),
 
 export {
   GIFT,
+  POS,
   arahGerbang,
   campsAt,
   canPlace,

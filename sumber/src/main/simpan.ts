@@ -4,7 +4,7 @@ import { touchy } from '../inti/dasar';
 import { LINE, LVL, PAIR, kindOf, nextLv, resTab } from '../data/bangunan';
 import { U } from '../data/unit';
 import { ITEM } from '../data/item';
-import { LINEUP, START, TUNE0 } from '../data/aturan';
+import { LINEUP, MAIN_GOLD, START, TUNE0 } from '../data/aturan';
 import { S, SIDES, TC, tune } from '../inti/kerajaan';
 import { CREW, DUMMIES, HALL, LAIRS, MAPS, MINES, idx } from '../peta/peta';
 import { tutup } from '../peta/jalur';
@@ -14,7 +14,7 @@ import { hilang } from '../gambar/pasukan';
 import { drawTree, setMap } from '../gambar/panggung';
 import { nearTree, turn } from './sumberdaya';
 import { floats, toast } from '../antarmuka/pesan';
-import { addUnit, build, falling, fix, gold, idle, jobOf, shaking, wood } from './unit';
+import { addUnit, build, falling, fix, gold, idle, jobOf, lahan, shaking, tani, wood } from './unit';
 import { FLY, hpOf, maxHp } from '../tempur/hp';
 import { axN, ballN, crN, cracks, dropCrack, hwN, ramN } from '../tempur/jurus';
 import { addDum, enlist, wards, wild } from '../tempur/serangan';
@@ -27,6 +27,8 @@ import { crashes, wrecks } from './langkahUnit';
 import { putSc, setLv, setOcc } from './bangunan';
 import { addBld, setKind } from './toko';
 import { cancelPlace } from './perintah';
+import { baru, isiPihak, isiTambang, mulaiMalam, simpanPihak, ulangMalam } from './malam';
+import { MLM } from '../data/malam';
 import { newBot, saveBot } from '../bot/bot';
 import { miniBase } from '../antarmuka/petaMini';
 import { ui } from '../antarmuka/panel';
@@ -49,7 +51,7 @@ const upgrade = s => {
   return { ...s, v: 5, tune: t, mg: 1, mi: o ? s.mi.map((g, i) => Math.max(0, g + MINES[i][2] - o[i])) : less(s.mi) };
 };
 const save = () => {
-  const us = kini.units.filter(u => !u.duel),
+  /* Penjaga malam tidak disimpan: dipanggil lagi saat dimuat */ const us = kini.units.filter(u => !u.duel && !u.jg),
     bs = kini.blds.filter(b => !b.duel);
   return {
     v: 5,
@@ -95,7 +97,8 @@ const save = () => {
       b.kind || 0,
       b.foe || 0,
       b.gq?.length ? [b.gq, b.gt] : 0,
-      b.rel && !b.done ? 1 : 0
+      b.rel && !b.done ? 1 : 0,
+      b.tl || 0
     ]),
     u: us.map(u => [
       u.type,
@@ -109,17 +112,21 @@ const save = () => {
           : k.t === 'gold'
             ? ['g', k.mine.n]
             : k.t === 'wood'
-              ? ['w', k.tree.n]
-              : k.t === 'build'
-                ? ['b', bs.indexOf(k.b), kj(k.back)]
-                : k.t === 'fix'
-                  ? /* yang ketiga = kegiatan yang dilanjutkan sesudahnya */ k.b.k === 'unit'
-                    ? ['m', us.indexOf(k.b), kj(k.back)]
-                    : ['r', bs.indexOf(k.b), kj(k.back), k.all ? 1 : 0]
-                  : k.t === 'board'
-                    ? ['s', us.indexOf(k.s)]
-                    : 0;
-      })(u.type === 'folk' ? u.was : jobOf(u)),
+              ? k.lh
+                ? ['l', k.lh.x, k.lh.z, k.lh.r]
+                : ['w', k.tree.n]
+              : k.t === 'tani'
+                ? ['t', bs.indexOf(k.b)]
+                : k.t === 'build'
+                  ? ['b', bs.indexOf(k.b), kj(k.back)]
+                  : k.t === 'fix'
+                    ? /* yang ketiga = kegiatan yang dilanjutkan sesudahnya */ k.b.k === 'unit'
+                      ? ['m', us.indexOf(k.b), kj(k.back)]
+                      : ['r', bs.indexOf(k.b), kj(k.back), k.all ? 1 : 0]
+                    : k.t === 'board'
+                      ? ['s', us.indexOf(k.s)]
+                      : 0;
+      })(u.type === 'folk' || u.task?.t === 'sembunyi' ? u.was : jobOf(u)),
       u.dmg,
       us.indexOf(u.ship),
       U[u.type].hero || u.bag.length || u.foe || u.type === 'folk'
@@ -143,8 +150,12 @@ const save = () => {
         : 0,
       u.lead ? (u.lead.dead ? u.lead.type : us.indexOf(u.lead)) : -1,
       /* penjaga: nomor kampnya dan tempat jaganya */ u.camp ? [bs.indexOf(u.camp), ...u.hm] : 0,
-      /* tidak menyerang sebelum diperintah */ u.tn ? 1 : 0
-    ])
+      /* tidak menyerang sebelum diperintah */ u.tn ? 1 : 0,
+      /* mode Bertahan Malam: tugas pekerja, diperintah langsung, tugas pasukan, boss, jurus besar */ kini.mlm
+        ? [u.pr || 0, u.pin || 0, u.tg || 0, u.bos || 0, u.jb || 0]
+        : 0
+    ]),
+    ...(kini.mlm ? { mlm: { ...kini.mlm, rg: undefined }, ph: simpanPihak(S), pb: kini.bots.map(simpanPihak) } : {})
   };
 };
 nanti.save = save;
@@ -156,14 +167,21 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
     if (s?.v === 5 && MAPS[s.map] && (s.mv || 1) !== (MAPS[s.map].ver || 1)) {
       Object.assign(tune, TUNE0, s.tune);
       useData(s.data);
-      load(null, { map: s.map, slot: s.slot, bots: s.bots?.map(renew), me: s.me });
+      load(null, { map: s.map, slot: s.slot, bots: s.bots?.map(renew), me: s.me, mode: s.mlm ? 'malam' : '', hero: s.mlm?.hero });
       toast('Peta ini sudah diperbarui, jadi permainannya dimulai dari awal.', 8);
       return;
     }
     const o =
         s?.v >= 1 && s.v <= 5
           ? { map: s.map, slot: s.slot, bots: s.bots, me: s.me }
-          : m || { map: kini.MAPK, slot: kini.SLOT, bots: kini.bots.map(b => renew(saveBot(b))), me: [S.team, S.col, S.name] },
+          : m || {
+              map: kini.MAPK,
+              slot: kini.SLOT,
+              bots: kini.bots.map(b => renew(saveBot(b))),
+              me: [S.team, S.col, S.name],
+              mode: kini.mlm ? 'malam' : '',
+              hero: kini.mlm?.hero
+            },
       [tm, hue, nm] = o.me || [],
       rs = (o.bots || []).filter(([i]) => i !== (o.slot || 0) && MAPS[o.map]?.spawns[i]);
     setMap(
@@ -172,7 +190,13 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
       rs.map(b => b[0])
     );
     for (const b of kini.bots) delete SIDES[b.foe];
+    kini.mlm = s?.mlm ? { ...s.mlm } : !s && (o as any).mode === 'malam' ? baru({ hero: (o as any).hero, sd: (o as any).sd }) : null;
+    ulangMalam();
     kini.bots = rs.map(newBot);
+    if (kini.mlm) {
+      isiPihak(S, s?.ph);
+      kini.bots.forEach((b, i) => isiPihak(b, s?.pb?.[i]));
+    }
     /* simpanan lama: hitungan wave raid mulai dari awal */ if (s && !s.wv) for (const b of kini.bots) b.rv = 0;
     s = upgrade(s);
     kini.arena = null;
@@ -247,7 +271,21 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
       drawTree(t);
     }
     kini.mines = MINES.map(([i, j, g], n) => {
-      const m = { k: 'mine', id: 'm' + n, n, i, j, s: 4, h: 2.4, gold: s ? s.mi[n] : g, q: [], in: null, m: mesh(GEO.mine) };
+      const [kind, isi] = kini.mlm ? isiTambang(MINES, n, MAIN_GOLD) : ['gold', g],
+        m = {
+          k: 'mine',
+          id: 'm' + n,
+          n,
+          i,
+          j,
+          s: 4,
+          h: 2.4,
+          kind,
+          gold: s ? s.mi[n] : isi,
+          q: [],
+          in: null,
+          m: mesh(GEO[kind === 'coal' ? 'mineC' : 'mine'])
+        };
       m.m.position.set(i + 2, 0, j + 2);
       m.m.rotation.y = 0.65;
       m.m.scale.setScalar(1.06);
@@ -259,6 +297,7 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
       for (const b of s.b) {
         const o = addBld(b[0], b[1], b[2], b[3]);
         if (b[13] && !o.done) o.rel = 1;
+        if (b[14]) o.tl = b[14];
         o.dmg = b[6] || 0;
         if (b[7] > 1 && LVL[b[0]]?.[b[7]]) setLv(o, b[7]);
         if (b[8] != null && nextLv(o)) {
@@ -291,6 +330,7 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
           k = a[5];
         if (a[8]?.[4]) enlist(u, a[8][4]);
         if (a[11]) u.tn = true;
+        if (a[12]) [u.pr, u.pin, u.tg, u.bos, u.jb] = a[12];
         if (a[10] && kini.blds[a[10][0]]?.kind === 'camp') Object.assign(u, { camp: kini.blds[a[10][0]], hm: a[10].slice(1) });
         if (a[8]?.[7] > 0) u.wk = a[8][7];
         /* angka HP item bisa berubah di versi baru */ if (u.dmg >= maxHp(u)) u.dmg = maxHp(u) - 1;
@@ -311,7 +351,7 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
           u.den = a[8]?.[5] >= 0 ? a[8][5] : null;
           if (a[8]?.[6] >= 0) {
             u.raid = a[8][6];
-            u.rp = Math.min(...s.u.filter(q => q[8]?.[6] === u.raid).map(q => U[q[0]].mv));
+            u.rp = kini.mlm ? Math.max(0.75, U[u.type].mv) : Math.min(...s.u.filter(q => q[8]?.[6] === u.raid).map(q => U[q[0]].mv));
           }
         }
         if (a[9] != null && u.type !== 'worker') tie(u, typeof a[9] === 'string' ? { dead: true, type: a[9] } : kini.units[a[9]]);
@@ -323,11 +363,20 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
         /* kegiatan yang dilanjutkan sesudahnya, dari yang paling dalam */ const dulu = q => {
           if (!q) return;
           dulu(q[2]);
-          if (q[0] === 'g' && kini.mines[q[1]]) gold(u, kini.mines[q[1]]);
+          if (q[0] === 't' && kini.blds[q[1]]) tani(u, kini.blds[q[1]]);
+          else if (q[0] === 'g' && kini.mines[q[1]]) gold(u, kini.mines[q[1]]);
           else if (q[0] === 'w' && kini.trees[q[1]]) wood(u, kini.trees[q[1]].dead ? nearTree(u.x, u.z) : kini.trees[q[1]]);
           else if (q[0] === 'b' && kini.blds[q[1]]) build(u, kini.blds[q[1]]);
         };
         dulu(k[2]);
+        if (k[0] === 't') {
+          if (kini.blds[k[1]]) tani(u, kini.blds[k[1]]);
+          return;
+        }
+        if (k[0] === 'l') {
+          lahan(u, { x: k[1], z: k[2], r: k[3] }, null);
+          return;
+        }
         if (k[0] === 's') {
           if (kini.units[k[1]]) board(u, kini.units[k[1]]);
           return;
@@ -351,17 +400,22 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
     } else if (!m?.empty) {
       const h = addBld('hall', ...HALL, 1);
       for (const p of CREW) addUnit('worker', ...p);
+      if (kini.mlm)
+        for (let i = CREW.length; i < MLM.pekerja; i++) addUnit('worker', CREW[i - CREW.length][0] + 0.4, CREW[i - CREW.length][1] + 1.2);
       for (const b of kini.bots) {
         const [x, z] = MAPS[kini.MAPK].spawns[b.slot].hall;
         enlist(addBld('hall', x, z, 1), b.foe);
         for (const [p, q] of LINEUP) enlist(addUnit('worker', x + p, z + q), b.foe);
+        if (kini.mlm)
+          for (const [p, q] of LINEUP.slice(0, MLM.pekerja - LINEUP.length)) enlist(addUnit('worker', x + p + 0.4, z + q + 1.2), b.foe);
       }
-      toast(
-        `${CREW.length} pekerja menunggu perintah. ${touchy ? 'Ketuk pekerja, lalu ketuk' : 'Klik pekerja, lalu klik kanan'} tambang atau pohon.` +
-          (MAPS[kini.MAPK].spawns.length > 1 ? ` Kamu di titik mulai ${kini.SLOT + 1}.` : ''),
-        8
-      );
-      kini.sel = [h];
+      if (!kini.mlm)
+        toast(
+          `${CREW.length} pekerja menunggu perintah. ${touchy ? 'Ketuk pekerja, lalu ketuk' : 'Klik pekerja, lalu klik kanan'} tambang atau pohon.` +
+            (MAPS[kini.MAPK].spawns.length > 1 ? ` Kamu di titik mulai ${kini.SLOT + 1}.` : ''),
+          8
+        );
+      kini.sel = kini.mlm ? [] : [h];
     }
     /* simpanan sebelum ada daftar hero terpilih */
     for (const u of heroes()) S.roster[u.type] ??= { lv: u.lv, xp: u.xp };
@@ -392,6 +446,7 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
         if (old || (!s?.ml && !(s && settled(i)))) hatch(i);
       });
     kini.lq = 0;
+    if (kini.mlm && !s && !m?.empty) mulaiMalam();
     miniBase();
     ui(true);
   };

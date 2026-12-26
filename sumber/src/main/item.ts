@@ -29,7 +29,7 @@ const capOf = (t, lv?) => (U[t].hero ? HX[lv].slot : U[t].slot || 0),
 nanti.slots = slots;
 
 /* fxOf = jenis efek item t: pasif unik dibedakan menurut efeknya, senjata dan armor menurut kelasnya. Dua item yang fxOf-nya sama tidak bisa dibawa bersama. clashAt = letak item di bag yang harus diganti kalau pembawa jenis who mengambil t: yang efeknya sama, atau yang paling lemah di kelas yang sama kalau jatah kelasnya atau slotnya (full) sudah habis. -1 = tidak ada */
-const UFX = ['vamp', 'hp', 'asp', 'run', 'far', 'aura', 'dur'],
+const UFX = ['vamp', 'hp', 'asp', 'run', 'far', 'eva', 'aura', 'dur'],
   fxOf = t => (ITEM[t].cls === 'uniq' ? UFX.find(k => k in ITEM[t]) : ITEM[t].cls),
   clashAt = (bag, t, full, who) => {
     const i = bag.findIndex(o => fxOf(o) === fxOf(t));
@@ -63,6 +63,8 @@ const itemT = (t, who?) => {
     return who
       ? `${SKILL[who][1][0]} berlangsung ${dec(o.dur)} detik lebih lama.`
       : `Skill berlangsung ${dec(o.dur)} detik lebih lama: ${listing(o.only.map(k => `${SKILL[k][1][0]} (${U[k].n})`))}.`;
+  if (o.arm && o.hp) return `Menahan ${dec(o.arm)} kerusakan dari tiap serangan yang diterima dan menambah HP maksimum ${fmt(o.hp)}.`;
+  if ('eva' in o && !o.far) return `Peluang ${dec(o.eva)}% menghindari serangan sepenuhnya (Miss).`;
   if ('amp' in o)
     return `Memperkuat semua skill hero ${dec(o.amp)}%${o.powL ? ` dan menambah ${dec(o.powL)} serangan` : ''} tiap level heronya, sampai ${dec(o.amp * SK_LV)}%${o.powL ? ` dan ${dec(o.powL * SK_LV)} serangan` : ''} di level ${SK_LV}.${o.arm ? ` Juga menahan ${dec(who ? worn(who, [t], 'arm') : o.arm)} kerusakan dari tiap serangan yang diterima${!who && o.xarm ? `, atau ${dec(o.arm + o.xarm)} kalau dibawa ${names(o.fit)}` : ''}.` : ''}`;
   if ('aura' in o)
@@ -94,7 +96,7 @@ const itemT = (t, who?) => {
             : `Menahan ${v} kerusakan dari tiap serangan yang diterima`;
   return (
     f(dec(fit ? b * (o.mul || 1) : b)) +
-    (who || !o.fit || all ? '' : `, atau ${dec(b * o.mul)} kalau dibawa ${o.fit.map(k => U[k].n).join(' atau ')}`) +
+    (who || !o.fit || !o.mul || all ? '' : `, atau ${dec(b * o.mul)} kalau dibawa ${o.fit.map(k => U[k].n).join(' atau ')}`) +
     '.'
   );
 };
@@ -489,6 +491,9 @@ const bagAct = (u, i) => {
           : lockS
     );
 };
+
+nanti.itemT = itemT;
+nanti.itemT = itemT;
 
 export {
   bisa,

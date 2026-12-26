@@ -2,6 +2,7 @@
 import { kini, nanti } from '../inti/kini';
 import { HL, homePop } from '../data/bangunan';
 import { U } from '../data/unit';
+import { MLM } from '../data/malam';
 import { S, owner, popMax, purse, sideN, tune } from '../inti/kerajaan';
 import { clamp, free, idx, inn } from '../peta/peta';
 import { DIR, mid } from '../peta/jalur';
@@ -59,10 +60,12 @@ const nearest = (u, l) => {
 const depot = (u, k) =>
   nearest(
     u,
-    kini.blds.filter(b => b.done && owner(b, u) && !b.duel && (b.type === 'hall' || (k === 'wood' && b.type === 'mill')))
+    kini.blds.filter(
+      b => b.done && owner(b, u) && !b.duel && (b.type === 'hall' || b.type === 'pos' || (k === 'wood' && b.type === 'mill'))
+    )
   );
 /* free: 2 = contoh hero dari tabel Data, tidak memakan populasi dan tidak dihitung sebagai hero terpilih */
-const popOf = u => (u.free === 2 || u.foe === 1 || u.camp ? 0 : U[u.type].pop);
+const popOf = u => (u.free === 2 || u.foe === 1 || u.camp || (kini.mlm && U[u.type].hero) ? 0 : U[u.type].pop);
 /* spread = jarak jalan kaki dari petak-petak l ke sekitarnya (5 = satu petak lurus, 7 = serong), paling jauh max petak, berhenti begitu semua petak di want sudah terjangkau.
    nextTree = pohon berikutnya setelah pohon di (x,z) habis: dipilih di antara pohon dalam 8 petak dari sana, yang paling dekat ke tempat setor lebih diutamakan karena jalan itu ditempuh berkali-kali. Pohon yang sudah ditebang pekerja lain dianggap 6 petak lebih jauh. Kalau tidak ada, cari yang terdekat (nearTree) */
 const spread = (l, max, want?) => {
@@ -140,7 +143,7 @@ const popCap = (f = 0) =>
 const crewUsed = (f = 0) =>
     kini.units.reduce((a, u) => (U[u.type].crew && (u.foe || 0) === f && !u.duel ? a + 1 : a), 0) +
     kini.blds.reduce((a, b) => (b.q.length && (b.foe || 0) === f ? a + b.q.filter(q => U[q.type].crew).length : a), 0),
-  crewCap = (f = 0) => HL[nanti.hallLv(f)]?.men || 0;
+  crewCap = (f = 0) => (kini.mlm ? MLM.kru[nanti.hallLv(f)] : HL[nanti.hallLv(f)]?.men) || 0;
 /* hush = sedang menjalankan bot, jadi pesannya tidak ditampilkan. turn = memulai giliran pihak f. tellTo = pesan untuk pihak f, sampai di giliran siapa pun, dan miliknya disebut tanpa nama. Untuk bot pesannya hilang. tell = pesan untuk pemilik e */
 kini.hush = false;
 const turn = f => {

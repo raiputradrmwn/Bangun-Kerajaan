@@ -25,7 +25,8 @@ import { RELOC, relC } from '../main/pindah';
 import { backG } from '../main/perintah';
 import { goTo, select } from './kamera';
 import { K } from './masukan';
-import { ic, rkH } from './panel';
+import { rkH } from './panel';
+import { ic } from './kartu';
 import { backT, homeT, homes, lendTx, lootT, num, spanT } from './tabelData';
 
 /* bagan monster: satu baris per kelas, satu kartu per monster. Kartunya membawa kamera ke sarang terdekat yang masih berisi */
@@ -468,7 +469,7 @@ const itemSheet = () => {
     .map(
       ([r, o]) =>
         `<section><div><h3><span class="rk" style="--k:${o.k}">${o.n}</span></h3><p>${o.d}</p></div><div class="cc">${Object.keys(ITEM)
-          .filter(t => ITEM[t].tr === r)
+          .filter(t => ITEM[t].tr === r && (kini.mlm || !ITEM[t].mlm))
           .map(t => {
             const i = ITEM[t];
             return `<article><header><img src="${ICON[t]}" alt=""><div><h4>${i.n}</h4><small>${CLS[i.cls]}</small></div></header><p>${itemT(t)}</p><dl><dt>Paling cocok</dt><dd>${forT(t, i.fit)}</dd><dt>Berefek untuk</dt><dd>${hitsT(t)}</dd>${i.shop ? `<dt>Dijual di</dt><dd>${MW.shop.n}, ${i.g} emas</dd>` : ''}${(l => (l.length ? `<dt>Tidak bisa bersama</dt><dd>${l.map(k => ITEM[k].n).join(', ')}</dd>` : ''))(i.cls === 'uniq' ? Object.keys(ITEM).filter(k => k !== t && fxOf(k) === fxOf(t)) : [])}</dl></article>`;

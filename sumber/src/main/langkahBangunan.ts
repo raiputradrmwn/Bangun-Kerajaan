@@ -3,8 +3,9 @@ import { kini, nanti } from '../inti/kini';
 import { calm, touchy } from '../inti/dasar';
 import { B, HL, HO, HOP, MW, SHOP, UPS, gunOf, gunR, homePop, nextLv } from '../data/bangunan';
 import { U, dec } from '../data/unit';
-import { HERO_MAX, KIN, LEND } from '../data/hero';
-import { NET, isBot, owner, purse } from '../inti/kerajaan';
+import { TL } from '../data/malam';
+import { KIN, LEND } from '../data/hero';
+import { NET, berkah, heroMax, isBot, owner, purse } from '../inti/kerajaan';
 import { TOP } from '../gambar/model';
 import { scene } from '../gambar/adegan';
 import { hilang } from '../gambar/pasukan';
@@ -61,7 +62,7 @@ const spawn = (b, t) => {
     if (old) Object.assign(u, { lv: old.lv, xp: old.xp, bag: old.bag || [] });
     else R[t] = { lv: 1, xp: 0 };
     if (old) toast(nameOf(u) + ' bangkit kembali.', 5);
-    else if (Object.keys(R).length >= HERO_MAX) toast(`${U[t].n} datang. ${HERO_MAX} hero sudah terpilih dan tidak bisa diganti.`, 5);
+    else if (Object.keys(R).length >= heroMax()) toast(`${U[t].n} datang. ${heroMax()} hero sudah terpilih dan tidak bisa diganti.`, 5);
     say(x, b.h + 0.8, z, U[t].n, '#ffe07a');
     puff(x, 1.2, z, 'gold', 16, 1.8, 0.08, 4);
     puff(u.x, 1, u.z, 'gold', 14, 1.4, 0.07, 4);
@@ -74,7 +75,7 @@ nanti.spawn = spawn;
 /* serangan menara, juga Rumah dan Balai mulai level 2 */
 const stepTower = (b, dt) => {
   const w = gunOf(b),
-    R = gunR(b, w),
+    R = gunR(b, w) + (TL[b.tl]?.rg || 0),
     far = e => Math.hypot(e.x - b.x, e.z - b.z),
     near = e => !e.dead && !e.hid && (!flies(e) || !!w.aa) && far(e) <= R;
   b.cd = Math.max(-dt, b.cd - dt);
@@ -91,7 +92,9 @@ const stepTower = (b, dt) => {
   if (!b.aim || b.cd > 0) return;
   b.cd = Math.min(b.cd, 0) + w.cd;
   b.kick = 1;
-  const dm = w.dmg + (B[b.type].mach ? tier(b, 'mach').ma : 0),
+  const dm =
+      (w.dmg + (B[b.type].mach ? tier(b, 'mach').ma : 0)) *
+      (kini.mlm && b.foe !== 1 ? (TL[b.tl]?.dmg || 1) * (1 + (berkah('menara', b.foe) + kini.terang(b)) / 100) : 1),
     l = [b.aim];
   if (w.tg > 1)
     l.push(

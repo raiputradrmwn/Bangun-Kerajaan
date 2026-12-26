@@ -2,11 +2,13 @@
 import { kini, nanti } from './kini';
 import { HERO_LV, HERO_MAX } from '../data/hero';
 import { TUNE0 } from '../data/aturan';
+import { BERKAH, MLM } from '../data/malam';
 
 const tune = { ...TUNE0 },
   S: any = {
     gold: 0,
     wood: 0,
+    coal: 0,
     pause: false,
     time: 0,
     tech: { atk: 0, def: 0, mach: 0, bld: 0 },
@@ -21,7 +23,7 @@ nanti.tune = tune;
 /* pihak = angka foe di unit dan bangunan: kosong atau 0 = pemain di layar ini, 1 = monster dan musuh latihan, 2 ke atas = bot atau teman di titik mulai ke (foe - 2). SIDES = emas, kayu, upgrade, hero, warna (col), dan aliansi (team, 0 = sendiri) tiap pihak, purse = milik pihak f.
    owner = a dan b milik pihak yang sama. mates = pihak f dan g sama atau satu aliansi, jadi tidak bisa saling menyerang. ally = a dan b sepihak atau sekutu. hostile = e lawan pemain */
 const SIDES = { 0: S },
-  NONE = { gold: 0, wood: 0, tech: { atk: 0, def: 0, mach: 0, bld: 0 }, roster: {} },
+  NONE = { gold: 0, wood: 0, coal: 0, tech: { atk: 0, def: 0, mach: 0, bld: 0 }, roster: {} },
   purse: (f?: any) => any = f => SIDES[f || 0] || NONE,
   owner = (a, b) => (a.foe || 0) === (b.foe || 0),
   mates = (f, g) => {
@@ -47,7 +49,7 @@ const BOT = {
 kini.voice = 0;
 kini.demo = false; /* demo = pemandangan di belakang layar awal, bukan permainan. NET = sambungan main dengan teman: role 'host' = menghitung permainan untuk semua, 'guest' = hanya menampilkan dan mengirim perintah, '' = main sendiri. proxy = pihak teman yang perintahnya sedang dijalankan host */
 /* VNET = nomor aturan main bersama. Naikkan kalau data yang dikirim atau aturannya berubah: halaman yang nomornya berbeda tidak bisa satu room, supaya jenis bangunan dan itemnya tidak tertukar */
-const VNET = 2;
+const VNET = 4;
 const NET: any = {
     role: '',
     proxy: 0,
@@ -73,8 +75,10 @@ const NET: any = {
   guest = () => NET.role === 'guest';
 const isBot = f => f > 1 && !!BOT[purse(f).l],
   popMax = f => (isBot(f) ? Math.floor(tune.botPop * BOT[purse(f).l].pop + 1e-6) : tune.maxPop),
-  heroMax = f => (isBot(f) ? BOT[purse(f).l].hero : HERO_MAX),
-  topLv = f => (isBot(f) ? BOTT.lv : HERO_LV),
+  /* kini.mlm = keadaan mode Bertahan Malam, null di mode perang kerajaan. berkah = kekuatan total berkah pagi k milik pihak f, 0 kalau belum punya */
+  berkah = (k, f?) => (kini.mlm ? (purse(f).berkah?.[k] || 0) * BERKAH[k].v : 0),
+  heroMax = (f = 0) => (isBot(f) ? BOT[purse(f).l].hero : kini.mlm ? MLM.hero : HERO_MAX),
+  topLv = (f = 0) => (isBot(f) ? BOTT.lv : kini.mlm ? MLM.level : HERO_LV),
   sideN = f => purse(f).name || '',
   tag = e => ((e.foe || 0) === kini.voice ? '' : e.foe === 1 ? ' musuh' : ` (${sideN(e.foe)})`);
 /* pilihan warna kerajaan. Yang pertama sama dengan warna asli modelnya */
@@ -94,6 +98,7 @@ const TC = [
   ],
   TEAMS = 6,
   hueOf = e => (e.foe === 1 ? '#3a56e8' : TC[purse(e.foe).col || 0][1]);
+kini.mlm = null;
 kini.units = [];
 kini.blds = [];
 kini.mines = [];
@@ -116,6 +121,7 @@ export {
   TEAMS,
   XPK,
   ally,
+  berkah,
   guest,
   heroMax,
   hostile,

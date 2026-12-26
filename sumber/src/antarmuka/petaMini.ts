@@ -216,6 +216,43 @@ const drawMini = () => {
       mc.stroke();
     }
   }
+  /* mode Bertahan Malam: segitiga merah = arah datangnya wave, kotak emas = peti, lingkaran merah muda = hero yang ditawan */
+  if (kini.mlm) {
+    const m = kini.mlm;
+    for (const [x, z] of m.peti) {
+      mc.fillStyle = '#22140c';
+      mc.fillRect(x * s - 6, z * s - 5, 12, 10);
+      mc.fillStyle = '#ffd23f';
+      mc.fillRect(x * s - 4, z * s - 3, 8, 6);
+    }
+    for (const [, x, z, , st] of m.tw)
+      if (!st) {
+        mc.beginPath();
+        mc.arc(x * s, z * s, 8, 0, 7);
+        mc.fillStyle = '#ff9ad0';
+        mc.fill();
+        mc.lineWidth = 3;
+        mc.strokeStyle = '#22140c';
+        mc.stroke();
+      }
+    const h = kini.blds.find(b => b.type === 'hall' && !b.foe);
+    if (h && m.A?.[0])
+      for (const [x, z] of m.A[0]) {
+        const a = Math.atan2(h.z - z, h.x - x),
+          q = calm ? 1 : 1 + Math.sin(performance.now() * 0.006) * 0.15,
+          p = (r, b) => [x * s + Math.cos(a + b) * r * q, z * s + Math.sin(a + b) * r * q] as [number, number];
+        mc.beginPath();
+        mc.moveTo(...p(17, 0));
+        mc.lineTo(...p(14, 2.4));
+        mc.lineTo(...p(14, -2.4));
+        mc.closePath();
+        mc.fillStyle = '#ff4d3a';
+        mc.fill();
+        mc.lineWidth = 2.5;
+        mc.strokeStyle = '#fff';
+        mc.stroke();
+      }
+  }
   for (const [, x, z] of vacant()) {
     mc.beginPath();
     mc.arc(x * s, z * s, 14, 0, 7);
