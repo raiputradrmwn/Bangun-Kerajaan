@@ -448,6 +448,12 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
         if (old || (!s?.ml && !(s && settled(i)))) hatch(i);
       });
     kini.lq = 0;
+    /* simpanan lama Bertahan Malam: bot masih punya Altar. Heronya tetap ada, Altarnya hilang */
+    if (kini.mlm && s)
+      for (const b of kini.blds.filter(b => b.type === 'altar' && !b.duel)) {
+        for (const u of kini.units) if (jobOf(u)?.b === b) idle(u);
+        nanti.delBld(b);
+      }
     if (kini.mlm && !s && !m?.empty) mulaiMalam();
     miniBase();
     ui(true);

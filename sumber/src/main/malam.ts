@@ -338,11 +338,13 @@ const tawan = (f = 0) => {
   }
 };
 const bebaskan = () => {
-  const m = M();
+  const m = M(),
+    F = pihak();
+  /* tawanan adalah milik pemain, jadi pasukan bot tidak bisa membebaskan lalu mengambilnya */
   for (const a of m.tw) {
     if (a[4] || kini.units.some(u => u.den === a[3])) continue;
     const u = kini.units.find(
-      u => u.foe !== 1 && !u.duel && !u.camp && tentara(u) && !U[u.type].air && Math.hypot(u.x - a[1], u.z - a[2]) <= 5
+      u => F.includes(u.foe || 0) && !u.duel && !u.camp && tentara(u) && !U[u.type].air && Math.hypot(u.x - a[1], u.z - a[2]) <= 5
     );
     if (!u) continue;
     const f = u.foe || 0;
@@ -461,6 +463,7 @@ const fajar = bersih => {
     if (!b.out && !b.human) {
       b.gold += MLM.hadiah(m.n);
       for (const u of kini.units.filter(milik(b.foe))) if (tentara(u)) u.dmg = Math.max(0, u.dmg - maxHp(u) * 0.4);
+      nanti.heroBot(b, m.n);
     }
   turn(0);
   /* pihak yang belum punya hero untuk dicari, misalnya teman yang baru bergabung */ for (const f of pihak())
@@ -640,6 +643,7 @@ const mulaiMalam = () => {
       T = ['knight', 'hunter', 'sage', 'healer'];
     if (h) datangHero(f, f ? T[(T.indexOf(m.hero) + k) % 4] : m.hero, h.x - 1, h.z + 5);
   }
+  for (const b of kini.bots) if (!b.out && !b.human) nanti.heroBot(b, 0);
   for (const f of pihak()) tawan(f);
   taruhPeti();
 };

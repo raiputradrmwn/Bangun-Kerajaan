@@ -191,7 +191,7 @@ const charSheet = () => {
       [
         'Hero',
         by(o => o.hero),
-        `<p>Dipanggil di Altar Hero, paling banyak ${HERO_MAX} dan tidak bisa diganti. Hero pertama gratis, yang kedua ${fmt(h0.g)} emas. Naik level dari mengalahkan monster, unit, dan hero pihak lain, dan bisa dibangkitkan kalau gugur. Skill menguat sampai level ${SK_LV}. Level ${SK_LV + 1} sampai ${HERO_LV} hanya menambah HP dan serangan, dan level ${HERO_LV} membuka slot item ke-${HX[HERO_LV].slot}.</p><div class="lv" role="group" aria-label="Level hero"><span>Level</span>${Array.from({ length: HERO_LV }, (_, i) => `<button data-l="${i + 1}" aria-pressed="${i + 1 === chLv}">${i + 1}</button>`).join('')}</div>`
+        `<p>${kini.mlm ? 'Hero pertama datang di awal permainan, yang lain dibebaskan dari tawanan monster. Naik level dari mengalahkan monster, dan yang gugur kembali saat fajar.' : `Dipanggil di Altar Hero, paling banyak ${HERO_MAX} dan tidak bisa diganti. Hero pertama gratis, yang kedua ${fmt(h0.g)} emas. Naik level dari mengalahkan monster, unit, dan hero pihak lain, dan bisa dibangkitkan kalau gugur.`} Skill menguat sampai level ${SK_LV}. Level ${SK_LV + 1} sampai ${HERO_LV} hanya menambah HP dan serangan, dan level ${HERO_LV} membuka slot item ke-${HX[HERO_LV].slot}.</p><div class="lv" role="group" aria-label="Level hero"><span>Level</span>${Array.from({ length: HERO_LV }, (_, i) => `<button data-l="${i + 1}" aria-pressed="${i + 1 === chLv}">${i + 1}</button>`).join('')}</div>`
       ]
     ];
   $('c-list').innerHTML = G.map(
@@ -430,7 +430,7 @@ const bldSheet = () => {
       ],
       [
         'Pasukan dan hero',
-        ['rax', 'smith', 'altar'],
+        kini.mlm ? ['rax', 'smith'] : ['rax', 'smith', 'altar'],
         `Jarak ke Balai ${gapT(tune.gapHall)}, dan antar bangunan lain ${gapT(tune.gapB)}. Menara Jaga punya aturan sendiri.`
       ],
       [

@@ -23,11 +23,11 @@ const noHero = (i, o) =>
   toast(
     !o
       ? i
-        ? 'Belum ada hero 2.'
-        : 'Belum ada hero. Panggil dulu di Altar Hero.'
+        ? `Belum ada hero ${i + 1}.`
+        : `Belum ada hero. ${kini.mlm ? 'Bebaskan yang ditawan monster.' : 'Panggil dulu di Altar Hero.'}`
       : heroSt(o.t) === 'queue'
         ? U[o.t].n + ' sedang dibangkitkan.'
-        : U[o.t].n + ' gugur. Bangkitkan di Altar Hero.'
+        : `${U[o.t].n} gugur. ${kini.mlm ? 'Ia kembali saat fajar.' : 'Bangkitkan di Altar Hero.'}`
   );
 /* nomor SHIPNO di bar hero dan di keyboard = Kapal Udara, juga selama heronya belum dua */
 const shipNo = () => (kini.mlm ? 5 : 3),

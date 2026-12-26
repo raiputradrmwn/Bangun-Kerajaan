@@ -16,6 +16,7 @@ import { heroQ, heroSt, picked, priceOf } from '../main/hero';
 import { fetchItem, heir } from '../main/item';
 import { tie } from '../main/ikut';
 import { guards } from '../main/monster';
+import { datangHero } from '../main/malam';
 import { raidSoon } from '../main/raid';
 import { perish } from '../main/langkahUnit';
 import { dugOut, gapTo, hallR, maxed, setOcc, upLv, whyNot } from '../main/bangunan';
@@ -498,7 +499,7 @@ const manage = (b, L, W, A) => {
   }
   if (cap + pend < top && cap + pend - used - res < (now > 240 ? 8 : 4)) raise('house');
   if (!n('rax') && W.length >= 6) raise('rax');
-  if (!n('altar') && n('rax')) raise('altar');
+  if (!kini.mlm && !n('altar') && n('rax')) raise('altar');
   if (altar && !altar.q.length && used + 6 <= cap) {
     const t =
       hero.find(t => heroSt(t, f) === 'fallen') ||
@@ -599,6 +600,18 @@ const manage = (b, L, W, A) => {
   }
   drill(99);
 };
+/* Bertahan Malam tidak punya Altar, juga untuk bot: hero pertamanya datang di awal seperti pemain, yang kedua (tingkat Normal dan Sulit) saat fajar ketiga, dan yang gugur bangkit saat fajar. malam = malam yang baru lewat */
+const heroBot = (b, malam) => {
+  const f = b.foe,
+    h = kini.blds.find(o => o.type === 'hall' && o.done && !o.duel && o.foe === f);
+  if (!h) return;
+  for (const t in b.roster) if (heroSt(t, f) === 'fallen') datangHero(f, t, h.x, h.z + 3);
+  const p = picked(f);
+  if (p.length >= Math.min(BOT[b.l].hero, malam >= 3 ? 2 : 1)) return;
+  const t = PALS[b.slot % PALS.length].find(t => !p.includes(t));
+  if (t) datangHero(f, t, h.x - 1, h.z + 5);
+};
+nanti.heroBot = heroBot;
 /* tambang m sudah dipakai Balai pihak lain selain f */
 const taken = (m, f) => kini.blds.some(o => o.type === 'hall' && !o.duel && (o.foe || 0) !== f && gapTo(m, o.i, o.j, o.s) <= hallR());
 nanti.taken = taken;

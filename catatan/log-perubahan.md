@@ -111,6 +111,14 @@ Yang sudah dites: simpanan lama, permainan 11 bot, main bersama lewat sambungan 
 - Dilihat dari jauh, rank monster ditulis sekali per sarang dan garis HP-nya disembunyikan supaya tidak bertumpuk. Tanda di peta mini mengecil di peta yang luas.
 - Pembuatan peta 2,4 kali lebih cepat, jadi Peta raya dimuat kira-kira selama Peta 12 pemain yang dulu.
 
+## 14. Altar di Bertahan Malam (26 Desember 2026)
+
+- Bot masih membangun Altar Hero di Bertahan Malam, padahal pemain tidak punya. Sekarang Altar tidak ada untuk siapa pun di mode ini, termasuk perintah dari teman.
+- Hero bot mengikuti cara pemain: satu datang di awal, yang gugur kembali saat fajar. Bot Normal dan Sulit mendapat hero kedua saat fajar ketiga.
+- Hero tawanan pemain tidak bisa lagi dibebaskan dan diambil pasukan bot.
+- Simpanan lama: Altar bot hilang, heronya tetap.
+- Pesan dan daftar data yang menyuruh ke Altar disesuaikan di mode ini.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

@@ -163,6 +163,7 @@ const whyNot = (t, i, j, f?, me = null) => {
           if (!o || !(o === me || (t === 'gate' && o.type === 'wall' && (o.foe || 0) === (f || 0) && !o.duel)))
             return t === 'gate' ? 'Tidak bisa di sini. Pilih tanah kosong atau tembokmu.' : 'Tidak bisa di sini. Pilih tanah kosong.';
         }
+    if (t === 'altar' && kini.mlm) return `${B[t].n} tidak ada di mode Bertahan Malam. Hero didapat dengan membebaskan yang ditawan.`;
     if (B[t].mlm && !kini.mlm) return `${B[t].n} hanya ada di mode Bertahan Malam.`;
     if (t === 'pos') {
       const l = kini.mines.filter(m => m.gold > 0 && gapTo(m, i, j, s) <= POS.jauh);

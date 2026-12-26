@@ -328,7 +328,7 @@ const lockT = t => {
     ? `Terbuka di Balai level ${LEND.lv}: penuh kalau ${n} sudah terpilih, dipangkas kalau hanya ada ${o}.`
     : picked().length >= heroMax()
       ? `Naikkan hero ke level ${LEND.hero} untuk memakainya dengan kekuatan yang dipangkas.`
-      : `Panggil ${n} di Altar Hero untuk memakainya penuh, atau dipangkas kalau ada ${o}.`;
+      : `${kini.mlm ? `Bebaskan ${n} dari tawanan` : `Panggil ${n} di Altar Hero`} untuk memakainya penuh, atau dipangkas kalau ada ${o}.`;
 };
 /* daftar skill unit u di panel. Angka pemulihan sudah termasuk Tongkat Suci */
 const skH = u => {

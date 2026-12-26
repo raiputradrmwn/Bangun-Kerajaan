@@ -376,9 +376,12 @@ const eco = () => [
   ],
   [
     `${B.wall.n} dan ${B.gate.n}`,
-    `Paling banyak ${B.wall.max} petak ${B.wall.n} dan ${B.gate.max} ${B.gate.n}. Tidak memperluas area membangun, tidak dihitung saat menentukan kalah, dan mendapat ${Math.round(PGH * 100)}% dari tambahan HP upgrade Bangunan. Bot tidak membangunnya`
+    `Paling banyak ${B.wall.max} petak ${B.wall.n} dan ${B.gate.max} ${B.gate.n}. Tidak memperluas area membangun, tidak dihitung saat menentukan kalah, dan mendapat ${Math.round(PGH * 100)}% dari tambahan HP upgrade Bangunan. Bot Normal dan Sulit juga membangunnya`
   ],
-  [B.altar.n, 'Paling banyak satu, karena semua hero dipanggil dari Altar yang sama'],
+  [
+    B.altar.n,
+    'Paling banyak satu, karena semua hero dipanggil dari Altar yang sama. Tidak ada di Bertahan Malam, termasuk untuk bot: hero lain dibebaskan dari tawanan'
+  ],
   [
     'Area membangun',
     `Sampai ${tune.areaB} petak dari tepi Balai dan ${tune.areaX} petak dari tepi bangunan lain yang sudah jadi, jadi areanya meluas seiring kotamu. ${listing(
@@ -417,7 +420,10 @@ const eco = () => [
     'Hero',
     `Maksimal ${HERO_MAX} dan tidak bisa diganti, level tertinggi ${HERO_LV}. Hero pertama gratis dan langsung datang, tetapi tetap memakan populasi`
   ],
-  ['Hero gugur', 'Dibangkitkan di Altar dengan level dan XP yang sama, serta item yang tidak jatuh. Selama gugur tidak memakan populasi'],
+  [
+    'Hero gugur',
+    'Di Bertahan Malam kembali saat fajar. Di mode lain dibangkitkan di Altar dengan level dan XP yang sama, serta item yang tidak jatuh. Selama gugur tidak memakan populasi'
+  ],
   [
     'Level hero',
     `Bisa naik sejak heronya dipanggil, tanpa syarat level Balai. Skill bawaannya aktif sejak level 1 dan menguat sampai level ${SK_LV}. Level ${SK_LV + 1} sampai ${HERO_LV} hanya menambah HP dan serangan, dan level ${HERO_LV} membuka slot item ke-${HX[HERO_LV].slot}`
