@@ -93,6 +93,7 @@ import {
   paintAjak,
   paintBerkah,
   paintMisi,
+  posH,
   reguH,
   sekutuH,
   smithH,
@@ -709,7 +710,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
                                         ? 'Pilih satu upgrade, setelah itu tidak bisa diganti.'
                                         : d.d
                   }</p>`
-      }</div>`;
+      }${posH(e)}</div>`;
       const L = Object.keys(U).filter(t => U[t].from === e.type && !U[t].hero),
         hl = hallLv();
       cm = L.map((t, i) =>

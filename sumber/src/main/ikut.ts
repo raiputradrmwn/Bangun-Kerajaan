@@ -103,6 +103,8 @@ const follow = (us, h) => {
     u.ft = 0;
     idle(u);
   }
+  if (kini.mlm) for (const u of l) u.ps = 0;
+  nanti.reguIkut(h);
   toast(`${l.length > 1 ? l.length + ' unit' : nameOf(l[0])} mengikuti ${nameOf(h)}.`);
 };
 const followNo = i => {

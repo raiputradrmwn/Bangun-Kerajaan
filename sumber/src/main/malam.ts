@@ -63,7 +63,7 @@ const baru = (o: any = {}) => ({
 /* makanan dari Sawah, peti, dan berburu: tiap detik memulihkan pulih bagian HP yang terluka di mana pun, dengan harga biaya makanan per orang */
 const MAKAN = { awal: 60, pulih: 0.02, biaya: 0.25 };
 /* isi pihak P di awal permainan. h = simpanannya */
-const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl', 'makan', 'tbn', 'dg', 'ms'],
+const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl', 'makan', 'tbn', 'dg', 'ms', 'bg', 'kp', 'pj', 'rgu'],
   isiPihak = (P, h?) => {
     Object.assign(
       P,
@@ -83,7 +83,11 @@ const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerj
         makan: MAKAN.awal,
         tbn: 0,
         dg: 0,
-        ms: 0
+        ms: 0,
+        bg: 0,
+        kp: 0,
+        pj: 0,
+        rgu: 0
       },
       h || {}
     );
