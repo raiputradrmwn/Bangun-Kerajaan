@@ -1,7 +1,8 @@
 // Mode Bertahan Malam bersama teman, tanpa internet: Peer tiruan, pesannya diantar lewat node di komputer ini saja. PeerJS asli tetap diblokir.
 // Pakai: node temanmalam.mjs <html tuan room> [html teman]
+// BK_TANPA_GAMBAR=1: perintah gambar WebGL dilewati, untuk komputer tanpa kartu grafis yang terlalu lambat mengantar pesan. Aturan main dan kirimannya tetap asli, hanya fotonya kosong.
 import {buka,sleep} from './peramban.mjs';const[A,B=A]=process.argv.slice(2);
-const TIRU=`window.__out=[];(()=>{const mk=()=>{const L={};return{on(t,f){(L[t]??=[]).push(f);return this},__f(t,...a){for(const f of L[t]||[])f(...a)}}};const P={},K={};
+const TIRU=`${process.env.BK_TANPA_GAMBAR?"for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{};":''}window.__out=[];(()=>{const mk=()=>{const L={};return{on(t,f){(L[t]??=[]).push(f);return this},__f(t,...a){for(const f of L[t]||[])f(...a)}}};const P={},K={};
 class Peer{constructor(id){Object.assign(this,mk());this.id=id;this.open=false;P.me=this;setTimeout(()=>{this.open=true;this.__f('open',id)},20)}
 connect(to,o){const c=__conn('c'+Math.random().toString(36).slice(2),o.metadata);__out.push(['sambung',c.id,o.metadata]);return c}destroy(){this.destroyed=true}reconnect(){}}
 const __conn=(id,m)=>{const c=mk();Object.assign(c,{id,metadata:m,open:false,dataChannel:{bufferedAmount:0},send(s){__out.push(['data',id,s])},close(){if(!c.open)return;c.open=false;__out.push(['tutup',id]);c.__f('close')}});K[id]=c;return c};

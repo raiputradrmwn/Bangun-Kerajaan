@@ -1137,19 +1137,16 @@ body:not(.play):not(.home) .pub {
 #lancar {
   position: absolute;
   z-index: 4;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 18px;
-  overflow: hidden;
-  contain: strict;
-  padding: 0 6px;
+  right: 8px;
+  bottom: calc(var(--kaki, 0px) + 44px);
+  width: 230px;
+  contain: content;
+  padding: 4px 8px;
+  border-radius: 4px;
   background: #22140ccc;
   color: #fff;
-  font-size: 12px;
-  line-height: 18px;
-  text-align: center;
-  white-space: nowrap;
+  font-size: 13px;
+  line-height: 17px;
   pointer-events: none;
 }
 #lancar[hidden] {

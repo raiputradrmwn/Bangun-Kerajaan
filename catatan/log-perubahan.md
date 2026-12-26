@@ -245,3 +245,15 @@ Yang dites: `siang.mjs`, `petaacak.mjs`, `lipat.mjs`, `temanmalam.mjs`, `savelam
 - Langkah hitungan terburuk (12 kerajaan, malam 2): 155,8 menjadi 70,9 milidetik. Langkah di atas 12 milidetik: 25 menjadi 16 dari 7950. Targetnya nol, jadi belum tercapai
 
 Belum terbukti: kelancaran gambar (fps, jeda99) di laptop dan HP asli, zoom 230, memori 30 menit, dan `temanmalam.mjs` (teman gagal masuk room di alat uji, versi lama juga begitu)
+
+## 27. Beban yang sama di semua browser
+- Tulisan di atas peta digambar sekali ke kanvas kecil lalu ditempel. Sebelumnya semua huruf dan garis tepinya ditulis ulang tiap gambar
+- Tulisan dan bar di panel hanya diubah kalau isinya berubah. Chrome melewati tulisan yang sama dengan sendirinya, browser lain belum tentu
+- Tanah dan wilayah di peta mini disimpan di kanvas sendiri, jadi tidak digambar ulang tiap kali
+- Kualitas otomatis juga turun kalau ada jeda panjang. Sebelumnya jeda di atas setengah detik justru membatalkan penilaiannya, jadi kualitasnya tidak pernah turun
+- Setting > Gambar > "Tampilkan angka kelancaran": gambar per detik, jeda terlama 10 detik terakhir, lama hitungan, kualitas, browser, dan ukuran layar
+- Alat baru: `beban.mjs` (menghitung kerja per gambar) dan `patah.mjs` (kualitas otomatis dengan jam buatan). `temanmalam.mjs` bisa dijalankan dengan `BK_TANPA_GAMBAR=1`
+
+Per gambar di layar laptop (12 kerajaan, malam 10, Chrome tanpa kartu grafis): tulis huruf 133 menjadi 0, ukur huruf 42 menjadi 0. Per detik: tulisan panel yang ditulis ulang padahal sama 44 menjadi 0, kotak wilayah 484 menjadi 95
+
+Belum terbukti: Firefox, Zen, Safari, Edge, dan HP asli. Hitungan di atas dari Chrome
