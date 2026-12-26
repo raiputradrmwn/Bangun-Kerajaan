@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { MAT, MATI } from './model';
 import { cam, scene } from './adegan';
+import { lihat } from './potongan';
 
 const barisan = new Set<any>(),
   kelompok = new Map<any, any>(),
@@ -73,6 +74,7 @@ export const susun = () => {
       for (const k of l.values()) {
         k.o.count = k.n;
         k.o.visible = k.n > 0;
+        k.o.castShadow = !lihat.jauh;
         if (k.n) {
           k.o.instanceMatrix.updateRange.count = k.n * 16;
           k.o.instanceMatrix.needsUpdate = true;

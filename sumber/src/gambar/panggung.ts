@@ -8,9 +8,9 @@ import { materialTanah } from './tekstur';
 import { TANAH } from './warna';
 import { deep, scene } from './adegan';
 import { CH, bayangan, inst, parts, shell } from './potongan';
-import { BAYANG } from './alam';
+import { BAYANG, JAUH } from './alam';
 import { buatLaut } from './laut';
-import { pakaiTanaman, tanam } from './tanaman';
+import { buangTanaman, pakaiTanaman, tanam } from './tanaman';
 
 /* tiap pohon sedikit berbeda: terang gelapnya, condong ke kuning atau biru, tinggi, dan lebarnya. Dihitung dari nomornya, jadi letak pohon dan save lama tidak berubah */
 const acak = (t, k) => hash(t.n, k * 7919),
@@ -127,6 +127,8 @@ const stage = w => {
             if (!m) return null;
             const o = inst(shell(g, k), m, true, G);
             bayangan(o, shell([BAYANG.pine, BAYANG.oak][i], k));
+            o.asli = o.geometry;
+            o.sederhana = shell([JAUH.pine, JAUH.oak][i], k);
             return o;
           }),
           s: inst(shell(GEO.stump, k), l.length, true, G)
@@ -152,11 +154,23 @@ const stage = w => {
 /* memakai peta key dengan titik mulai slot. Gambarnya disimpan di WORLD, jadi pindah balik ke peta yang sudah pernah dibuka langsung jadi */
 let tampil: any = null;
 /* pb = benih susunan petanya. Peta lama dilepas dari kartu grafis, karena susunan yang sama jarang dipakai lagi */
-const buang = g =>
-  g.traverse(o => {
-    if (o.isInstancedMesh) o.dispose();
-    else o.geometry?.dispose();
-  });
+const buang = g => {
+  buangTanaman(g);
+  for (const o of g.semua) {
+    if (!o.isInstancedMesh) {
+      o.geometry?.dispose();
+      continue;
+    }
+    o.dispose();
+    /* titik dan warnanya dipakai bersama semua potongan, jadi dilepas dulu dari cangkangnya. Yang dibuang hanya cangkangnya */
+    for (const s of new Set<any>([o.geometry, o.asli, o.bayang, o.sederhana]))
+      if (s) {
+        s.index = null;
+        s.attributes = {};
+        s.dispose();
+      }
+  }
+};
 const setMap = (key, slot = 0, used = [], pb = 0) => {
   siapPeta(key, pb);
   const w = world(key),

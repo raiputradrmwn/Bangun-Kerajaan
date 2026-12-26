@@ -10,7 +10,7 @@ import { ov } from '../antarmuka/masukan';
 import { mem } from '../antarmuka/lobi';
 import { PL } from '../teman/siaran';
 
-/* KUALITAS GAMBAR. GQ = tingkatnya: [ketajaman, ukuran bayangan]. gfx = pilihan pemain: 0 otomatis, 1 bagus, 2 ringan. Otomatis menurunkan satu tingkat tiap kali rata-rata empat detik di bawah 45 gambar per detik. Kalau sampai tingkat terakhir tidak menolong, gambarnya dikembalikan */
+/* KUALITAS GAMBAR. GQ = tingkatnya: [ketajaman, ukuran bayangan]. gfx = pilihan pemain: 0 otomatis, 1 bagus, 2 ringan. Otomatis menurunkan satu tingkat tiap kali dalam empat detik rata-ratanya di bawah 45 gambar per detik, atau lebih dari 5% gambarnya lebih lama dari 33 milidetik. Sesudah turun, empat detik berikutnya tidak dinilai. Kalau sampai tingkat terakhir tidak menolong, gambarnya dikembalikan */
 const GQ = [
   [2, 2048],
   [1.5, 1024],
@@ -21,6 +21,7 @@ let gfx = 0,
   lvG = 0,
   gT = 0,
   gN = 0,
+  gL: number[] = [],
   gBase = 0,
   gEnd = false,
   gSkip = 1,
@@ -59,15 +60,20 @@ const watchG = real => {
   }
   if (gfx || gEnd || kini.demo || document.hidden || real > 0.5 || S.pause) {
     gT = gN = 0;
+    gL = [];
     return;
   }
   gT += real;
+  gL.push(real);
   gN++;
   if (gT < 4) return;
-  const f = gT / gN;
+  /* f = seberapa berat: 1 = tepat di batas */
+  const p95 = gL.sort((a, b) => a - b)[Math.floor(gN * 0.95)],
+    f = Math.max((gT / gN) * 45, p95 / 0.033);
   gT = gN = 0;
+  gL = [];
   if (gSkip-- > 0) return;
-  if (f <= 1 / 45) {
+  if (f <= 1) {
     if (gBase) {
       gBase = 0;
       toast('Gambar dibuat lebih ringan supaya permainannya lancar. Bisa diubah di Setting.', 6);
@@ -76,7 +82,7 @@ const watchG = real => {
   }
   if (lvG < GQ.length - 1) {
     gBase = gBase || f;
-    gSkip = 0;
+    gSkip = 1;
     setG(lvG + 1);
   } else {
     gEnd = true;
@@ -94,11 +100,13 @@ const nowG = () => {
       : `Hitungan permainan: ${kini.msStep < 8 ? 'ringan' : kini.msStep < 20 ? 'agak berat' : 'berat'}.`)
   );
 };
+/* layar besar yang rapat (misalnya 4K atau Retina) tidak digambar di atas PIKSEL titik, karena bedanya hampir tidak terlihat tetapi beratnya berlipat */
+const PIKSEL = 4.2e6;
 const size = () => {
   kini.W = $('app').clientWidth || 1;
   kini.H = $('app').clientHeight || 1;
   kini.DP = Math.min(lvG ? 1.5 : 2, devicePixelRatio || 1);
-  R.setPixelRatio(Math.min(GQ[lvG][0], devicePixelRatio || 1));
+  R.setPixelRatio(Math.min(GQ[lvG][0], devicePixelRatio || 1, Math.max(0.75, Math.sqrt(PIKSEL / (kini.W * kini.H)))));
   R.setSize(kini.W, kini.H, false);
   ov.width = kini.W * kini.DP;
   ov.height = kini.H * kini.DP;
