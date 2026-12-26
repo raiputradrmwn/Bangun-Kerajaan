@@ -2,7 +2,7 @@
 import { kini, nanti } from '../inti/kini';
 import { B } from '../data/bangunan';
 import { S, purse } from '../inti/kerajaan';
-import { free } from '../peta/peta';
+import { free, idx, inn } from '../peta/peta';
 import { puff } from '../gambar/partikel';
 import { nearest, tell } from './sumberdaya';
 import { sfx } from '../suara/bunyi';
@@ -102,4 +102,43 @@ const bongkar = b => {
   say(b.x, b.h + 0.3, b.z, `+${g} emas`, '#ffe07a');
   delBld(b);
 };
-export { BONGKAR, PJG, bongkar, garis, nilaiPetak, pasang, tempatGerbang };
+/* deret = tembok dan gerbang sepihak yang bersambung lurus lewat b, ke arah yang lebih panjang. bongkarDeret = semuanya dibongkar sekaligus, dan yang belum jadi dibatalkan dengan harga penuh */
+const deret = b => {
+    const f = b.foe || 0,
+      at = (i, j) => {
+        const o = inn(i, j) && kini.occ[idx(i, j)];
+        return o && o.pg && (o.foe || 0) === f && !o.duel ? o : null;
+      },
+      arah = (dx, dz) => {
+        const l = new Set([b]);
+        for (const s of [1, -1])
+          for (let k = s > 0 ? b.s : 1; ; k++) {
+            const o = at(b.i + dx * (s > 0 ? k : -k), b.j + dz * (s > 0 ? k : -k));
+            if (!o) break;
+            l.add(o);
+          }
+        return [...l];
+      },
+      x = arah(1, 0),
+      z = arah(0, 1);
+    return x.length >= z.length ? x : z;
+  },
+  bongkarDeret = b => {
+    const P = purse(b.foe),
+      l = deret(b);
+    let g = 0,
+      w = 0;
+    for (const o of l) {
+      const d = B[o.type],
+        k = o.done ? BONGKAR : 1;
+      g += Math.floor(d.g * k);
+      w += Math.floor(d.w * k);
+      puff(o.x, 0.4, o.z, 'dust', 4, 1.2, 0.15, 3);
+      delBld(o);
+    }
+    P.gold += g;
+    P.wood += w;
+    sfx('ham', b.x, b.z);
+    say(b.x, b.h + 0.3, b.z, `+${g} emas`, '#ffe07a');
+  };
+export { BONGKAR, PJG, bongkar, bongkarDeret, deret, garis, nilaiPetak, pasang, tempatGerbang };

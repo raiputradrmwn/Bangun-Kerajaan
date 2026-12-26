@@ -65,7 +65,7 @@ const depot = (u, k) =>
     )
   );
 /* free: 2 = contoh hero dari tabel Data, tidak memakan populasi dan tidak dihitung sebagai hero terpilih */
-const popOf = u => (u.free === 2 || u.foe === 1 || u.camp || (kini.mlm && U[u.type].hero) ? 0 : U[u.type].pop);
+const popOf = u => (u.free === 2 || u.foe === 1 || u.camp || u.jg || (kini.mlm && U[u.type].hero) ? 0 : U[u.type].pop);
 /* spread = jarak jalan kaki dari petak-petak l ke sekitarnya (5 = satu petak lurus, 7 = serong), paling jauh max petak, berhenti begitu semua petak di want sudah terjangkau.
    nextTree = pohon berikutnya setelah pohon di (x,z) habis: dipilih di antara pohon dalam 8 petak dari sana, yang paling dekat ke tempat setor lebih diutamakan karena jalan itu ditempuh berkali-kali. Pohon yang sudah ditebang pekerja lain dianggap 6 petak lebih jauh. Kalau tidak ada, cari yang terdekat (nearTree) */
 const spread = (l, max, want?) => {

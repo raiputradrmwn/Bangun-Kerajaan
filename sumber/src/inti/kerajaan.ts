@@ -9,6 +9,7 @@ const tune = { ...TUNE0 },
     gold: 0,
     wood: 0,
     coal: 0,
+    makan: 0,
     pause: false,
     time: 0,
     tech: { atk: 0, def: 0, mach: 0, bld: 0 },
@@ -23,7 +24,7 @@ nanti.tune = tune;
 /* pihak = angka foe di unit dan bangunan: kosong atau 0 = pemain di layar ini, 1 = monster dan musuh latihan, 2 ke atas = bot atau teman di titik mulai ke (foe - 2). SIDES = emas, kayu, upgrade, hero, warna (col), dan aliansi (team, 0 = sendiri) tiap pihak, purse = milik pihak f.
    owner = a dan b milik pihak yang sama. mates = pihak f dan g sama atau satu aliansi, jadi tidak bisa saling menyerang. ally = a dan b sepihak atau sekutu. hostile = e lawan pemain */
 const SIDES = { 0: S },
-  NONE = { gold: 0, wood: 0, coal: 0, tech: { atk: 0, def: 0, mach: 0, bld: 0 }, roster: {} },
+  NONE = { gold: 0, wood: 0, coal: 0, makan: 0, tech: { atk: 0, def: 0, mach: 0, bld: 0 }, roster: {} },
   purse: (f?: any) => any = f => SIDES[f || 0] || NONE,
   owner = (a, b) => (a.foe || 0) === (b.foe || 0),
   mates = (f, g) => {
@@ -35,12 +36,12 @@ const SIDES = { 0: S },
   },
   ally = (a, b) => mates(a.foe, b.foe),
   hostile = e => !!e?.foe && !mates(0, e.foe);
-/* BOT = tingkat bot. pop = bagian dari populasi maksimum bot (tune.botPop, terpisah dari pemain), hall = level Balai tertinggi, tower = jumlah Menara Jaga, hero = jumlah hero, rk = rank monster yang diburu, work = jumlah pekerja di kota pertama, ex = Balai tambahan di tambang baru. Emas dan kayunya mengikuti aturan yang sama dengan pemain.
+/* BOT = tingkat bot. pop = bagian dari populasi maksimum bot (tune.botPop, terpisah dari pemain), hall = level Balai tertinggi, tower = jumlah Menara Jaga, hero = jumlah hero, rk = rank monster yang diburu, work = jumlah pekerja di kota pertama, ex = Balai tambahan di tambang baru, tb = detik mulai memagari kotanya dengan tembok dan gerbang (0 = tidak pernah). Emas dan kayunya mengikuti aturan yang sama dengan pemain.
    BOTT = hunt: detik mulai berburu, gap: jeda setelah tiap perburuan atau serangan, war: detik mulai bisa menyerang wilayah lain dan tambang yang dijaga, lv: level hero tertinggi. XPK = XP untuk hero yang mengalahkan unit lawan: unit % dari harganya, hero % dari total XP-nya */
 const BOT = {
-    1: { n: 'Mudah', pop: 1 / 3, hall: 1, tower: 3, hero: 1, rk: ['F', 'E'], work: 8, ex: 1, k: '#8fd16a' },
-    2: { n: 'Normal', pop: 2 / 3, hall: 2, tower: 5, hero: 2, rk: ['F', 'E', 'D', 'C'], work: 12, ex: 1, k: '#ffc93a' },
-    3: { n: 'Sulit', pop: 1, hall: 3, tower: 7, hero: 2, rk: ['F', 'E', 'D', 'C', 'B'], work: 14, ex: 2, k: '#c79bff' }
+    1: { n: 'Mudah', pop: 1 / 3, hall: 1, tower: 3, hero: 1, rk: ['F', 'E'], work: 8, ex: 1, tb: 0, k: '#8fd16a' },
+    2: { n: 'Normal', pop: 2 / 3, hall: 2, tower: 5, hero: 2, rk: ['F', 'E', 'D', 'C'], work: 12, ex: 1, tb: 600, k: '#ffc93a' },
+    3: { n: 'Sulit', pop: 1, hall: 3, tower: 7, hero: 2, rk: ['F', 'E', 'D', 'C', 'B'], work: 14, ex: 2, tb: 420, k: '#c79bff' }
   },
   BOTT = { hunt: 300, gap: 120, war: 1500, lv: 3 },
   XPK = { unit: 10, hero: 20 };
@@ -49,7 +50,7 @@ const BOT = {
 kini.voice = 0;
 kini.demo = false; /* demo = pemandangan di belakang layar awal, bukan permainan. NET = sambungan main dengan teman: role 'host' = menghitung permainan untuk semua, 'guest' = hanya menampilkan dan mengirim perintah, '' = main sendiri. proxy = pihak teman yang perintahnya sedang dijalankan host */
 /* VNET = nomor aturan main bersama. Naikkan kalau data yang dikirim atau aturannya berubah: halaman yang nomornya berbeda tidak bisa satu room, supaya jenis bangunan dan itemnya tidak tertukar */
-const VNET = 4;
+const VNET = 5;
 const NET: any = {
     role: '',
     proxy: 0,

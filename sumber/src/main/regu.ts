@@ -1,14 +1,15 @@
 /* Tugas pasukan di mode Bertahan Malam, dan jurus besar hero.
-   u.tg: 'j' = Jaga (berkeliling di kota dan mendatangi bangunan yang diserang), 'k' = Keliling (siang berburu monster dan mengambil peti, senja pulang dan ikut menjaga), kosong = menunggu perintah */
+   u.tg: 'j' = Jaga (berkeliling di kota dan mendatangi bangunan yang diserang), 'k' = Keliling (siang berburu monster, mengambil peti, dan menjelajah, senja pulang dan ikut menjaga), kosong = menunggu perintah */
 import { kini, nanti } from '../inti/kini';
 import { U } from '../data/unit';
 import { S, ally, berkah, purse } from '../inti/kerajaan';
 import { LAIRS } from '../peta/peta';
 import { puff } from '../gambar/partikel';
-import { freeNear } from '../peta/jalur';
+import { freeNear, tersambung } from '../peta/jalur';
 import { sfx } from '../suara/bunyi';
 import { say } from '../antarmuka/pesan';
 import { addUnit, move } from './unit';
+import { popCap, popUsed } from './sumberdaya';
 import { canHit, dmgOf, highOf, hpOf, hurt, maxHp } from '../tempur/hp';
 import { attack, away, enlist } from '../tempur/serangan';
 import { foes, heroes, zap } from './hero';
@@ -82,13 +83,15 @@ const stepRegu = (f, m) => {
     if (u.task) u.task.pt = 1;
   }
   if (jauh.length) pulang(jauh, h, A);
+  /* regu keliling. s = tujuannya, bl = tujuan yang gagal dan kapan boleh dicoba lagi, j = tempat yang terakhir didatangi */
+  const R = ((m.rg ??= {})[f] ??= { rehat: 0, s: null, bl: {}, j: [] });
   if (!K.length) {
-    if (m.rg) m.rg[f] = null;
+    R.s = null;
+    R.rehat = 0;
+    R.bl = {};
     return;
   }
-  /* regu keliling */
-  const R = ((m.rg ??= {})[f] ??= { t: 0, rehat: 0 }),
-    hp = K.reduce((a, u) => a + hpOf(u), 0) / K.reduce((a, u) => a + maxHp(u), 0);
+  const hp = K.reduce((a, u) => a + hpOf(u), 0) / K.reduce((a, u) => a + maxHp(u), 0);
   if (hp < 0.45) R.rehat = 1;
   else if (hp > 0.85) R.rehat = 0;
   if (R.rehat) {
@@ -96,60 +99,135 @@ const stepRegu = (f, m) => {
     if (l.length && !K.some(u => S.time - (u.lastT ?? -9) < 1.5 && u.task?.t === 'atk' && hp > 0.3)) pulang(l, h, null);
     return;
   }
-  if (K.some(u => u.task?.t === 'atk')) return;
+  /* penghuni tiap sarang, dihitung sekali untuk semua sarang */
+  const isi = new Map<number, any[]>();
+  for (const u of kini.units)
+    if (u.den != null) {
+      const D = isi.get(u.den);
+      D ? D.push(u) : isi.set(u.den, [u]);
+    }
   const cx = K.reduce((a, u) => a + u.x, 0) / K.length,
     cz = K.reduce((a, u) => a + u.z, 0) / K.length,
-    diam = K.filter(nganggur);
-  if (R.s && R.s.i != null) {
-    const D = kini.units.filter(u => u.den === R.s.i);
-    if (!D.length) R.s = null;
-    else if (Math.hypot(cx - R.s.x, cz - R.s.z) < 9) {
-      for (const u of K) if (canHit(u.type, D[0])) attack(u, D[0]);
-      return;
-    }
-  } else if (R.s && !m.peti.some(p => p[0] === R.s.x && p[1] === R.s.z) && !m.tw.some(a => !a[4] && a[1] === R.s.x)) R.s = null;
-  if (!R.s) {
-    const P = nanti.might(K),
-      l = [];
-    for (const [x, z] of m.peti) l.push({ x, z, v: Math.hypot(x - cx, z - cz) * 0.8 });
-    for (const a of m.tw)
-      if (!a[4] && !kini.units.some(u => u.den === a[3])) l.push({ x: a[1], z: a[2], v: Math.hypot(a[1] - cx, a[2] - cz) * 0.5 });
-    LAIRS.forEach(([t, x, z], i) => {
-      if (
-        !kini.lairs[i].on ||
-        Math.hypot(x - h.x, z - h.z) > JAUH + 25 ||
-        (U[t].air && !K.some(u => canHit(u.type, kini.units.find(o => o.den === i) || {})))
-      )
+    diam = K.filter(nganggur),
+    kunci = o => `${Math.floor(o.x)},${Math.floor(o.z)}`,
+    selesai = () => {
+      R.j.push([R.s.x, R.s.z]);
+      if (R.j.length > 8) R.j.shift();
+      R.s = null;
+    },
+    /* tidak bisa diambil: ditinggal dulu, makin sering gagal makin lama. Peti yang tiga kali gagal dianggap hilang */
+    gagal = () => {
+      const o = R.s,
+        n = (R.bl[kunci(o)]?.[1] || 0) + 1;
+      R.bl[kunci(o)] = [S.time + 60 * n, n];
+      R.s = null;
+      if (o.p && n > 2) m.peti = m.peti.filter(p => p[0] !== o.x || p[1] !== o.z);
+    };
+  if (R.s) {
+    const o = R.s,
+      D = o.i != null ? isi.get(o.i) : null,
+      d = Math.hypot(cx - o.x, cz - o.z);
+    if (
+      o.i != null
+        ? !D
+        : o.p
+          ? !m.peti.some(p => p[0] === o.x && p[1] === o.z)
+          : o.w
+            ? d < 5
+            : !m.tw.some(a => !a[4] && a[1] === o.x && a[2] === o.z)
+    ) {
+      if (o.w) {
+        /* menjelajah juga ada hasilnya */ const n = 8 + 2 * m.n;
+        purse(f).makan += n;
+        if (!f) say(cx, 2, cz, `+${n} makanan hasil berburu`, '#c9e8a0');
+      }
+      selesai();
+    } else {
+      /* selama HP penghuninya masih berkurang waktunya diperpanjang */
+      const v = D ? D.reduce((a, u) => a + hpOf(u), 0) : 0;
+      if (D && v < o.hp && d < 14) o.t0 = S.time;
+      o.hp = v;
+      if (S.time - o.t0 > 80 + (o.jr || 0)) gagal();
+      else if (K.some(u => u.task?.t === 'atk')) return;
+      else if (D && d < 9) {
+        for (const u of K) {
+          const e = D.find(e => canHit(u.type, e));
+          if (e) attack(u, e);
+        }
         return;
-      const D = kini.units.filter(u => u.den === i);
-      if (!D.length || nanti.might(D) * 1.5 > P) return;
-      /* sarang yang menjaga hero tertawan didahulukan */
-      l.push({ x, z, i, v: Math.hypot(x - cx, z - cz) * (m.tw.some(a => !a[4] && a[3] === i) ? 0.5 : 1) });
-    });
-    R.s =
-      l
-        .filter(
-          o =>
-            (Math.hypot(o.x - h.x, o.z - h.z) + Math.hypot(o.x - cx, o.z - cz)) / 3 + 25 < m.t - S.time && !(R.x === o.x && S.time < R.xt)
-        )
-        .sort((a, b) => a.v - b.v)[0] || null;
-    R.n = 0;
-  }
+      }
+    }
+  } else if (K.some(u => u.task?.t === 'atk')) return;
+  if (!R.s) R.s = tujuan(f, m, h, K, R, isi, cx, cz);
   if (!R.s) {
     const l = diam.filter(u => away(h, u.x, u.z) > 13);
     if (l.length) pulang(l, h, null);
     return;
   }
+  const o = R.s;
+  /* peti diambil satu orang langsung ke petaknya, karena barisan berhenti di sekitarnya saja */
+  if (o.p && (Math.hypot(cx - o.x, cz - o.z) < 8 || o.n > 0)) {
+    if (K.some(u => u.id === o.u && !nganggur(u))) return;
+    if (++o.n > 4) return gagal();
+    const u = diam.filter(u => !U[u.type].air).sort((a, b) => Math.hypot(a.x - o.x, a.z - o.z) - Math.hypot(b.x - o.x, b.z - o.z))[0];
+    if (!u) return;
+    o.u = u.id;
+    move(u, Math.floor(o.x), Math.floor(o.z), [o.x, o.z]);
+    return;
+  }
   if (diam.length >= K.length * 0.6) {
-    /* tidak bisa sampai: coba tujuan lain */ if (++R.n > 4) {
-      R.x = R.s.x;
-      R.xt = S.time + 90;
-      R.s = null;
+    if (++o.n > 4) return gagal();
+    const q = freeNear(o.x, o.z);
+    if (q) berjalan(K, o.i != null ? q[0] + 0.5 : o.x, o.i != null ? q[1] + 0.5 : o.z, true);
+  }
+};
+/* memilih tujuan regu K: sarang yang sanggup dilawan, peti, dan hero tertawan. Kalau tidak ada, menjelajah ke tempat yang belum lama didatangi */
+const tujuan = (f, m, h, K, R, isi, cx, cz) => {
+  const P = nanti.might(K),
+    l = [],
+    darat = K.find(u => !U[u.type].air),
+    sampai = (x, z, adj) => !darat || tersambung(darat.x, darat.z, [Math.floor(x), Math.floor(z), Math.floor(x), Math.floor(z)], adj, f),
+    /* cukup waktu untuk pergi lalu pulang sebelum senja */
+    jalan = (x, z) => (Math.hypot(x - h.x, z - h.z) + Math.hypot(x - cx, z - cz)) / 3,
+    sempat = (x, z) => jalan(x, z) + 25 < m.t - S.time,
+    /* bekas tempat yang baru didatangi dinilai lebih jauh, supaya tidak berputar di situ-situ saja */
+    bekas = (x, z) => (R.j.some(p => Math.hypot(p[0] - x, p[1] - z) < 15) ? 20 : 0),
+    jarak = (x, z) => Math.hypot(x - cx, z - cz),
+    tawanan = m.tw.filter(a => !a[4]),
+    seram = [];
+  LAIRS.forEach(([t, x, z], i) => {
+    const D = kini.lairs[i].on && isi.get(i);
+    if (!D) return;
+    if (nanti.might(D) * 1.5 > P) {
+      seram.push([x, z]);
       return;
     }
-    const q = freeNear(R.s.x, R.s.z);
-    if (q) berjalan(K, R.s.i != null ? q[0] + 0.5 : R.s.x, R.s.i != null ? q[1] + 0.5 : R.s.z, true);
+    if (Math.hypot(x - h.x, z - h.z) > JAUH + 25 || (U[t].air && !K.some(u => canHit(u.type, D[0])))) return;
+    /* sarang yang menjaga hero tertawan didahulukan */
+    l.push({ x, z, i, v: (jarak(x, z) + bekas(x, z)) * (tawanan.some(a => a[3] === i) ? 0.5 : 1) });
+  });
+  for (const [x, z] of m.peti) l.push({ x, z, p: 1, v: jarak(x, z) * 0.8 });
+  for (const a of tawanan) if (!isi.has(a[3])) l.push({ x: a[1], z: a[2], v: jarak(a[1], a[2]) * 0.5 });
+  l.sort((a, b) => a.v - b.v);
+  let o = l.find(o => {
+    const b = R.bl[`${Math.floor(o.x)},${Math.floor(o.z)}`];
+    return !(b && S.time < b[0]) && sempat(o.x, o.z) && sampai(o.x, o.z, o.p ? 0 : 2);
+  });
+  for (let i = 0; i < 14; i++) {
+    if (o && !o.w) break;
+    const a = Math.random() * 6.283,
+      d = 18 + Math.random() * 37,
+      q = freeNear(h.x + Math.cos(a) * d, h.z + Math.sin(a) * d);
+    if (!q) continue;
+    const [x, z] = [q[0] + 0.5, q[1] + 0.5];
+    if (Math.hypot(x - h.x, z - h.z) < 14 || jarak(x, z) < 10 || !sempat(x, z) || seram.some(p => Math.hypot(p[0] - x, p[1] - z) < 14))
+      continue;
+    /* makin jauh dari bekas tempat yang didatangi makin baik */
+    const v = -Math.min(40, ...R.j.map(p => Math.hypot(p[0] - x, p[1] - z)));
+    if (o && o.v <= v) continue;
+    if (sampai(x, z, 1)) o = { x, z, w: 1, v };
   }
+  return o ? { ...o, n: 0, t0: S.time, jr: jarak(o.x, o.z) / 1.5, hp: 0 } : null;
 };
 nanti.stepRegu = stepRegu;
 
@@ -167,7 +245,7 @@ const JURUS: Record<string, any> = {
     n: 'Cahaya Fajar',
     cd: 55,
     r: 10,
-    d: 'Memulihkan 50% HP semua pasukan dalam 10 petak, dan membangkitkan sampai 3 pasukan yang gugur malam ini'
+    d: 'Memulihkan 50% HP semua pasukan dalam 10 petak, dan membangkitkan sampai 3 pasukan yang gugur malam ini selama populasinya cukup'
   }
 };
 const siap = u => Math.max(0, (u.jb || 0) - S.time);
@@ -224,7 +302,9 @@ const jurus = u => {
     }
     const f = u.foe || 0,
       G = (gugur[f] || []).filter(a => S.time - a[1] < 90);
+    /* yang dibangkitkan tetap mengikuti batas populasi: tempatnya bisa sudah diisi pasukan baru */
     for (const [t] of G.splice(-3)) {
+      if (popUsed(f) + U[t].pop > popCap(f)) continue;
       const q = freeNear(u.x + (Math.random() - 0.5) * 3, u.z + 1);
       if (!q) continue;
       const o = addUnit(t, q[0] + 0.5, q[1] + 0.5);

@@ -26,7 +26,12 @@ const oc = ov.getContext('2d');
 kini.DP = 1;
 /* SK = perbesaran tulisan dan bar di atas peta, sama dengan zoom panelnya di gaya.css */
 let SK = 1;
-const ukurSK = () => (SK = innerWidth >= 2300 && innerHeight >= 1200 ? 1.5 : innerWidth >= 1680 && innerHeight >= 860 ? 1.2 : 1);
+/* kecil = layar HP: hanya yang penting yang ditulis, supaya petanya tetap terlihat */
+let kecil = false;
+const ukurSK = () => {
+  kecil = innerHeight <= 560 || innerWidth <= 600;
+  SK = kecil ? 0.8 : innerWidth >= 2300 && innerHeight >= 1200 ? 1.5 : innerWidth >= 1680 && innerHeight >= 860 ? 1.2 : 1;
+};
 ukurSK();
 addEventListener('resize', ukurSK);
 const label = (x, y, t, k = '#fff', s = 15, bg?) => {
@@ -92,6 +97,7 @@ const overlay = dt => {
       const [x, y] = scr(m.i + 2, 3.1, m.j + 2);
       if (!onView(x, y)) continue;
       const n = cnt(u => u.task?.t === 'gold' && u.task.mine === m);
+      if (kecil && !n && !kini.sel.includes(m)) continue;
       label(x, y, n + '/5 pekerja', n > 5 ? '#ffb199' : n === 5 ? '#d8f5a2' : '#fff', 15, '#3b2417e0');
     }
   for (const [i, a, b] of vacant()) {
@@ -115,16 +121,21 @@ const overlay = dt => {
       if (onView(a, y)) label(a, y, sideN(b.foe) + (f ? ', sekutu' : ''), f ? '#d8f5a2' : '#fff', 16, '#3b2417e0');
     }
   {
-    const sh = e => e.dmg > 0 || e.foe === 1 || kini.hover === e || kini.sel.includes(e);
+    const sh = e => e.dmg > 0 || (e.foe === 1 && !kecil) || kini.hover === e || kini.sel.includes(e),
+      /* di layar kecil rank ditulis sekali untuk tiap sarang */ pernah = new Set();
     for (const u of kini.units) {
       const he = U[u.type].hero,
         d = U[u.type];
-      if (u.hid || u.off || !(he || sh(u))) continue;
+      if (u.hid || u.off || !(he || sh(u) || (kecil && d.rk && u.den != null && !pernah.has(u.den)))) continue;
       if (d.rk) {
         const [x, y] = scr(u.x, highOf(u) + d.tl + 0.5, u.z),
           w = Math.round(28 + d.tl * 26);
         if (!onView(x, y)) continue;
-        hpbar(u, x, y, w);
+        if (!kecil || sh(u)) hpbar(u, x, y, w);
+        if (kecil) {
+          if (u.den == null || pernah.has(u.den)) continue;
+          pernah.add(u.den);
+        }
         label(x - w / 2 - 10 - d.rk.length * 4, y, d.rk, '#22140c', 15, RK[d.rk].k);
         continue;
       }

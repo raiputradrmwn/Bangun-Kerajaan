@@ -1,7 +1,7 @@
 /* Mode Bertahan Malam: siang dan malam, wave, tempat berlindung, Penjaga, peti, hero yang ditawan, berkah pagi, menang, dan kalah.
    kini.mlm = keadaan yang ikut disimpan: n = malam yang sudah datang, f = 's' siang atau 'm' malam, t = detik gantinya, sd = angka acak permainan ini, x = hero yang sudah diselamatkan, kl = monster yang dikalahkan,
-   A = {pihak: [[x, z, arah], ...]} tempat datangnya wave berikutnya, q = antrean monster yang belum keluar [detik, jenis, pihak, nomor arah, kekuatan, boss], peti = [[x, z], ...], tw = [[jenis hero, x, z, sarang, 1 kalau sudah bebas], ...]
-   Milik tiap pihak ada di purse: coal, berkah, pilih (tiga pilihan pagi ini), kapak, tb (level Tembok), api (1 = Api Balai menyala), lindung (0 = pekerja tetap bekerja di malam hari) */
+   A = {pihak: [[x, z, arah], ...]} tempat datangnya wave berikutnya, q = antrean monster yang belum keluar [detik, jenis, pihak, nomor arah, kekuatan, boss], peti = [[x, z], ...], tw = [[jenis hero, x, z, sarang, 1 kalau sudah bebas, pihak yang mencarinya], ...]
+   Milik tiap pihak ada di purse: coal, makan (makanan untuk memulihkan yang terluka), berkah, pilih (tiga pilihan pagi ini), kapak, tb (level Tembok), api (1 = Api Balai menyala), lindung (0 = pekerja tetap bekerja di malam hari) */
 import { kini, nanti } from '../inti/kini';
 import { U } from '../data/unit';
 import { ITEM } from '../data/item';
@@ -15,6 +15,7 @@ import { hilang, tampil } from '../gambar/pasukan';
 import { puff } from '../gambar/partikel';
 import { box, freeNear, go, mid, tersambung } from '../peta/jalur';
 import { nearest, tellTo, turn } from './sumberdaya';
+import { depan } from './bangunan';
 import { sfx } from '../suara/bunyi';
 import { say } from '../antarmuka/pesan';
 import { addUnit, idle, jobOf, leave, resume } from './unit';
@@ -54,12 +55,28 @@ const baru = (o: any = {}) => ({
   menang: 0,
   hero: o.hero || 'knight'
 });
+/* makanan dari Sawah, peti, dan berburu: tiap detik memulihkan pulih bagian HP yang terluka di mana pun, dengan harga biaya makanan per orang */
+const MAKAN = { awal: 60, pulih: 0.02, biaya: 0.25 };
 /* isi pihak P di awal permainan. h = simpanannya */
-const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl'],
+const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl', 'makan'],
   isiPihak = (P, h?) => {
     Object.assign(
       P,
-      { coal: 0, berkah: {}, pilih: null, kapak: 0, tb: 1, api: 1, lindung: 1, kerja: null, oto: 1, mau: 14, tak: 0, kl: 0 },
+      {
+        coal: 0,
+        berkah: {},
+        pilih: null,
+        kapak: 0,
+        tb: 1,
+        api: 1,
+        lindung: 1,
+        kerja: null,
+        oto: 1,
+        mau: 14,
+        tak: 0,
+        kl: 0,
+        makan: MAKAN.awal
+      },
       h || {}
     );
     P.berkah = { ...P.berkah };
@@ -86,7 +103,9 @@ const rencana = (f = 0) => {
       ...susun(
         n,
         m.sd + (f || kini.SLOT + 2) * 31,
-        bot ? MLM.bot(n) - 1 : 0.1 * (m.f === 'm' ? (m.xs ?? m.x) : m.x),
+        /* di permainan bersama heronya lebih banyak, jadi yang dihitung rata-rata tiap pemain */ bot
+          ? MLM.bot(n) - 1
+          : 0.1 * Math.min(3, (m.f === 'm' ? (m.xs ?? m.x) : m.x) / Math.max(1, pihak().length)),
         bot ? MLM.botMaks : MLM.maks
       )
     };
@@ -171,8 +190,14 @@ const keluar = ([, t, f, a, wk, bos]) => {
     const C = raidSpot(x, z, 6);
     s = C ? C[0] : [LAIRS[0][1], LAIRS[0][2]];
   }
-  const q = freeNear(s[0] + (Math.random() - 0.5) * 7, s[1] + (Math.random() - 0.5) * 7) || s,
-    u = enlist(addUnit(t, q[0] + 0.5, q[1] + 0.5)),
+  /* petaknya harus tersambung ke tempat datangnya: celah tertutup di tengah hutan membuat monsternya terkurung dan diam sampai pagi */
+  let q = null;
+  for (let k = 0; k < 8 && !q; k++) {
+    const o = freeNear(s[0] + (Math.random() - 0.5) * 7, s[1] + (Math.random() - 0.5) * 7);
+    if (o && tersambung(o[0] + 0.5, o[1] + 0.5, [s[0], s[1], s[0], s[1]], 1, -1)) q = o;
+  }
+  q ??= s;
+  const u = enlist(addUnit(t, q[0] + 0.5, q[1] + 0.5)),
     r = Math.random();
   Object.assign(u, { raid: f, rp: Math.max(0.75, U[t].mv), face: Math.atan2(x - q[0], z - q[1]), sk: Math.random() * 0.4 });
   if (U[t].air) u.alt = FLY;
@@ -205,7 +230,8 @@ const panggilJaga = f => {
     if (!b.done || b.duel || (b.foe || 0) !== f || (b.type !== 'rax' && b.type !== 'pos')) continue;
     const n = b.type === 'pos' || isBot(f) ? 2 : 4 + berkah('penjaga', f);
     for (let i = 0; i < n; i++) {
-      const p = freeNear(b.x + (i - (n - 1) / 2) * 1.1, b.z + b.s / 2 + 1.2);
+      const [px, pz] = depan(b, 1.2, (i - (n - 1) / 2) * 1.1),
+        p = freeNear(px, pz);
       if (!p) continue;
       const u = addUnit(i % 3 === 2 ? 'archer' : 'soldier', p[0] + 0.5, p[1] + 0.5);
       Object.assign(u, { camp: b, hm: [p[0] + 0.5, p[1] + 0.5], face: 0, jg: 1, wk });
@@ -282,7 +308,7 @@ const tandaPeta = () => {
     gambar.push([o], [u, 1]);
   }
 };
-/* tempat tiga hero ditawan: di samping sarang yang makin jauh dan makin kuat */
+/* tempat tiga hero untuk pihak f ditawan: di samping sarang yang makin jauh dan makin kuat. Tiap pemain mendapat tiga hero sendiri, dan tempatnya dijauhkan dari tawanan lain supaya pencariannya menyebar */
 const tawan = (f = 0) => {
   const m = M(),
     h = homeOf(f);
@@ -292,7 +318,8 @@ const tawan = (f = 0) => {
     /* yang dekat dengan kota pemain lain tidak dipakai dua kali */ L = LAIRS.map((a, i) => ({ i, a, d: D(a) })).filter(
       o => o.a[3] == null && o.d > 18 && !U[o.a[0]].air
     ),
-    ada = [...Object.keys(purse(f).roster), ...m.tw.map(a => a[0])];
+    ada = [...Object.keys(purse(f).roster), ...m.tw.filter(a => !a[4] && (a[5] || 0) === f).map(a => a[0])],
+    renggang = o => !m.tw.some(a => Math.hypot(a[1] - o.a[1], a[2] - o.a[2]) < 22);
   const T = ['hunter', 'healer', 'sage', 'knight'].filter(t => !ada.includes(t));
   for (const [k, rk] of [
     ['F', 'E'],
@@ -301,13 +328,13 @@ const tawan = (f = 0) => {
   ].entries()) {
     const t = T[k];
     if (!t) return;
-    const o =
-      L.filter(o => !pakai.has(o.i) && rk.includes(U[o.a[0]].rk)).sort((a, b) => a.d - b.d)[0] ||
-      L.filter(o => !pakai.has(o.i)).sort((a, b) => a.d - b.d)[0];
+    const C = L.filter(o => !pakai.has(o.i)).sort((a, b) => a.d - b.d),
+      cocok = o => rk.includes(U[o.a[0]].rk),
+      o = C.find(o => cocok(o) && renggang(o)) || C.find(cocok) || C.find(renggang) || C[0];
     if (!o) return;
     pakai.add(o.i);
     const q = freeNear(o.a[1] + 2.5, o.a[2] + 0.5) || [o.a[1], o.a[2]];
-    m.tw.push([t, q[0] + 0.5, q[1] + 0.5, o.i, 0]);
+    m.tw.push([t, q[0] + 0.5, q[1] + 0.5, o.i, 0, f]);
   }
 };
 const bebaskan = () => {
@@ -319,8 +346,8 @@ const bebaskan = () => {
     );
     if (!u) continue;
     const f = u.foe || 0;
-    /* di permainan bersama, hero yang sudah dipunyai diberikan ke teman yang belum punya */
-    const g = [f, ...pihak()].find(q => !purse(q).roster[a[0]]);
+    /* di permainan bersama, hero yang sudah dipunyai diberikan ke yang mencarinya, lalu ke teman lain yang belum punya */
+    const g = [f, a[5] || 0, ...pihak()].find(q => !purse(q).roster[a[0]]);
     a[4] = 1;
     if (g == null) continue;
     m.x++;
@@ -328,7 +355,7 @@ const bebaskan = () => {
     for (const q of pihak())
       tellTo(
         q,
-        `${U[a[0]].n} diselamatkan dan bergabung${q === g ? ' denganmu' : ''}. Mulai malam berikutnya monsternya 10% lebih banyak.`,
+        `${U[a[0]].n} diselamatkan dan bergabung${q === g ? ' denganmu' : ''}. Mulai malam berikutnya monsternya ${Math.round(10 / pihak().length)}% lebih banyak.`,
         7
       );
   }
@@ -343,10 +370,11 @@ const taruhPeti = () => {
     const h = homeOf(F[c % F.length]);
     if (!h) continue;
     const a = Math.random() * 6.283,
-      d = 16 + Math.random() * 26,
+      d = 18 + Math.random() * Math.min(40, 26 + 2 * m.n),
       q = freeNear(h.x + Math.cos(a) * d, h.z + Math.sin(a) * d);
-    if (!q || Math.hypot(q[0] - h.x, q[1] - h.z) < 14 || m.peti.some(p => Math.hypot(p[0] - q[0], p[1] - q[1]) < 9)) continue;
-    if (!tersambung(h.x, h.z + 3, [q[0], q[1], q[0], q[1]], 1, 0)) continue;
+    if (!q || Math.hypot(q[0] - h.x, q[1] - h.z) < 14 || m.peti.some(p => Math.hypot(p[0] - q[0], p[1] - q[1]) < 14)) continue;
+    /* petaknya sendiri harus bisa diinjak, bukan hanya sebelahnya */ if (!tersambung(h.x, h.z + 3, [q[0], q[1], q[0], q[1]], 0, 0))
+      continue;
     m.peti.push([q[0] + 0.5, q[1] + 0.5]);
     n--;
   }
@@ -376,13 +404,15 @@ const bukaPeti = () => {
       return `${v} ${t}`;
     };
     const s =
-      r < 0.45
-        ? dapat('gold', 80 + 15 * n, 'emas')
-        : r < 0.65
-          ? dapat('wood', 60 + 10 * n, 'kayu')
-          : r < 0.8
-            ? dapat('coal', 15 + 2 * n, 'batu bara')
-            : ITEM[barang(n > 5 ? ['elite', 'epic'] : ['normal', 'elite'], x, z)].n;
+      r < 0.28
+        ? dapat('gold', 70 + 12 * n, 'emas')
+        : r < 0.5
+          ? dapat('makan', 40 + 5 * n, 'makanan')
+          : r < 0.67
+            ? dapat('wood', 60 + 10 * n, 'kayu')
+            : r < 0.8
+              ? dapat('coal', 15 + 2 * n, 'batu bara')
+              : ITEM[barang(n > 5 ? ['elite', 'epic'] : ['normal', 'elite'], x, z)].n;
     puff(x, 0.5, z, 'gold', 16, 1.4, 0.08, 4);
     say(x, 1.4, z, s, '#ffe07a');
     tellTo(f, `Peti berisi ${s}.`, 4);
@@ -433,6 +463,8 @@ const fajar = bersih => {
       for (const u of kini.units.filter(milik(b.foe))) if (tentara(u)) u.dmg = Math.max(0, u.dmg - maxHp(u) * 0.4);
     }
   turn(0);
+  /* pihak yang belum punya hero untuk dicari, misalnya teman yang baru bergabung */ for (const f of pihak())
+    if (!m.tw.some(a => (a[5] || 0) === f)) tawan(f);
   taruhPeti();
   nanti.keep?.(true);
   if (m.n >= MLM.tamat && !m.menang) {
@@ -546,11 +578,18 @@ const stepMalam = dt => {
   for (const f of F) {
     turn(f);
     const h = balai(f);
-    /* pulih di dekat Balai yang apinya menyala, 5 detik setelah pertempuran terakhir */
-    if (purse(f).api !== 0)
-      for (const u of kini.units)
-        if (u.dmg > 0 && milik(f)(u) && !U[u.type].mach && !(S.time - (u.lastT ?? -9) < 5) && h.some(b => away(b, u.x, u.z) <= 9))
-          u.dmg = Math.max(0, u.dmg - maxHp(u) * 0.015);
+    /* 5 detik setelah pertempuran terakhir yang terluka pulih: gratis di dekat Balai yang apinya menyala, dan dengan makanan di mana pun */
+    const P = purse(f),
+      punyaku = milik(f);
+    for (const u of kini.units) {
+      if (!(u.dmg > 0) || !punyaku(u) || U[u.type].mach || S.time - (u.lastT ?? -9) < 5) continue;
+      let v = P.api !== 0 && h.some(b => away(b, u.x, u.z) <= 9) ? 0.015 : 0;
+      if (P.makan >= MAKAN.biaya) {
+        v += MAKAN.pulih;
+        P.makan -= MAKAN.biaya;
+      }
+      if (v) u.dmg = Math.max(0, u.dmg - maxHp(u) * v);
+    }
     if (m.f === 'm' && purse(f).lindung)
       for (const u of kini.units.filter(milik(f))) if (u.type === 'worker' && !u.ship && u.sm !== m.n) sembunyi(u);
     nanti.stepRegu(f, m);
@@ -601,7 +640,7 @@ const mulaiMalam = () => {
       T = ['knight', 'hunter', 'sage', 'healer'];
     if (h) datangHero(f, f ? T[(T.indexOf(m.hero) + k) % 4] : m.hero, h.x - 1, h.z + 5);
   }
-  tawan(0);
+  for (const f of pihak()) tawan(f);
   taruhPeti();
 };
 /* membersihkan sisa permainan sebelumnya */
@@ -623,6 +662,7 @@ export {
   peringkat,
   DURI,
   HARTA,
+  MAKAN,
   MUAT,
   OBOR,
   arahT,

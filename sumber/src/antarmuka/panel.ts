@@ -60,7 +60,7 @@ import { cargo, pace, unload } from '../main/kapal';
 import { shipNo, follow, followNo, myShip, numbered, pickHero, troops } from '../main/ikut';
 import { cries, cryL, guards } from '../main/monster';
 import { RAID, folksOf, raidR, raiders, waveOf, waveT, wavesAt } from '../main/raid';
-import { cancelUp, fleet, giftT, maxed, moreK, most, mostK, tally, tallyK, tuan, upLv } from '../main/bangunan';
+import { bisaPutar, cancelUp, fleet, giftT, maxed, moreK, most, mostK, tally, tallyK, tuan, upLv } from '../main/bangunan';
 import { campT } from '../main/kamp';
 import { busy, buyItem, buyer, cancelRes, equip, gainT, healT, kindD, quota, research, stockOf } from '../main/toko';
 import { RELOC, relC, relWhy } from '../main/pindah';
@@ -78,7 +78,7 @@ import {
   startPlace,
   train
 } from '../main/perintah';
-import { bongkar } from '../main/tembok';
+import { bongkar, bongkarDeret, deret } from '../main/tembok';
 import { cnt } from '../bot/bot';
 import { goTo, select } from './kamera';
 import { KEYS, card, cost, ic } from './kartu';
@@ -521,7 +521,7 @@ const tambangT = m => {
   if (m.gold <= 0) return 'Emasnya sudah habis.';
   if (t !== null)
     return t === 0
-      ? 'Milikmu. Pekerja masuk satu per satu, jadi 5 pekerja sudah cukup.'
+      ? 'Milikmu. Pekerja masuk satu per satu, jadi paling banyak 5 pekerja.'
       : `Milik ${sideN(t) || 'kerajaan lain'}. ${mates(t, 0) ? 'Kerajaan ini sekutumu.' : 'Hancurkan Balai Utamanya kalau mau merebutnya.'}`;
   if (g) return `Dijaga ${g}. Kalahkan dulu penjaganya, lalu tambangnya bisa diambil.`;
   return `Bebas. Bangun Balai Utama di dekatnya supaya tambang dan tanah di sekitarnya jadi wilayahmu.</p><div class="row"><button class="ld id" data-a="ambil">Bangun Balai di sini ${cost(B.hall)}</button></div><p hidden>`;
@@ -541,16 +541,29 @@ const taruhH = () => {
       : t === 'gate'
         ? `${kt} temboknya, atau tanah kosong 2 x 2 petak`
         : `${kt} tanah di dalam garis kuning`
-  }</p><div class="row"><button class="ld id" data-a="${me ? 'rel' : 'b:' + t}">${w ? 'Selesai' : 'Batal'}</button></div></div>`;
+  }</p><div class="row">${bisaPutar(t) ? `<button class="ld" data-a="putar" title="Putar bangunannya seperempat putaran (R)">Putar${touchy ? '' : ' <kbd>R</kbd>'}</button>` : ''}<button class="ld id" data-a="${me ? 'rel' : 'b:' + t}">${w ? 'Selesai' : 'Batal'}</button></div></div>`;
 };
 const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   if (NET.proxy || kini.demo) return;
   $('v-gold').textContent = fmt(S.gold);
   $('v-wood').textContent = fmt(S.wood);
   if ($('r-coal').hidden === !!kini.mlm) $('r-coal').hidden = !kini.mlm;
-  if (kini.mlm) $('v-coal').textContent = fmt(S.coal);
+  if ($('r-food').hidden === !!kini.mlm) $('r-food').hidden = !kini.mlm;
+  if (kini.mlm) {
+    $('v-coal').textContent = fmt(S.coal);
+    $('v-food').textContent = fmt(Math.floor(S.makan || 0));
+  }
   $('v-crew').textContent = crewUsed() + '/' + crewCap();
-  $('v-pop').textContent = popUsed() + '/' + popCap();
+  const pu = popUsed(),
+    pc = popCap();
+  $('v-pop').textContent = pu + '/' + pc;
+  /* pasukan yang sudah ada tidak dibubarkan kalau Rumahnya roboh, jadi angkanya bisa lewat batas: beri tahu sebabnya */
+  if ($('r-pop').classList.toggle('lewat', pu > pc) !== kini.popL) {
+    kini.popL = pu > pc;
+    $('r-pop').title = kini.popL
+      ? 'Populasi lewat batas karena Rumah roboh. Pasukan baru bisa dilatih lagi setelah Rumah dibangun ulang.'
+      : 'Populasi pasukan dan hero: terpakai / kapasitas. Pekerja tidak ikut dihitung.';
+  }
   heroBar();
   const n = crewBy('').length,
     wd = !RAPAT();
@@ -614,8 +627,9 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
             ? '<button class="mend" data-a="fix" title="Semua pekerja memperbaiki bangunan ini, lalu kembali ke kegiatan sebelumnya"><b>Perbaiki</b><small id="fm"></small></button>'
             : '',
         tw = TW[e.kind],
+        baris = e.pg ? deret(e).length : 0,
         pg = e.pg
-          ? `${e.type === 'wall' ? '<button data-a="gerbang" title="Ganti bagian tembok ini dengan gerbang yang bisa dilewati pasukanmu">Jadikan gerbang</button>' : ''}<button data-a="bongkar" title="Membongkar, separuh harganya kembali">Bongkar</button>`
+          ? `${e.type === 'wall' ? '<button data-a="gerbang" title="Ganti bagian tembok ini dengan gerbang yang bisa dilewati pasukanmu">Jadikan gerbang</button>' : ''}<button data-a="bongkar" title="Membongkar, separuh harganya kembali">Bongkar</button>${baris > 1 ? `<button data-a="deret" title="Membongkar semua tembok dan gerbang yang segaris dengan ini, separuh harganya kembali">Bongkar sederet (${baris})</button>` : ''}`
           : '',
         sh = gn
           ? `<p class="st">Serangan ${nanti.num(gn.dmg + (tw ? tier(e, 'mach').ma : 0))} tiap ${dec(gn.cd)} detik, jarak ${dec(gn.rg)} petak${gn.tg > 1 && !tw ? `, sampai ${gn.tg} musuh sekaligus` : ''}</p>`
@@ -1019,6 +1033,11 @@ const act = a => {
     if (b) goTo(...mid(b));
     return;
   }
+  if (k === 'putar') {
+    nanti.putarTaruh();
+    ui(true);
+    return;
+  }
   if (e?.foe || (e && bound(e) && k !== 'none')) return;
   if (k === 'rel') {
     if (e?.k === 'bld') kini.place?.me === e ? cancelPlace() : startPlace(e.type, e);
@@ -1071,6 +1090,7 @@ const act = a => {
   }
   if (k === 'cancelb') cancelBld(e);
   if (k === 'bongkar' && e.pg && e.done) bongkar(e);
+  if (k === 'deret' && e.pg && e.done) bongkarDeret(e);
   if (k === 'gerbang' && e.type === 'wall') jadikanGerbang(e);
   if (k === 'up') upLv(e);
   if (k === 'back') sendBack(e);
