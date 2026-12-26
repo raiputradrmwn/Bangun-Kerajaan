@@ -234,3 +234,14 @@ Yang dites: `siang.mjs`, `petaacak.mjs`, `lipat.mjs`, `temanmalam.mjs`, `savelam
 ## Yang belum dites
 - HP asli
 - Main bersama teman lewat internet
+
+## 25. Mengurangi patah-patah
+- Pencarian pohon, letak bangunan bot, dan tidurnya sarang monster dihitung lebih cepat. Hasil permainannya sama persis sampai detik 200 (`samahasil.mjs`)
+- Tempat datang wave dihitung sedikit demi sedikit, tidak semua kerajaan sekaligus
+- Waktu yang tertinggal dikejar sekitar 12 milidetik per gambar, paling banyak satu detik
+- Kualitas otomatis juga turun kalau lebih dari 5% gambarnya lebih lama dari 33 milidetik
+- Di atas jarak 120: tanaman kecil dan batu tidak digambar, pohon lebih sederhana, pohon dan pasukan tanpa bayangan
+- Layar rapat dibatasi 4,2 juta piksel, dan geometri peta lama dilepas
+- Langkah hitungan terburuk (12 kerajaan, malam 2): 155,8 menjadi 70,9 milidetik. Langkah di atas 12 milidetik: 25 menjadi 16 dari 7950. Targetnya nol, jadi belum tercapai
+
+Belum terbukti: kelancaran gambar (fps, jeda99) di laptop dan HP asli, zoom 230, memori 30 menit, dan `temanmalam.mjs` (teman gagal masuk room di alat uji, versi lama juga begitu)
