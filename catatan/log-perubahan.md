@@ -218,6 +218,12 @@ Peluang bertahan tiap malam di Peta benua dengan 12 kerajaan masih dihitung.
 
 Yang dites: `siang.mjs`, `petaacak.mjs`, `lipat.mjs`, `temanmalam.mjs`, `savelama.mjs`, `saveraya.mjs`, `savemalam.mjs`. Menggeser Dermaga belum teruji, karena alat tesnya tidak menemukan tempat di tepi air dekat Balai.
 
+## 24. Bingkai panel dan zoom (27 Desember 2026)
+
+- **Bingkai panel tidak melar lagi.** Di sebagian browser, bingkai kayunya tertarik ke kanan dan bawah. Gambarnya diganti dari SVG ke PNG. Gejalanya tidak muncul di Chrome dan Edge yang dipakai mengetes, jadi hasilnya perlu dilihat di browser yang bermasalah.
+- **Zoom dua kali lebih jauh**, dari 115 ke 230. Di jarak terjauh dengan 12 kerajaan: laptop 122 gambar per detik, tiruan HP lambat 42.
+- Tulisan "0/5 pekerja" di tambang kosong tidak muncul kalau dilihat dari jauh.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

@@ -107,7 +107,7 @@ const aim = dt => {
   /* dari jauh, daerah berbayangan ikut melebar dan mataharinya mundur supaya semuanya tetap di depannya */ const e = clamp(
       eye.d * 0.95,
       18,
-      105
+      200
     ),
     jauh = Math.max(1, e / 50),
     s = sun.shadow.camera;

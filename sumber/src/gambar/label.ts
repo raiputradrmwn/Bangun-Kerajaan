@@ -99,6 +99,7 @@ const overlay = dt => {
       if (!onView(x, y)) continue;
       const n = cnt(u => u.task?.t === 'gold' && u.task.mine === m);
       if (kecil && !n && !kini.sel.includes(m)) continue;
+      /* dari jauh, tambang yang kosong tidak diberi tulisan */ if (!n && eye.d > 100) continue;
       label(x, y, n + '/5 pekerja', n > 5 ? '#ffb199' : n === 5 ? '#d8f5a2' : '#fff', 15, '#3b2417e0');
     }
   for (const [i, a, b] of vacant()) {
