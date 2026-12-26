@@ -82,7 +82,21 @@ import { bongkar, bongkarDeret, deret } from '../main/tembok';
 import { cnt } from '../bot/bot';
 import { goTo, select } from './kamera';
 import { KEYS, card, cost, ic } from './kartu';
-import { actM, bangunH, jamH, jurusH, kosongH, kruH, menaraH, paintBerkah, reguH, smithH, tambangM } from './panelMalam';
+import {
+  actM,
+  bangunH,
+  jamH,
+  jurusH,
+  kosongH,
+  kruH,
+  menaraH,
+  paintAjak,
+  paintBerkah,
+  reguH,
+  sekutuH,
+  smithH,
+  tambangM
+} from './panelMalam';
 
 /* ===== PANEL ===== */
 /* tipA = kartu yang sedang ditunjuk kursor atau dipilih dengan Tab. Isinya dibaca dari kartunya sendiri */
@@ -328,7 +342,7 @@ const lockT = t => {
     ? `Terbuka di Balai level ${LEND.lv}: penuh kalau ${n} sudah terpilih, dipangkas kalau hanya ada ${o}.`
     : picked().length >= heroMax()
       ? `Naikkan hero ke level ${LEND.hero} untuk memakainya dengan kekuatan yang dipangkas.`
-      : `Panggil ${n} di Altar Hero untuk memakainya penuh, atau dipangkas kalau ada ${o}.`;
+      : `${kini.mlm ? `Bebaskan ${n} dari tawanan` : `Panggil ${n} di Altar Hero`} untuk memakainya penuh, atau dipangkas kalau ada ${o}.`;
 };
 /* daftar skill unit u di panel. Angka pemulihan sudah termasuk Tongkat Suci */
 const skH = u => {
@@ -541,7 +555,7 @@ const taruhH = () => {
       : t === 'gate'
         ? `${kt} temboknya, atau tanah kosong 2 x 2 petak`
         : `${kt} tanah di dalam garis kuning`
-  }</p><div class="row">${bisaPutar(t) ? `<button class="ld" data-a="putar" title="Putar bangunannya seperempat putaran (R)">Putar${touchy ? '' : ' <kbd>R</kbd>'}</button>` : ''}<button class="ld id" data-a="${me ? 'rel' : 'b:' + t}">${w ? 'Selesai' : 'Batal'}</button></div></div>`;
+  }</p><div class="row">${bisaPutar(t) && !B[t].air ? `<button class="ld" data-a="putar" title="Putar bangunannya seperempat putaran (R)">Putar${touchy ? '' : ' <kbd>R</kbd>'}</button>` : ''}<button class="ld id" data-a="${me ? 'rel' : 'b:' + t}">${w ? 'Selesai' : 'Batal'}</button></div></div>`;
 };
 const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   if (NET.proxy || kini.demo) return;
@@ -568,6 +582,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   const n = crewBy('').length,
     wd = !RAPAT();
   drawSides();
+  paintAjak();
   paintBerkah();
   const e = kini.sel[0],
     us = kini.sel.filter(o => o.k === 'unit');
@@ -1165,6 +1180,7 @@ nanti.lasts = lasts;
 
 /* daftar kerajaan di kiri atas, sekutu berdampingan */
 const drawSides: (() => void) & { h?: string; r?: string } = () => {
+  if (!kini.mlm) $('clk').classList.remove('mlm', 'mode-m');
   if (kini.mlm) jamH(clock);
   else $('v-time').textContent = clock(S.out ? S.end || S.time : S.time);
   if ($('v-fase').textContent !== 'Bertahan' && !kini.mlm) $('v-fase').textContent = 'Bertahan';
@@ -1187,12 +1203,14 @@ const drawSides: (() => void) & { h?: string; r?: string } = () => {
     $('v-raid').classList.toggle('now', n > 0);
   }
   const l = kini.bots.length ? [0, ...kini.bots.map(b => b.foe)].sort((a, b) => (purse(a).team || 9) - (purse(b).team || 9)) : [],
-    h = l
-      .map(f => {
-        const P = purse(f);
-        return `<li${P.out ? ' class="out"' : ''} style="--c:${TC[P.col][1]}"><i></i><b>${f ? P.name : NET.role ? P.name + ' (kamu)' : 'Kamu'}</b><span>${P.out ? 'kalah' : P.off ? 'terputus' : kini.mlm ? '' : P.team ? 'Aliansi ' + P.team : ''}</span></li>`;
-      })
-      .join('');
+    h = kini.mlm
+      ? sekutuH(l)
+      : l
+          .map(f => {
+            const P = purse(f);
+            return `<li${P.out ? ' class="out"' : ''} style="--c:${TC[P.col][1]}"><i></i><b>${f ? P.name : NET.role ? P.name + ' (kamu)' : 'Kamu'}</b><span>${P.out ? 'kalah' : P.off ? 'terputus' : P.team ? 'Aliansi ' + P.team : ''}</span></li>`;
+          })
+          .join('');
   if (drawSides.h !== h) {
     $('sides').innerHTML = drawSides.h = h;
     $('dots').innerHTML = l.map(f => `<i${purse(f).out ? ' class="out"' : ''} style="--c:${TC[purse(f).col][1]}"></i>`).join('');

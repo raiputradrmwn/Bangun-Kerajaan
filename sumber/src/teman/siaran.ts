@@ -7,6 +7,7 @@ import { HERO_LV } from '../data/hero';
 import { GOODS, ITEM, plusT } from '../data/item';
 import { MLM, BERKAH, TEMPA } from '../data/malam';
 import { HARTA, tandaPeta } from '../main/malam';
+import { perintahSekutu } from '../main/sekutu';
 import { TUNE0 } from '../data/aturan';
 import { BOT, NET, S, SIDES, TC, TEAMS, VNET, guest, isBot, tune } from '../inti/kerajaan';
 import { LAIRS, clamp, hgt, idx, inn } from '../peta/peta';
@@ -164,7 +165,13 @@ const refOf = e => (!e || e.k === 'dum' ? 0 : e.k === 'mine' ? 'm' + e.n : e.k =
 nanti.refOf = refOf;
 
 /* c = [nomor, jenis, unit terpilih, a, b]: 'o' = klik kanan ke a di titik b, 'a' = tombol panel a, 'p' = membangun a di petak b, 'w' = tembok dari petak a[0], a[1] ke a[2], a[3] */
-const runCmd = (f, c) =>
+const runCmd = (f, c) => {
+  /* aliansi: dijalankan apa adanya, karena asSide menukar nomor aliansinya */
+  const a = c[1] === 'a' && typeof c[3] === 'string' && kini.mlm && /^(aj[stxk]?):?(\d{0,3})$/.exec(c[3]);
+  if (a) {
+    if (SIDES[f] && !SIDES[f].out) perintahSekutu(f, a[1], loc(+a[2]));
+    return;
+  }
   asSide(f, () => {
     const [, k, ids, a, b] = c;
     if (!Array.isArray(ids)) return;
@@ -205,6 +212,7 @@ const runCmd = (f, c) =>
       }
     }
   });
+};
 /* lab = angka pihak di kiriman: 1 = monster, selain itu titik mulainya + 2, juga untuk host. r2 = dibulatkan */
 const lab = f => (f === 1 ? 1 : f || kini.SLOT + 2),
   r2 = (v, n = 100) => Math.round(v * n) / n,
@@ -322,7 +330,9 @@ const recM = m => {
     m.peti,
     m.tw.map(a => [...a.slice(0, 5), lab(a[5] || 0)]),
     L(m.pd),
-    m.kl
+    m.kl,
+    (m.aj || []).map(a => [lab(a[0]), lab(a[1]), r2(a[2], 1), a[3]]),
+    (m.jr || []).map(lab)
   ];
 };
 /* keadaan cepat satu unit dalam 12 byte: nomor, letak, arah, tanda, dan HP yang hilang */
@@ -950,7 +960,9 @@ const RECV = [
           }
         ])
     );
+    const baru = !!out && !P.out;
     P.out = !!out;
+    if (kini.mlm && baru && P === S) nanti.hasilMalam(false);
     fateSheet();
   },
   /* tambang */ ([, n, g]) => {
@@ -1002,11 +1014,11 @@ const RECV = [
     o.z = +z || 0;
     o.m.position.set(o.x, Math.max(-0.25, hgt(o.x, o.z)), o.z);
   },
-  /* mode Bertahan Malam */ ([, n, f, t, sd, x, xs, mn, us, hero, A, q, peti, tw, pd, kl]) => {
+  /* mode Bertahan Malam */ ([, n, f, t, sd, x, xs, mn, us, hero, A, q, peti, tw, pd, kl, aj, jr]) => {
     const m = kini.mlm;
     if (!m) return;
     const O = l => Object.fromEntries(list(l).map(([a, v]) => [loc(a), v])),
-      dulu = [m.menang, m.usai];
+      dulu = m.menang;
     Object.assign(m, {
       n: n | 0,
       f: f === 'm' ? 'm' : 's',
@@ -1014,7 +1026,7 @@ const RECV = [
       sd: +sd || 0,
       x: x | 0,
       xs: xs | 0,
-      menang: mn ? 1 : 0,
+      menang: mn | 0,
       usai: us ? 1 : 0,
       hero: String(hero),
       A: list(A).length ? O(A) : null,
@@ -1024,12 +1036,14 @@ const RECV = [
         .filter(a => U[a?.[0]] && LAIRS[a[3]])
         .map(a => [...a.slice(0, 5), loc(a[5])]),
       pd: O(pd),
-      kl: kl | 0
+      kl: kl | 0,
+      aj: list(aj).map(a => [loc(a[0]), loc(a[1]), +a[2] || 0, a[3] ? 1 : 0]),
+      jr: list(jr).map(loc)
     });
     kini.jenisMalam = m.f === 'm' ? nanti.rencana(0).k : '';
     tandaPeta();
-    if (m.menang && !dulu[0]) nanti.hasilMalam(true);
-    else if (m.usai && !dulu[1]) nanti.hasilMalam(false);
+    /* menang karena semua lawan tumbang hanya untuk yang masih berdiri */
+    if (m.menang && !dulu && !S.out && (m.menang === 1 || m.jr.includes(0))) nanti.hasilMalam(true);
   }
 ];
 /* pemutar gerakan di layar teman. Letak pasukan diputar sedikit di belakang kiriman host, jadi kiriman yang telat tidak membuatnya patah-patah. v = [waktu datang, telatnya terhadap kiriman sebelumnya] selama sepuluh detik terakhir, c = selisih jam di sini dengan jam host yang sedang diputar, t = jam host yang sedang diputar, T = jam kiriman terbaru. Makin tersendat sambungannya, makin panjang cadangannya, paling lama .9 detik */

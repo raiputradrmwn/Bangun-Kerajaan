@@ -195,6 +195,7 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
     ulangMalam();
     kini.bots = rs.map(newBot);
     if (kini.mlm) {
+      /* permainan baru: semua kerajaan mulai tanpa aliansi */ if (!s) for (const b of kini.bots) b.team = 0;
       isiPihak(S, s?.ph);
       kini.bots.forEach((b, i) => isiPihak(b, s?.pb?.[i]));
     }
@@ -224,7 +225,7 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
     shaking.clear();
     floats.length = 0;
     Object.assign(S, {
-      team: tm || 0,
+      team: (!s && kini.mlm ? 0 : tm) || 0,
       col: TC[hue] ? hue : 0,
       name: nm || 'Kamu',
       out: !!s?.out,
@@ -448,6 +449,12 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
         if (old || (!s?.ml && !(s && settled(i)))) hatch(i);
       });
     kini.lq = 0;
+    /* simpanan lama Bertahan Malam: bot masih punya Altar. Heronya tetap ada, Altarnya hilang */
+    if (kini.mlm && s)
+      for (const b of kini.blds.filter(b => b.type === 'altar' && !b.duel)) {
+        for (const u of kini.units) if (jobOf(u)?.b === b) idle(u);
+        nanti.delBld(b);
+      }
     if (kini.mlm && !s && !m?.empty) mulaiMalam();
     miniBase();
     ui(true);

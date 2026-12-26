@@ -18,6 +18,7 @@ import { tuan } from '../main/bangunan';
 import { busy } from '../main/toko';
 import { cnt } from '../bot/bot';
 import { onView, pick, scr } from '../antarmuka/kamera';
+import { eye } from './adegan';
 import { drag, ov } from '../antarmuka/masukan';
 import { vacant } from '../antarmuka/petaMini';
 import { clock } from '../antarmuka/panel';
@@ -121,18 +122,19 @@ const overlay = dt => {
       if (onView(a, y)) label(a, y, sideN(b.foe) + (f ? ', sekutu' : ''), f ? '#d8f5a2' : '#fff', 16, '#3b2417e0');
     }
   {
-    const sh = e => e.dmg > 0 || (e.foe === 1 && !kecil) || kini.hover === e || kini.sel.includes(e),
-      /* di layar kecil rank ditulis sekali untuk tiap sarang */ pernah = new Set();
+    /* ringkas = di layar kecil atau dilihat dari jauh, supaya tulisannya tidak bertumpuk */ const ringkas = kecil || eye.d > 72,
+      sh = e => e.dmg > 0 || (e.foe === 1 && !ringkas) || kini.hover === e || kini.sel.includes(e),
+      /* saat ringkas, rank ditulis sekali untuk tiap sarang */ pernah = new Set();
     for (const u of kini.units) {
       const he = U[u.type].hero,
         d = U[u.type];
-      if (u.hid || u.off || !(he || sh(u) || (kecil && d.rk && u.den != null && !pernah.has(u.den)))) continue;
+      if (u.hid || u.off || !(he || sh(u) || (ringkas && d.rk && u.den != null && !pernah.has(u.den)))) continue;
       if (d.rk) {
         const [x, y] = scr(u.x, highOf(u) + d.tl + 0.5, u.z),
           w = Math.round(28 + d.tl * 26);
         if (!onView(x, y)) continue;
-        if (!kecil || sh(u)) hpbar(u, x, y, w);
-        if (kecil) {
+        if (!ringkas || sh(u)) hpbar(u, x, y, w);
+        if (ringkas) {
           if (u.den == null || pernah.has(u.den)) continue;
           pernah.add(u.den);
         }

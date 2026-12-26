@@ -21,6 +21,7 @@ const CO = {
   smoke: col('#eef0ea'),
   gold: col('#ffc93a'),
   leaf: col('#79ad50'),
+  air: col('#d3eef4'),
   soot: col('#a39b94'),
   fire: col('#ff8a3c'),
   magic: col('#8fe3ff'),

@@ -33,6 +33,8 @@ import {
   gapMin,
   gapTo,
   halangan,
+  AIR,
+  arahAir,
   hallR,
   maxed,
   openR,
@@ -390,7 +392,7 @@ const train = (b, t) => {
 let hadap = 0;
 /* memutar bangunan yang sedang ditaruh seperempat putaran */
 const putarTaruh = () => {
-  if (!kini.place || !bisaPutar(kini.place.t)) return false;
+  if (!kini.place || !bisaPutar(kini.place.t) || B[kini.place.t].air) return false;
   hadap = kini.place.r = (kini.place.r + 1) & 3;
   fitPlace();
   sfx('go');
@@ -441,7 +443,7 @@ const startPlace = (t, me = null) => {
   toast(
     !kini.zones.length && t === 'hall'
       ? `${B[t].n} hanya bisa dibangun di dekat tambang. Geser layar ke tambang emas dulu.`
-      : `${touchy ? 'Ketuk' : 'Klik'} tanah untuk ${me ? 'memilih tempat baru' : 'menaruh'} ${B[t].n}${B[t].any ? (dugOut() ? '' : ' di dalam garis kuning di sekitar tambang') : ' di dalam garis kuning'}.${red ? ` Petak merah terlalu dekat ${t === 'hall' ? 'tambang atau ' : ''}bangunan lain.` : ''}${bisaPutar(t) && !touchy ? ' R untuk memutar.' : ''}${touchy ? '' : ' Esc untuk batal.'}`,
+      : `${touchy ? 'Ketuk' : 'Klik'} tanah untuk ${me ? 'memilih tempat baru' : 'menaruh'} ${B[t].n}${B[t].air ? ' di tepi air, di dalam garis kuning' : B[t].any ? (dugOut() ? '' : ' di dalam garis kuning di sekitar tambang') : ' di dalam garis kuning'}.${red ? ` Petak merah terlalu dekat ${t === 'hall' ? 'tambang atau ' : ''}bangunan lain.` : ''}${bisaPutar(t) && !B[t].air && !touchy ? ' R untuk memutar.' : ''}${touchy ? '' : ' Esc untuk batal.'}`,
     5
   );
 };
@@ -476,11 +478,21 @@ const VIEW = 85,
       P = [],
       F = [],
       E = [],
-      any = B[t].any && dugOut(),
+      any = B[t].any && !B[t].air && dugOut(),
       quad = (a, x, z, p, q) => a.push(x, 0, z, x, 0, q, p, 0, z, p, 0, z, x, 0, q, p, 0, q),
       cov = any ? null : new Uint8Array(kini.N * kini.N),
       into = (i, j) => any || (inn(i, j) && cov[idx(i, j)] === 1);
-    if (cov && B[t].any) {
+    if (cov && B[t].air) {
+      /* petak yang tertutup bangunannya di tiap tempat yang airnya cukup dekat */
+      const n = B[t].s,
+        L = kini.blds.filter(b => (b.type === 'hall' || b.type === 'pos') && widens(b));
+      for (let j = Math.max(1, j0 - n); j < Math.min(kini.N - n, j1); j++)
+        for (let i = Math.max(1, i0 - n); i < Math.min(kini.N - n, i1); i++) {
+          if (!kini.dry[idx(i, j)] || !kini.dry[idx(i + n - 1, j + n - 1)] || !L.some(b => gapTo(b, i, j, n) <= AIR.jauh)) continue;
+          if (arahAir(i, j, n) < 0) continue;
+          for (let q = 0; q < n * n; q++) cov[idx(i + (q % n), j + Math.floor(q / n))] = 1;
+        }
+    } else if (cov && B[t].any) {
       const r = (t === 'pos' ? POS.jauh : hallR()) + B[t].s;
       for (const m of kini.mines)
         if (m.gold > 0 && !halangan(m))
@@ -601,7 +613,10 @@ const movePlace = (x, y) => {
       return;
     }
     if (kini.place.t === 'gate') kini.ghost.rotation.y = arahGerbang(kini.place.i, kini.place.j);
-    else kini.ghost.rotation.y = (kini.place.r * Math.PI) / 2;
+    else {
+      if (B[kini.place.t].air) kini.place.r = Math.max(0, arahAir(kini.place.i, kini.place.j));
+      kini.ghost.rotation.y = (kini.place.r * Math.PI) / 2;
+    }
     kini.place.ok = canPlace(kini.place.t, kini.place.i, kini.place.j, 0, kini.place.me);
     pad.material.color.copy(col(kini.place.ok ? '#8ee06a' : '#ff4a2e'));
   };
@@ -687,6 +702,15 @@ const jadikanGerbang = b => {
 };
 /* mulai membangun t di i, j dengan salah satu pekerja di ws. r = arah hadapnya */
 const raiseAt = (ws, t, i, j, r = 0) => {
+  /* monster liar di sebelahnya langsung merobohkan bangunan yang baru dimulai, jadi uangnya tidak dibuang. Menara, gerbang, obor, dan jebakan boleh, karena memang untuk melawan */
+  if (kini.mlm && !['tower', 'gate', 'obor', 'duri'].includes(t)) {
+    const n = B[t].s,
+      u = kini.units.find(u => u.foe === 1 && !u.duel && !u.dead && Math.hypot(u.x - i - n / 2, u.z - j - n / 2) < n / 2 + 8);
+    if (u) {
+      toast(`Ada ${U[u.type].n} di dekat situ. Kalahkan dulu, lalu bangun ${B[t].n}.`);
+      return false;
+    }
+  }
   if (!pay(B[t])) return false;
   /* tembok di bawah gerbang baru dibongkar dan harganya kembali penuh */ if (t === 'gate')
     for (let q = 0; q < 4; q++) {
@@ -697,7 +721,7 @@ const raiseAt = (ws, t, i, j, r = 0) => {
       delBld(o);
     }
   const b = addBld(t, i, j);
-  putar(b, r);
+  putar(b, B[t].air ? Math.max(0, arahAir(i, j)) : r);
   const fr = ws.filter(u => u.task?.t !== 'build'),
     u = nearest({ x: b.i + b.s / 2, z: b.j + b.s / 2 }, fr.length ? fr : ws);
   if (fr.length) build(u, b);

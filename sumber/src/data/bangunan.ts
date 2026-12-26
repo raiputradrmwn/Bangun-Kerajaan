@@ -137,7 +137,7 @@ const B: Record<string, any> = {
     w: 70,
     time: 10,
     fx: 'makanan untuk pulih',
-    d: 'Digarap paling banyak 2 petani dan tidak pernah habis. Makanannya memulihkan pasukan yang terluka setelah pertempuran, di mana pun mereka berada'
+    d: 'Digarap paling banyak 2 petani dan tidak pernah habis. Hasilnya memulihkan pasukan yang terluka setelah pertempuran, di mana pun mereka berada'
   },
   obor: {
     n: 'Obor',
@@ -167,6 +167,22 @@ const B: Record<string, any> = {
     time: 4,
     fx: 'melukai yang lewat',
     d: 'Melukai musuh di darat yang menginjaknya. Sedikit rusak tiap kali kena, dan diperbaiki tukang bangun'
+  },
+  /* air = ditaruh di tepi air dan selalu menghadap ke airnya (lihat arahAir) */
+  dermaga: {
+    n: 'Dermaga',
+    mlm: 1,
+    any: 1,
+    air: 1,
+    max: 3,
+    hp: 700,
+    s: 3,
+    h: 2,
+    g: 40,
+    w: 140,
+    time: 18,
+    fx: 'ikan untuk pulih',
+    d: 'Dibangun di tepi air. Paling banyak 3 nelayan memancing di sini, dan ikannya lebih banyak daripada hasil Sawah. Ikut memperluas wilayahmu'
   }
 };
 /* PGH = bagian upgrade Bangunan yang didapat tembok dan gerbang */
@@ -274,9 +290,57 @@ const HL: Record<number, any> = {
       g: 800,
       w: 450,
       time: 90
+    },
+    4: {
+      hp: 10000,
+      cap: 25,
+      men: 280,
+      load: 7,
+      loadW: 13,
+      chop: 2.6,
+      mult: 5,
+      camps: 3,
+      stock: 6,
+      dmg: 9,
+      cd: 1,
+      rg: 4.5,
+      area: 0,
+      tg: 5,
+      sl: 0,
+      slT: 0,
+      aa: 1,
+      shot: 'arrow',
+      g: 1500,
+      w: 900,
+      time: 120
+    },
+    5: {
+      hp: 13000,
+      cap: 30,
+      men: 350,
+      load: 9,
+      loadW: 16,
+      chop: 2.2,
+      mult: 6,
+      camps: 3,
+      stock: 7,
+      dmg: 13,
+      cd: 1,
+      rg: 5,
+      area: 0,
+      tg: 5,
+      sl: 0,
+      slT: 0,
+      aa: 1,
+      shot: 'arrow',
+      g: 2800,
+      w: 1700,
+      time: 180
     }
   },
-  HLH = [0, 4.4, 4.7, 5.4];
+  HLH = [0, 4.4, 4.7, 5.4, 6.1, 6.9],
+  /* semua level Balai, dan tulisannya untuk kalimat seperti "di Balai level 1 sampai 5" */ TKB = Object.keys(HL).map(Number),
+  TKT = `level 1 sampai ${TKB.length}`;
 /* tingkat Rumah, level 1 = B.house. Tiap level menampung tune.housePop lagi (lihat homePop). hp = HP di level itu, lv = level Balai yang dibutuhkan, g, w, time = biaya dan waktu untuk naik ke level itu. Naik level sama lamanya dengan membangun Rumah. Serangannya, juga serangan Balai di HL, sama seperti Menara Panah: dmg, cd, rg, area, tg, aa, dan shot artinya sama dengan di TW, tetapi tidak ikut upgrade Mesin. HOP = [jarak dari tengah, tinggi] tempat panahnya keluar */
 const HO = {
     2: { hp: 850, dmg: 2, cd: 1, rg: 3, area: 0, tg: 1, sl: 0, slT: 0, aa: 1, shot: 'arrow', g: 100, w: 40, time: 12, lv: 2 },
@@ -305,6 +369,8 @@ export {
   B,
   HL,
   HLH,
+  TKB,
+  TKT,
   HO,
   HOH,
   HOP,

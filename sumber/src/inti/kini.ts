@@ -215,8 +215,12 @@ export const nanti = {
   malamBaru: undefined as any,
   might: undefined as any,
   mulaiMalam: undefined as any,
+  heroBot: undefined as any,
   stepKerja: undefined as any,
   stepRegu: undefined as any,
+  /* main/sekutu */
+  fajarSekutu: undefined as any,
+  stepSekutu: undefined as any,
   tandai: undefined as any,
   ulangMalam: undefined as any,
   upah: undefined as any,

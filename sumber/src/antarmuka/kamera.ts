@@ -86,7 +86,7 @@ const aim = dt => {
   eye.z += (eye.tz - eye.z) * k;
   eye.d += (eye.td - eye.d) * k;
   eye.yaw += (eye.tyaw - eye.yaw) * k;
-  const p = 0.93 - 0.12 * (1 - (eye.d - 13) / 35),
+  const p = Math.min(1.1, 0.93 - 0.12 * (1 - (eye.d - 13) / 35)),
     c = Math.cos(p) * eye.d;
   cam.position.set(eye.x + Math.sin(eye.yaw) * c, Math.sin(p) * eye.d, eye.z + Math.cos(eye.yaw) * c);
   cam.lookAt(eye.x, 0, eye.z);
@@ -104,20 +104,25 @@ const aim = dt => {
       f.far = (k * 120) / 55;
     }
   }
-  const e = clamp(eye.d * 0.95, 18, 50),
+  /* dari jauh, daerah berbayangan ikut melebar dan mataharinya mundur supaya semuanya tetap di depannya */ const e = clamp(
+      eye.d * 0.95,
+      18,
+      105
+    ),
+    jauh = Math.max(1, e / 50),
     s = sun.shadow.camera;
   if (s.right !== e) {
     s.left = s.bottom = -e;
     s.right = s.top = e;
     s.near = 1;
-    s.far = 140;
+    s.far = 140 * jauh;
     s.updateProjectionMatrix();
   }
   const q = ((2 * e) / 2048) * 8,
     X = Math.round(eye.x / q) * q,
     Z = Math.round(eye.z / q) * q;
   sun.target.position.set(X, 0, Z);
-  sun.position.set(X - 26, 44, Z + 10);
+  sun.position.set(X - 26 * jauh, 44 * jauh, Z + 10 * jauh);
 };
 const pan = (r, f) => {
   const s = Math.sin(eye.yaw),

@@ -84,14 +84,47 @@ const hallR = () => Math.max(tune.hallGap, Math.floor(tune.hallFar)),
   byMine = (i, j) => dugOut() || kini.mines.some(m => m.gold > 0 && gapTo(m, i, j, B.hall.s) <= hallR());
 nanti.hallR = hallR;
 
-/* ===== WILAYAH ===== tuan = pihak yang Balainya berada di dekat tambang m, null = tambangnya bebas. halangan = alasan pihak f belum boleh membangun Balai di tambang m. Penjaganya harus kalah dulu, kecuali untuk pihak yang tidak punya Balai lagi, supaya kota yang rata selalu bisa mulai lagi */
+/* Dermaga: paling jauh jauh petak dari Balai atau Pos sendiri, supaya nelayannya tidak menyeberangi pulau. arahAir = arah hadap (0 sampai 3) ke air terdekat dari petak berukuran s di i, j, -1 = airnya tidak di sebelahnya */
+const AIR = { jauh: 45 };
+const arahAir = (i, j, s = B.dermaga.s) => {
+  let r = -1,
+    m = 4;
+  for (const [q, [x, z]] of [
+    [0, 1],
+    [1, 0],
+    [0, -1],
+    [-1, 0]
+  ].entries()) {
+    let n = 0;
+    /* dua baris petak yang ditutupi titiannya, sesudah satu petak pantai */
+    for (const d of [1, 2])
+      for (let k = 0; k < s; k++) {
+        const a = x ? (x > 0 ? i + s + d : i - 1 - d) : i + k,
+          b = z ? (z > 0 ? j + s + d : j - 1 - d) : j + k;
+        if (inn(a, b) && !kini.dry[idx(a, b)]) n++;
+      }
+    if (n > m) {
+      m = n;
+      r = q;
+    }
+  }
+  return r;
+};
+
+/* ===== WILAYAH ===== tuan = pihak yang Balainya atau Pos Tambangnya berada di dekat tambang m, null = tambangnya bebas. halangan = alasan pihak f belum boleh membangun Balai di tambang m. Penjaganya harus kalah dulu, kecuali untuk pihak yang tidak punya Balai lagi, supaya kota yang rata selalu bisa mulai lagi */
 const tuan = m => {
-    const h = kini.blds.find(b => b.type === 'hall' && !b.duel && gapTo(m, b.i, b.j, b.s) <= hallR());
+    let h = null;
+    for (const b of kini.blds) {
+      if (b.duel || (b.type !== 'hall' && b.type !== 'pos') || gapTo(m, b.i, b.j, b.s) > (b.type === 'hall' ? hallR() : POS.jauh)) continue;
+      h = b;
+      if (b.type === 'hall') break;
+    }
     return h ? h.foe || 0 : null;
   },
   halangan = (m, f = 0) => {
     const t = tuan(m);
-    if (t !== null && !mates(t, f)) return `Tambang ini milik ${sideN(t) || 'kerajaan lain'}. Hancurkan Balai Utamanya dulu.`;
+    if (t !== null && !mates(t, f))
+      return `Tambang ini milik ${sideN(t) || 'kerajaan lain'}. Rebut dulu dengan menghancurkan ${kini.mlm ? 'Balai atau Pos-nya' : 'Balai Utamanya'}.`;
     const g = kini.blds.some(b => b.type === 'hall' && !b.duel && (b.foe || 0) === f) && guards(m);
     return g ? `Tambang ini masih dijaga ${g}. Kalahkan dulu penjaganya.` : '';
   },
@@ -163,6 +196,7 @@ const whyNot = (t, i, j, f?, me = null) => {
           if (!o || !(o === me || (t === 'gate' && o.type === 'wall' && (o.foe || 0) === (f || 0) && !o.duel)))
             return t === 'gate' ? 'Tidak bisa di sini. Pilih tanah kosong atau tembokmu.' : 'Tidak bisa di sini. Pilih tanah kosong.';
         }
+    if (t === 'altar' && kini.mlm) return `${B[t].n} tidak ada di mode Bertahan Malam. Hero didapat dengan membebaskan yang ditawan.`;
     if (B[t].mlm && !kini.mlm) return `${B[t].n} hanya ada di mode Bertahan Malam.`;
     if (t === 'pos') {
       const l = kini.mines.filter(m => m.gold > 0 && gapTo(m, i, j, s) <= POS.jauh);
@@ -170,6 +204,11 @@ const whyNot = (t, i, j, f?, me = null) => {
       if (l.some(m => gapTo(m, i, j, s) < POS.dekat)) return `Terlalu dekat tambang. Sisakan ${POS.dekat} petak untuk jalan pekerja.`;
       const g = l.map(m => halangan(m, f || 0));
       if (g.every(Boolean)) return g[0];
+    }
+    if (B[t].air) {
+      if (arahAir(i, j, s) < 0) return `${B[t].n} harus di tepi air. Geser sampai titiannya menjorok ke air.`;
+      if (!kini.blds.some(b => (b.type === 'hall' || b.type === 'pos') && widens(b, f || 0) && gapTo(b, i, j, s) <= AIR.jauh))
+        return `Terlalu jauh dari kota. ${B[t].n} harus paling jauh ${AIR.jauh} petak dari Balai atau Pos Tambang.`;
     }
     if (t === 'hall' && nearMine(i, j)) return `Terlalu dekat tambang. Beri jarak minimal ${tune.hallGap} petak.`;
     if (t === 'hall' && !byMine(i, j))
@@ -186,7 +225,7 @@ const whyNot = (t, i, j, f?, me = null) => {
               ? `Di luar area membangun. ${B[t].n} harus di dalam garis kuning.`
               : `${B[t].n} butuh bangunan lain yang sudah jadi di dekatnya. Bangun Balai Utama dulu.`;
     const q = penguasa(i + s / 2, j + s / 2, f || 0);
-    if (q >= 0) return `Ini wilayah ${sideN(q) || 'kerajaan lain'}. Hancurkan bangunannya dulu.`;
+    if (q >= 0) return `Ini wilayah ${sideN(q) || 'kerajaan lain'}. Rebut dulu dengan menghancurkan bangunannya.`;
     const far = Math.max(tune.gapT, tune.gapH, tune.gapTB, tune.gapHall, tune.gapB),
       o = kini.blds.find(o => {
         if (o.duel || o === me || o.pg) return false;
@@ -262,6 +301,8 @@ const campsAt = l => Math.min(MW.camp.max, HL[l].camps),
   };
 
 export {
+  AIR,
+  arahAir,
   bisaPutar,
   depan,
   putar,

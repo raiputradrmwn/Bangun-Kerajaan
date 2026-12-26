@@ -58,7 +58,7 @@ const baru = (o: any = {}) => ({
 /* makanan dari Sawah, peti, dan berburu: tiap detik memulihkan pulih bagian HP yang terluka di mana pun, dengan harga biaya makanan per orang */
 const MAKAN = { awal: 60, pulih: 0.02, biaya: 0.25 };
 /* isi pihak P di awal permainan. h = simpanannya */
-const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl', 'makan'],
+const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl', 'makan', 'tbn'],
   isiPihak = (P, h?) => {
     Object.assign(
       P,
@@ -75,7 +75,8 @@ const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerj
         mau: 14,
         tak: 0,
         kl: 0,
-        makan: MAKAN.awal
+        makan: MAKAN.awal,
+        tbn: 0
       },
       h || {}
     );
@@ -204,7 +205,7 @@ const keluar = ([, t, f, a, wk, bos]) => {
   if (wk !== 1) u.wk = wk;
   if (bos) u.bos = 1;
   /* sebagian mengincar bangunan tertentu, jadi menjaga satu titik saja tidak cukup */
-  if (rencana(f).k === 'perampok' && !bos) u.inc = ['mill', 'pos', 'sawah'];
+  if (rencana(f).k === 'perampok' && !bos) u.inc = ['mill', 'pos', 'sawah', 'dermaga'];
   else if (!bos && r < 0.2) u.inc = ['pos'];
   puff(u.x, 0.5, u.z, 'dust', 6, 1, 0.12, 3);
 };
@@ -253,6 +254,7 @@ const sembunyi = u => {
   );
   if (!b) return;
   const k = jobOf(u);
+  u.rh = 0;
   if (k?.t !== 'sembunyi') u.was = /^(gold|wood|tani|build|fix)$/.test(k?.t) ? k : null;
   leave(u);
   u.task = { t: 'sembunyi', b, st: 'go' };
@@ -338,26 +340,29 @@ const tawan = (f = 0) => {
   }
 };
 const bebaskan = () => {
-  const m = M();
+  const m = M(),
+    F = pihak();
+  /* tawanan adalah milik pemain, jadi pasukan bot tidak bisa membebaskan lalu mengambilnya */
   for (const a of m.tw) {
     if (a[4] || kini.units.some(u => u.den === a[3])) continue;
     const u = kini.units.find(
-      u => u.foe !== 1 && !u.duel && !u.camp && tentara(u) && !U[u.type].air && Math.hypot(u.x - a[1], u.z - a[2]) <= 5
+      u => F.includes(u.foe || 0) && !u.duel && !u.camp && tentara(u) && !U[u.type].air && Math.hypot(u.x - a[1], u.z - a[2]) <= 5
     );
     if (!u) continue;
     const f = u.foe || 0;
     /* di permainan bersama, hero yang sudah dipunyai diberikan ke yang mencarinya, lalu ke teman lain yang belum punya */
-    const g = [f, a[5] || 0, ...pihak()].find(q => !purse(q).roster[a[0]]);
+    const g = [f, a[5] || 0, ...pihak()].find(q => mates(f, q) && !purse(q).roster[a[0]]);
     a[4] = 1;
     if (g == null) continue;
     m.x++;
     datangHero(g, a[0], a[1], a[2]);
     for (const q of pihak())
-      tellTo(
-        q,
-        `${U[a[0]].n} diselamatkan dan bergabung${q === g ? ' denganmu' : ''}. Mulai malam berikutnya monsternya ${Math.round(10 / pihak().length)}% lebih banyak.`,
-        7
-      );
+      if (mates(f, q))
+        tellTo(
+          q,
+          `${U[a[0]].n} diselamatkan dan bergabung${q === g ? ' denganmu' : ''}. Mulai malam berikutnya monsternya ${Math.round(10 / pihak().length)}% lebih banyak.`,
+          7
+        );
   }
 };
 
@@ -444,8 +449,9 @@ const fajar = bersih => {
     /* hero yang gugur bangkit di depan Balai */
     if (h) for (const t in P.roster) if (!heroes(f).some(u => u.type === t)) datangHero(f, t, h.x, h.z + 3);
     /* teman yang kotanya hancur mendapat modal untuk membangun lagi */
-    if (!h && pihak().some(g => balai(g).length)) {
-      const o = balai(pihak().find(g => balai(g).length))[0];
+    const kawan = !h && pihak().find(g => mates(f, g) && balai(g).length);
+    if (!h && kawan != null) {
+      const o = balai(kawan)[0];
       P.gold = Math.max(P.gold, 500);
       P.wood = Math.max(P.wood, 300);
       if (!kini.units.some(u => milik(f)(u) && u.type === 'worker'))
@@ -461,17 +467,27 @@ const fajar = bersih => {
     if (!b.out && !b.human) {
       b.gold += MLM.hadiah(m.n);
       for (const u of kini.units.filter(milik(b.foe))) if (tentara(u)) u.dmg = Math.max(0, u.dmg - maxHp(u) * 0.4);
+      nanti.heroBot(b, m.n);
     }
   turn(0);
   /* pihak yang belum punya hero untuk dicari, misalnya teman yang baru bergabung */ for (const f of pihak())
     if (!m.tw.some(a => (a[5] || 0) === f)) tawan(f);
   taruhPeti();
+  nanti.fajarSekutu();
   nanti.keep?.(true);
   if (m.n >= MLM.tamat && !m.menang) {
+    /* juara = kerajaan sendirian atau aliansi yang rata-rata mengalahkan monster paling banyak */
     m.menang = 1;
+    m.jr = kelompok().sort((a, b) => rata(b) - rata(a))[0];
     nanti.hasilMalam(true);
   }
 };
+/* kerajaan yang masih berdiri, dikelompokkan menurut aliansinya */
+const kelompok = () => {
+    const l = semua();
+    return l.filter(f => !l.some(g => g < f && mates(f, g))).map(f => l.filter(g => mates(f, g)));
+  },
+  rata = l => l.reduce((a, f) => a + (purse(f).kl || 0), 0) / l.length;
 const kartu = P => {
   const l = Object.keys(BERKAH).filter(k => (P.berkah[k] || 0) < BERKAH[k].m),
     o = [];
@@ -592,21 +608,59 @@ const stepMalam = dt => {
     }
     if (m.f === 'm' && purse(f).lindung)
       for (const u of kini.units.filter(milik(f))) if (u.type === 'worker' && !u.ship && u.sm !== m.n) sembunyi(u);
+    istirahat(f, m, punyaku);
     nanti.stepRegu(f, m);
     nanti.stepKerja(f, m);
   }
   turn(0);
   for (const b of kini.bots) if (!b.out && !b.human && !balai(b.foe).length) tumbang(b.foe);
-  if (!S.out && !F.some(f => balai(f).length)) {
-    for (const f of F) {
-      SIDES[f].out = true;
-      SIDES[f].end = S.time;
-    }
-    m.usai = 1;
-    nanti.hasilMalam(false);
+  nanti.stepSekutu();
+  /* pemain kalah kalau Balainya habis dan tidak ada sekutu yang Balainya masih berdiri. Yang lain tetap bermain */
+  const kalah = F.filter(f => !semua().some(g => mates(f, g) && balai(g).length));
+  for (const f of kalah) tumbang(f);
+  if (!pihak().length) m.usai = 1;
+  if (kalah.includes(0)) nanti.hasilMalam(false);
+  /* tidak ada lawan lagi: yang berdiri tinggal satu kerajaan atau satu aliansi, dan ada kerajaan di luar aliansi itu yang sudah tumbang */
+  const sisa = semua();
+  if (!m.menang && sisa.length && sisa.every(f => mates(f, sisa[0])) && Object.keys(SIDES).some(f => SIDES[f].out && !mates(+f, sisa[0]))) {
+    m.menang = 2;
+    m.jr = sisa;
+    if (sisa.includes(0)) nanti.hasilMalam(true);
   }
 };
-/* kerajaan bot f yang Balainya habis: kalah, sisa kotanya runtuh, dan monsternya pergi. pd = malam jatuhnya tiap kerajaan, untuk peringkat pulau */
+/* pekerja yang sudah lama bekerja beristirahat sebentar di bangunan terdekat, bergantian, hanya di siang hari. Sesudahnya HP-nya penuh dan jalannya lebih cepat.
+   lel = detik bekerja sejak istirahat terakhir, rh = detik selesai istirahat, sg = sampai detik ini jalannya lebih cepat */
+const REHAT = { kerja: 150, lama: 9, segar: 60, jauh: 30 };
+const istirahat = (f, m, punyaku) => {
+  const l = kini.units.filter(u => u.type === 'worker' && punyaku(u));
+  let n = 0;
+  for (const u of l) {
+    if (!u.rh) continue;
+    if (u.task?.t !== 'sembunyi' || m.f === 'm') u.rh = 0;
+    else if (u.task.st === 'go' && S.time < u.rh + 20) n++;
+    else if (S.time < u.rh) n++;
+    else {
+      u.rh = u.lel = u.dmg = 0;
+      u.sg = S.time + REHAT.segar;
+      bangun(u);
+    }
+  }
+  if (m.f === 'm' || !purse(f).lindung) return;
+  const maks = Math.ceil(l.length / 8);
+  for (const u of l) {
+    if (u.rh || u.pin || !/^(gold|wood|tani)$/.test(u.task?.t)) continue;
+    u.lel = (u.lel || 0) + 1;
+    if (n >= maks || u.carry.n || u.lel < REHAT.kerja + (+u.id.slice(1) % 7) * 12) continue;
+    if (!kini.blds.some(b => MUAT[b.type] && b.done && !b.duel && (b.foe || 0) === f && away(b, u.x, u.z) < REHAT.jauh)) continue;
+    const s = u.sm;
+    sembunyi(u);
+    u.sm = s;
+    if (u.task?.t !== 'sembunyi') continue;
+    u.rh = S.time + REHAT.lama;
+    n++;
+  }
+};
+/* kerajaan f yang Balainya habis: kalah, sisa kotanya runtuh, dan monsternya pergi. pd = malam jatuhnya tiap kerajaan, untuk peringkat pulau */
 const tumbang = f => {
   const m = M(),
     P = SIDES[f];
@@ -618,8 +672,8 @@ const tumbang = f => {
     vanish(u);
   }
   m.q = m.q.filter(a => a[2] !== f);
-  for (const b of kini.blds.filter(b => !b.duel && b.foe === f)) raze(b);
-  for (const q of pihak()) tellTo(q, `${P.name} tumbang di malam ke-${m.n}. Tinggal ${semua().length} kerajaan di pulau ini.`, 6);
+  for (const b of kini.blds.filter(b => !b.duel && (b.foe || 0) === f)) raze(b);
+  for (const q of pihak()) tellTo(q, `${P.name || 'Kamu'} tumbang di malam ke-${m.n}. Tinggal ${semua().length} kerajaan di pulau ini.`, 6);
 };
 /* peringkat semua kerajaan di pulau: [pihak, malam yang dilewati, monster yang dikalahkan, masih berdiri] */
 const peringkat = () => {
@@ -640,6 +694,7 @@ const mulaiMalam = () => {
       T = ['knight', 'hunter', 'sage', 'healer'];
     if (h) datangHero(f, f ? T[(T.indexOf(m.hero) + k) % 4] : m.hero, h.x - 1, h.z + 5);
   }
+  for (const b of kini.bots) if (!b.out && !b.human) nanti.heroBot(b, 0);
   for (const f of pihak()) tawan(f);
   taruhPeti();
 };
@@ -680,6 +735,7 @@ export {
   pilihBerkah,
   rencana,
   sembunyi,
+  semua,
   senja,
   simpanPihak,
   stepMalam,

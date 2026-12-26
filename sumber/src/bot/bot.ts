@@ -16,9 +16,10 @@ import { heroQ, heroSt, picked, priceOf } from '../main/hero';
 import { fetchItem, heir } from '../main/item';
 import { tie } from '../main/ikut';
 import { guards } from '../main/monster';
+import { datangHero } from '../main/malam';
 import { raidSoon } from '../main/raid';
 import { perish } from '../main/langkahUnit';
-import { dugOut, gapTo, hallR, maxed, setOcc, upLv, whyNot } from '../main/bangunan';
+import { dugOut, gapTo, hallR, maxed, setOcc, tuan, upLv, whyNot } from '../main/bangunan';
 import { addBld, equip, pry, research } from '../main/toko';
 import { train } from '../main/perintah';
 
@@ -498,7 +499,7 @@ const manage = (b, L, W, A) => {
   }
   if (cap + pend < top && cap + pend - used - res < (now > 240 ? 8 : 4)) raise('house');
   if (!n('rax') && W.length >= 6) raise('rax');
-  if (!n('altar') && n('rax')) raise('altar');
+  if (!kini.mlm && !n('altar') && n('rax')) raise('altar');
   if (altar && !altar.q.length && used + 6 <= cap) {
     const t =
       hero.find(t => heroSt(t, f) === 'fallen') ||
@@ -553,7 +554,7 @@ const manage = (b, L, W, A) => {
     G -= g - b.gold;
     K -= w - b.wood;
   }
-  if (halls.length && hl < D.hall && now > (hl < 2 ? 270 : 600) && n('smith')) {
+  if (halls.length && hl < D.hall && now > [0, 270, 600, 1100, 1700][hl] && n('smith')) {
     const h = halls.find(h => h.lv === hl);
     if (h.up == null)
       buy(HL[hl + 1], () => {
@@ -599,8 +600,20 @@ const manage = (b, L, W, A) => {
   }
   drill(99);
 };
-/* tambang m sudah dipakai Balai pihak lain selain f */
-const taken = (m, f) => kini.blds.some(o => o.type === 'hall' && !o.duel && (o.foe || 0) !== f && gapTo(m, o.i, o.j, o.s) <= hallR());
+/* Bertahan Malam tidak punya Altar, juga untuk bot: hero pertamanya datang di awal seperti pemain, yang kedua (tingkat Normal dan Sulit) saat fajar ketiga, dan yang gugur bangkit saat fajar. malam = malam yang baru lewat */
+const heroBot = (b, malam) => {
+  const f = b.foe,
+    h = kini.blds.find(o => o.type === 'hall' && o.done && !o.duel && o.foe === f);
+  if (!h) return;
+  for (const t in b.roster) if (heroSt(t, f) === 'fallen') datangHero(f, t, h.x, h.z + 3);
+  const p = picked(f);
+  if (p.length >= Math.min(BOT[b.l].hero, malam >= 3 ? 2 : 1)) return;
+  const t = PALS[b.slot % PALS.length].find(t => !p.includes(t));
+  if (t) datangHero(f, t, h.x - 1, h.z + 5);
+};
+nanti.heroBot = heroBot;
+/* tambang m sudah dipakai Balai atau Pos Tambang pihak lain selain f */
+const taken = (m, f) => (tuan(m) ?? f) !== f;
 nanti.taken = taken;
 
 /* yang bisa bertempur dari pihak lain, bukan monster. lairPow = kekuatan isi sarang di daftar d */
@@ -635,15 +648,7 @@ const planOf = (b, A) => {
       s = 1e9;
     for (const m of kini.mines) {
       const d = far(m.i + 2, m.j + 2);
-      if (
-        m.n < MAPS[kini.MAPK].spawns.length ||
-        m.kind === 'coal' ||
-        m.gold <= 0 ||
-        d > 130 ||
-        d > s ||
-        kini.blds.some(h => h.type === 'hall' && !h.duel && gapTo(m, h.i, h.j, h.s) <= hallR())
-      )
-        continue;
+      if (m.n < MAPS[kini.MAPK].spawns.length || m.kind === 'coal' || m.gold <= 0 || d > 130 || d > s || tuan(m) != null) continue;
       const l = [...dens].filter(([i]) => LAIRS[i][3] === m.n);
       if (might(l.flatMap(a => a[1])) * 1.2 > P) continue;
       s = d;

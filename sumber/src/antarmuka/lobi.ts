@@ -66,14 +66,15 @@ addEventListener('pagehide', () => keepSave(true));
 
 /* lob = isi lobi. mode: 'solo', 'host' (pembuat room), 'guest' (ikut room teman). rows = satu baris per kerajaan: l = 0 pemain, 1 sampai 3 tingkat bot; id = 'me' di baris sendiri atau pengenal teman; col = nomor warna di TC; team = nomor aliansi, 0 = tanpa aliansi */
 const MAXP = 12,
-  lob = { mode: '', view: '', rows: [], map: 'besar', cut: [], /* 1 = mode Bertahan Malam */ mlm: 0 };
+  lob = { mode: '', view: '', rows: [], map: 'raya', cut: [], /* 1 = mode Bertahan Malam */ mlm: 0 };
 /* map = peta yang dipilih, cut = bot yang tidak muat di peta itu dan kembali kalau petanya diganti ke yang lebih besar. cap = banyaknya tempat.
    Peta baru cukup ditambah di MAPS: gambarnya, banyaknya tempat, dan pilihannya di lobi mengikuti sendiri. Peta dev hanya untuk main sendiri */
 const cap = (k = lob.map) => Math.min(MAXP, MAPS[k].spawns.length),
   okMap = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(MAPS, k) && !MAPS[k].dev,
   lastMap = () => {
-    const k = mem.get('map');
-    return okMap(k) ? k : 'besar';
+    /* pilihan sebelum ada Peta raya disimpan dengan nama 'map' dan tidak dipakai lagi, supaya semua mencoba peta barunya */ const k =
+      mem.get('peta');
+    return okMap(k) ? k : 'raya';
   },
   mapT = k => `${MAPS[k].N} x ${MAPS[k].N} petak, ${MAPS[k].dev ? 'khusus uji coba' : `sampai ${cap(k)} pemain`}`;
 /* n baris pertama dipakai, sisanya disimpan di cut. Warnanya dibuat tetap berbeda semua */
@@ -206,7 +207,7 @@ const paintLobby: (() => void) & { h?: string } = () => {
             Array.from({ length: TEAMS + 1 }, (_, t) => [t, t ? 'Aliansi ' + t : nil]),
             'Aliansi' + of
           )
-        : `<span>${lob.mlm ? 'Sekutu' : r.team ? 'Aliansi ' + r.team : nil}</span>`
+        : `<span>${lob.mlm ? 'Di dalam permainan' : r.team ? 'Aliansi ' + r.team : nil}</span>`
     }</td><td class="x">${edit && i ? `<button data-x="${i}" title="Hapus" aria-label="Hapus ${nm}">×</button>` : ''}</td></tr>`;
   }).join('');
   if (paintLobby.h !== h) {
@@ -223,7 +224,7 @@ const paintLobby: (() => void) & { h?: string } = () => {
   $('l-note').textContent = !n
     ? ''
     : lob.mlm
-      ? `${n} dari ${full} tempat terisi. Semua kerajaan bersekutu melawan monster malam.`
+      ? `${n} dari ${full} tempat terisi. Semua mulai sendiri. Aliansi dibuat di dalam permainan, paling banyak 3 kerajaan.`
       : full < 2
         ? 'Peta ini untuk satu pemain, jadi tanpa lawan.'
         : n < 2
@@ -334,7 +335,7 @@ $('mp-l').onclick = e => {
   $('maps').close();
   if (k === lob.map || lob.mode === 'guest') return;
   lob.map = k;
-  if (okMap(k)) mem.set('map', k);
+  if (okMap(k)) mem.set('peta', k);
   fit(cap());
   lobChanged();
 };
@@ -400,7 +401,7 @@ const seats = (rows, n = cap()) => {
 };
 const rowBot = (r, slot) => [slot, r.l, null, null, null, null, 0, 0, null, r.team, r.col, r.name, r.id];
 const startGame = rows => {
-  if (lob.mlm) rows = rows.map(r => ({ ...r, team: 1 }));
+  if (lob.mlm) rows = rows.map(r => ({ ...r, team: 0 }));
   const host = NET.role === 'host',
     at = seats(rows),
     me = rows[0];

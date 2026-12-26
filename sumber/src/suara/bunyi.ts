@@ -20,7 +20,7 @@ const sfx = (k, x?, z?) => {
       dz = z - eye.z,
       q = 1 - Math.hypot(dx, dz) / (10 + eye.d * 0.75);
     if (!(q > 0.04)) return;
-    v *= q ** 1.5 * (1.2 - eye.d / 117);
+    v *= q ** 1.5 * Math.max(0.35, 1.2 - eye.d / 117);
     p = clamp((dx * Math.cos(eye.yaw) - dz * Math.sin(eye.yaw)) / (6 + eye.d * 0.5), -0.8, 0.8);
   }
   const t = performance.now() / 1000,

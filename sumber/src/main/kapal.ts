@@ -2,7 +2,7 @@
 import { kini, nanti } from '../inti/kini';
 import { PACE } from '../data/bangunan';
 import { U } from '../data/unit';
-import { berkah, tune } from '../inti/kerajaan';
+import { S, berkah, tune } from '../inti/kerajaan';
 import { idx } from '../peta/peta';
 import { puff } from '../gambar/partikel';
 import { freeNear, go } from '../peta/jalur';
@@ -15,7 +15,8 @@ const cargo = s => kini.units.reduce((a, u) => (u.ship === s ? a + 1 : a), 0),
   rides = (e, us) => e?.k === 'unit' && !e.foe && !!U[e.type].hold && us.some(u => !U[u.type].air);
 /* kecepatan turun lurus dari mv (kosong) ke mvF (penuh) */
 /* pt = berpatroli: 1 = santai, 2 = penjaga yang kembali dari luar area kampnya, jadi secepat biasa */
-const pace = u => (kini.mlm && u.foe !== 1 ? pace0(u) * (1 + berkah('langkah', u.foe) / 100) : pace0(u));
+const pace = u =>
+  kini.mlm && u.foe !== 1 ? pace0(u) * (1 + berkah('langkah', u.foe) / 100) * /* baru istirahat */ (u.sg > S.time ? 1.15 : 1) : pace0(u);
 const pace0 = u =>
   u.task?.pt === 1
     ? U[u.type].mv * PACE * 0.4

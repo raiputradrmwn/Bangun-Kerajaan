@@ -46,6 +46,242 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
       t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz), 0, 1);
     return Math.hypot(px - ax - t * dx, pz - az - t * dz);
   };
+/* peta bundar untuk 12 kerajaan. N = sisi peta, q = pengali semua jarak dari tengah pulau (kota dan tambangnya tetap sebesar biasa), raya = dengan isi tambahan */
+const bundar: (o: any) => any = ({ N, q, ver, n, d, raya = 0 }) => {
+  const C = N / 2,
+    P = (h, r) => [C + Math.sin((h * Math.PI) / 6) * r * q, C - Math.cos((h * Math.PI) / 6) * r * q],
+    at = (h, r, s) => P(h, r).map(v => Math.round(v - s / 2)),
+    H = Array.from({ length: 12 }, (_, k) => k + 1),
+    hour = (x, z) => ((Math.atan2(x - C, C - z) * 6) / Math.PI + 12) % 12,
+    D = (x, z, p) => Math.hypot(x - p[0], z - p[1]);
+  /* tambang utama selalu di sisi laut Balai dan sama jauhnya. hc, mc = titik tengahnya, o = arah ke laut, q = arah sampingnya */
+  const spawns = H.map(h => {
+    const hall = at(h, 156, 4),
+      [x, z] = [hall[0] + 2 - C, hall[1] + 2 - C],
+      w = Math.abs(x) > Math.abs(z) + 1,
+      o = w ? [Math.sign(x), 0] : [0, Math.sign(z)],
+      q = w ? [0, z < -1 ? -1 : 1] : [x < -1 ? -1 : 1, 0],
+      to = (a, b) => [hall[0] + 2 + a * o[0] + b * q[0], hall[1] + 2 + a * o[1] + b * q[1]],
+      mc = to(10, 2);
+    return { hall, mine: [mc[0] - 2, mc[1] - 2], hc: to(0, 0), mc, o, q, to };
+  });
+  /* tambang biasa sebagai [jam, r]. Nomornya di MINES melanjutkan nomor tambang titik mulai */
+  const ex = [
+      ...H.map(h => [h - 0.5, 138]),
+      ...H.map(h => [h, 98]),
+      ...[1, 3, 5, 7, 9, 11].map(h => [h, 60]),
+      ...(raya ? [1, 3, 5, 7, 9, 11].map(h => [h + 0.5, 86]) : [])
+    ],
+    extra = ex.map(([h, r]) => at(h, r, 4)),
+    em = extra.map(([i, j]) => [i + 2, j + 2]),
+    /* tambang di bagian dalam pulau */ dalam = em.slice(24);
+  /* sarang [jenis, x, z, nomor tambang yang dijaga]. Penjaga tambang berdiri di kiri dan kanannya, w petak dari tengah tambang */
+  const w = 9.5,
+    L = (t, hs, r) => hs.map(h => [t, ...at(h, r, 1)]),
+    lairs = [
+      ...L(
+        'slime',
+        H.map(h => h - 0.5),
+        168
+      ),
+      /* 8 sarang Slime lagi di dekat jalan lingkar, dua untuk tiap tiga titik mulai: titik pinggir dekat dengan satu sarang, titik tengah sedikit lebih jauh tetapi dapat dua */ ...L(
+        'slime',
+        [1, 4, 7, 10].flatMap(h => [h + 0.4, h + 1.6]),
+        112
+      ),
+      ...L(
+        'goblin',
+        H.flatMap(h => [h - 0.2, h + 0.2]),
+        112
+      ),
+      ...L('golem', [2, 4, 6, 8, 10, 12], 78),
+      ...L(
+        'general',
+        [1, 3, 5, 7, 9, 11].map(h => h + 0.35),
+        78
+      ),
+      ...L(
+        'gobking',
+        [1, 3, 5, 7, 9, 11].map(h => h - 0.35),
+        78
+      ),
+      /* sarang liar rank D dan C: satu D dan satu C di depan tiap titik mulai, di luar tambang supaya bisa terisi lagi */ ...L(
+        'wolf',
+        [1, 3, 5, 7, 9, 11].map(h => h + 0.25),
+        128
+      ),
+      ...L(
+        'bigslime',
+        [2, 4, 6, 8, 10, 12].map(h => h + 0.25),
+        128
+      ),
+      ...L(
+        'orc',
+        H.map(h => h - 0.25),
+        128
+      ),
+      ...L('behemoth', [2, 8], 50),
+      ...L('wyvern', [4, 10], 50),
+      ...L('dragon', [6, 12], 50),
+      ['titan', C, C],
+      /* sarang tambahan di peta raya, di antara jalan supaya tanah yang lebih luas tidak kosong */ ...(raya
+        ? [
+            ...L(
+              'wolf',
+              H.map(h => h + 0.3),
+              142
+            ),
+            ...L(
+              'goblin',
+              H.map(h => h - 0.3),
+              140
+            ),
+            ...L('bigslime', [2, 4, 6, 8, 10, 12], 60),
+            ...L(
+              'orc',
+              [1, 3, 5, 7, 9, 11].map(h => h + 0.5),
+              64
+            )
+          ]
+        : []),
+      ...ex.flatMap(([h, r], k) =>
+        [
+          [k % 2 ? 'bigslime' : 'wolf', -1],
+          ['orc', 1]
+        ].map(([t, s]: any[]) => [t, ...at(h + (((s * w) / (r * q)) * 6) / Math.PI, r, 1), 12 + k])
+      ),
+      ...spawns.flatMap((s, k) =>
+        /* di halaman Balai, supaya hutan di sekitar titik mulai tidak berkurang */ [
+          [['golem', 'gobking', 'general'][k % 3], 4.5, -4.5],
+          [k % 2 ? 'wyvern' : 'behemoth', 2, 2.5]
+        ].map(([t, a, b]) => [t, ...s.to(a, b).map(v => Math.floor(v)), k])
+      )
+    ];
+  /* titik yang sama ditanyakan beberapa kali berturut-turut, jadi jawaban terakhirnya diingat */
+  let nx, nz, dekat: any;
+  const near = (x, z) => {
+    if (x === nx && z === nz) return dekat;
+    nx = x;
+    nz = z;
+    const a = hour(x, z),
+      f = Math.floor(a),
+      k = Math.round(a),
+      n = (k + 11) % 12;
+    return (dekat = { s: spawns[n], k, f, e: em[f], e2: em[12 + n] });
+  };
+  /* potongan jalan di sekitar titik mulai k dan di antara jam f dan f+1, sebagai [ax, az, bx, bz]. Hanya ada 24 susunan, jadi dihitung sekali saja */
+  const jalan = {},
+    potongan = (s, k, f) => {
+      const o = P(f + 0.5, 158),
+        l = [
+          [...s.hc, ...P(k, k % 2 ? 62 : 98)],
+          [...s.hc, ...P(f + 0.5, 138)],
+          [...s.hc, ...o],
+          /* cabang ke sarang Slime dan Goblin */ [...o, ...P(f + 0.5, 168)],
+          [...P(k, 112), ...P(k + (f < k ? -0.2 : 0.2), 112)],
+          /* cabang dari jalan lingkar ke sarang liar rank D dan C */ [...P(k - 0.25, 120), ...P(k - 0.25, 128)],
+          [...P(k + 0.25, 120), ...P(k + 0.25, 128)]
+        ];
+      if (f % 2) l.push([...P(f + 0.5, 120), ...P(f + 0.5, 10)]);
+      /* cabang ke 8 sarang Slime di dekat jalan lingkar */ if (k % 3 !== 2) {
+        const v = k + (k % 3 ? 0.4 : -0.4);
+        l.push([...P(v, 120), ...P(v, 112)]);
+      }
+      /* cabang ke sarang Orc General dan Goblin King */ if (k % 2)
+        l.push([...P(k - 0.35, 78), ...P(k, 78)], [...P(k, 78), ...P(k + 0.35, 78)]);
+      /* jalan ke sarang di belakang tambang (r 98) */ else if (raya) l.push([...P(k, 98), ...P(k, 60)]);
+      return l;
+    };
+  const road = (x, z) => {
+    const { s, k, f } = near(x, z),
+      X = x + (noise(x * 0.08 + 31, z * 0.08 + 5) - 0.5) * 6,
+      Z = z + (noise(x * 0.08 + 3, z * 0.08 + 40) - 0.5) * 6,
+      r = Math.hypot(X - C, Z - C);
+    /* jalan lingkar. Peta raya punya satu lagi di dalam danau */
+    let d = Math.abs(r - 120 * q);
+    if (raya) d = Math.min(d, Math.abs(r - 70 * q));
+    d *= d;
+    for (const [ax, az, bx, bz] of (jalan[k * 100 + f] ??= potongan(s, k, f))) {
+      const dx = bx - ax,
+        dz = bz - az,
+        t = clamp(((X - ax) * dx + (Z - az) * dz) / (dx * dx + dz * dz), 0, 1),
+        u = X - ax - t * dx,
+        v = Z - az - t * dz;
+      d = Math.min(d, u * u + v * v);
+    }
+    return Math.sqrt(d);
+  };
+  /* petak yang dikosongkan untuk sarang, dicat sekali */
+  let nestMask = null;
+  const nestAt = (x, z) => {
+    if (!nestMask) {
+      nestMask = new Uint8Array(N * N);
+      for (const [t, i, j, g] of lairs) {
+        if (g < 12) continue;
+        const l = t === 'titan' ? 9 : RK[U[t].rk].t > 1 ? 6 : 4.5;
+        for (let b = Math.floor(j - l); b <= j + l + 1; b++)
+          for (let a = Math.floor(i - l); a <= i + l + 1; a++)
+            if (a >= 0 && b >= 0 && a < N && b < N && Math.hypot(a - i, b - j) < l) nestMask[b * N + a] = 1;
+      }
+    }
+    return nestMask[Math.floor(z) * N + Math.floor(x)] === 1;
+  };
+  const yard = (x, z, s) => seg(x, z, ...s.mc, ...s.hc);
+  return {
+    n,
+    N,
+    ver,
+    d,
+    spawns,
+    extra,
+    dummies: [],
+    lairs,
+    road,
+    land: (x, z) => {
+      const r = Math.hypot(x - C, z - C) / q;
+      let e = 0.1 + ((188 - r) * q) / 34 + (noise(x * 0.045 + 7, z * 0.045 + 3) - 0.5) * 0.58;
+      /* pantai peta raya berteluk lebar */ if (raya) e += (noise(x * 0.017 + 21, z * 0.017 + 8) - 0.5) * 0.7;
+      if (r > 72 && r < 108) {
+        /* enam danau */ const h = 2 * Math.round((hour(x, z) - 0.5) / 2) + 0.5;
+        e = Math.min(e, 0.1 + (D(x, z, P(h, 90)) - (raya ? 17 : 10)) / 7 + (noise(x * 0.16 + 3, z * 0.16) - 0.5) * 0.7);
+      }
+      if (raya && r > 124 && r < 148) {
+        /* dua belas telaga kecil di antara titik mulai, besarnya berbeda-beda */ const k = Math.round(hour(x, z) - 0.2);
+        e = Math.min(e, 0.1 + (D(x, z, P(k + 0.2, 134)) - 6 - ((k * 5) % 4)) / 7 + (noise(x * 0.16 + 9, z * 0.16) - 0.5) * 0.7);
+      }
+      return e;
+    },
+    dirt: (x, z) => {
+      const { s, e, e2 } = near(x, z);
+      let d = Math.min(yard(x, z, s) - 1.6, D(x, z, s.hc) - 3.6, D(x, z, s.mc) - 3, D(x, z, e) - 3.4, D(x, z, e2) - 3.4, road(x, z) - 0.7);
+      if (Math.hypot(x - C, z - C) < (raya ? 96 * q : 70)) for (const c of dalam) d = Math.min(d, D(x, z, c) - 3.4);
+      return d;
+    },
+    /* di sekitar Balai, pola hutannya diambil dari peta uji coba lalu diputar sesuai arah titik mulainya, jadi kayunya kurang lebih sama untuk semua */
+    wood: (x, z) => {
+      const { s } = near(x, z),
+        a = x - s.hc[0],
+        b = z - s.hc[1],
+        v = clamp((27 - Math.hypot(a, b)) / 7, 0, 1),
+        n = v < 1 ? noise(x * 0.13 + 50, z * 0.13 + 11) + (noise(x * 0.035 + 9, z * 0.035 + 2) - 0.5) * 0.45 : 0;
+      return v ? n + (MAPS.uji.wood(32 - a * s.o[0] - b * s.o[1], 42 - a * s.q[0] - b * s.q[1]) - n) * v : n;
+    },
+    bare: (x, z) => {
+      const { s, e, e2 } = near(x, z);
+      return (
+        D(x, z, s.hc) < 7 ||
+        D(x, z, s.mc) < 4.6 ||
+        D(x, z, e) < 7 ||
+        D(x, z, e2) < 7 ||
+        yard(x, z, s) < 3.4 ||
+        nestAt(x, z) ||
+        dalam.some(c => D(x, z, c) < 7) ||
+        road(x, z) < 2
+      );
+    },
+    burn: (x, z) => clamp((70 * (raya ? 1.15 : 1) - Math.hypot(x - C, z - C) + (noise(x * 0.1, z * 0.1 + 60) - 0.5) * 26) / 20, 0, 1)
+  };
+};
 /* daftar peta. dev = peta pengembangan: menu Data dan Atur angka terlihat. Di peta lain diganti Karakter, Bangunan, dan Item, dan bagan monsternya tanpa angka. spawns = titik mulai (hall = Balai, mine = tambang utama), extra = tambang lain, lairs = sarang monster [jenis, x, z], dummies = sasaran latihan.
    land > .1 = daratan, dirt < 0 = tanah gundul dan jalan, wood > .5 = hutan kecuali yang bare, burn = 0 sampai 1 tanah gelap di wilayah monster terkuat.
    Simpanan mengingat pohon, tambang, dan sarang lewat nomor urutnya. Jadi isi daftar peta yang sudah dipakai hanya boleh ditambah di belakang */
@@ -115,201 +351,21 @@ const MAPS = {
   },
   /* pulau bundar. Letaknya ditulis sebagai jam (h) dan jarak dari tengah (r): 12 titik mulai di jam 1 sampai 12 (r 156), tambang biasa (EXTRA_GOLD) di antara dua titik mulai (r 138), di depan tiap titik mulai (r 98), dan di tengah (r 60).
     Tiap tambang biasa dijaga satu sarang rank D dan satu sarang rank C, tiap titik mulai yang kosong dijaga rank B dan A. Monster lain makin kuat ke arah tengah. ver naik setiap kali isi peta ini diubah, supaya simpanan peta lama tidak dimuat ke peta yang berbeda */
-  besar: (() => {
-    const N = 400,
-      C = N / 2,
-      P = (h, r) => [C + Math.sin((h * Math.PI) / 6) * r, C - Math.cos((h * Math.PI) / 6) * r],
-      at = (h, r, s) => P(h, r).map(v => Math.round(v - s / 2)),
-      H = Array.from({ length: 12 }, (_, k) => k + 1),
-      hour = (x, z) => ((Math.atan2(x - C, C - z) * 6) / Math.PI + 12) % 12,
-      D = (x, z, p) => Math.hypot(x - p[0], z - p[1]);
-    /* tambang utama selalu di sisi laut Balai dan sama jauhnya. hc, mc = titik tengahnya, o = arah ke laut, q = arah sampingnya */
-    const spawns = H.map(h => {
-      const hall = at(h, 156, 4),
-        [x, z] = [hall[0] + 2 - C, hall[1] + 2 - C],
-        w = Math.abs(x) > Math.abs(z) + 1,
-        o = w ? [Math.sign(x), 0] : [0, Math.sign(z)],
-        q = w ? [0, z < -1 ? -1 : 1] : [x < -1 ? -1 : 1, 0],
-        to = (a, b) => [hall[0] + 2 + a * o[0] + b * q[0], hall[1] + 2 + a * o[1] + b * q[1]],
-        mc = to(10, 2);
-      return { hall, mine: [mc[0] - 2, mc[1] - 2], hc: to(0, 0), mc, o, q, to };
-    });
-    /* tambang biasa sebagai [jam, r]. Nomornya di MINES melanjutkan nomor tambang titik mulai */
-    const ex = [...H.map(h => [h - 0.5, 138]), ...H.map(h => [h, 98]), ...[1, 3, 5, 7, 9, 11].map(h => [h, 60])],
-      extra = ex.map(([h, r]) => at(h, r, 4)),
-      em = extra.map(([i, j]) => [i + 2, j + 2]);
-    /* sarang [jenis, x, z, nomor tambang yang dijaga]. Penjaga tambang berdiri di kiri dan kanannya, w petak dari tengah tambang */
-    const w = 9.5,
-      L = (t, hs, r) => hs.map(h => [t, ...at(h, r, 1)]),
-      lairs = [
-        ...L(
-          'slime',
-          H.map(h => h - 0.5),
-          168
-        ),
-        /* 8 sarang Slime lagi di dekat jalan lingkar, dua untuk tiap tiga titik mulai: titik pinggir dekat dengan satu sarang, titik tengah sedikit lebih jauh tetapi dapat dua */ ...L(
-          'slime',
-          [1, 4, 7, 10].flatMap(h => [h + 0.4, h + 1.6]),
-          112
-        ),
-        ...L(
-          'goblin',
-          H.flatMap(h => [h - 0.2, h + 0.2]),
-          112
-        ),
-        ...L('golem', [2, 4, 6, 8, 10, 12], 78),
-        ...L(
-          'general',
-          [1, 3, 5, 7, 9, 11].map(h => h + 0.35),
-          78
-        ),
-        ...L(
-          'gobking',
-          [1, 3, 5, 7, 9, 11].map(h => h - 0.35),
-          78
-        ),
-        /* sarang liar rank D dan C: satu D dan satu C di depan tiap titik mulai, di luar tambang supaya bisa terisi lagi */ ...L(
-          'wolf',
-          [1, 3, 5, 7, 9, 11].map(h => h + 0.25),
-          128
-        ),
-        ...L(
-          'bigslime',
-          [2, 4, 6, 8, 10, 12].map(h => h + 0.25),
-          128
-        ),
-        ...L(
-          'orc',
-          H.map(h => h - 0.25),
-          128
-        ),
-        ...L('behemoth', [2, 8], 50),
-        ...L('wyvern', [4, 10], 50),
-        ...L('dragon', [6, 12], 50),
-        ['titan', C, C],
-        ...ex.flatMap(([h, r], k) =>
-          [
-            [k % 2 ? 'bigslime' : 'wolf', -1],
-            ['orc', 1]
-          ].map(([t, s]: any[]) => [t, ...at(h + (((s * w) / r) * 6) / Math.PI, r, 1), 12 + k])
-        ),
-        ...spawns.flatMap((s, k) =>
-          /* di halaman Balai, supaya hutan di sekitar titik mulai tidak berkurang */ [
-            [['golem', 'gobking', 'general'][k % 3], 4.5, -4.5],
-            [k % 2 ? 'wyvern' : 'behemoth', 2, 2.5]
-          ].map(([t, a, b]) => [t, ...s.to(a, b).map(v => Math.floor(v)), k])
-        )
-      ];
-    const near = (x, z) => {
-      const a = hour(x, z),
-        f = Math.floor(a),
-        k = Math.round(a),
-        n = (k + 11) % 12;
-      return { s: spawns[n], k, f, e: em[f], e2: em[12 + n] };
-    };
-    const road = (x, z) => {
-      const { s, k, f } = near(x, z),
-        X = x + (noise(x * 0.08 + 31, z * 0.08 + 5) - 0.5) * 6,
-        Z = z + (noise(x * 0.08 + 3, z * 0.08 + 40) - 0.5) * 6,
-        [a, b] = s.hc,
-        m = P(f + 0.5, 138),
-        o = P(f + 0.5, 158),
-        i = P(k, k % 2 ? 62 : 98);
-      let d = Math.min(
-        seg(X, Z, a, b, ...i),
-        seg(X, Z, a, b, ...m),
-        seg(X, Z, a, b, ...o),
-        Math.abs(Math.hypot(X - C, Z - C) - 120),
-        /* cabang ke sarang Slime dan Goblin */ seg(X, Z, ...o, ...P(f + 0.5, 168)),
-        seg(X, Z, ...P(k, 112), ...P(k + ((((hour(x, z) - k + 6) % 12) + 12) % 12 > 6 ? 0.2 : -0.2), 112))
-      );
-      if (f % 2) d = Math.min(d, seg(X, Z, ...P(f + 0.5, 120), ...P(f + 0.5, 10)));
-      /* cabang dari jalan lingkar ke sarang liar rank D dan C */ d = Math.min(
-        d,
-        seg(X, Z, ...P(k - 0.25, 120), ...P(k - 0.25, 128)),
-        seg(X, Z, ...P(k + 0.25, 120), ...P(k + 0.25, 128))
-      );
-      /* cabang ke 8 sarang Slime di dekat jalan lingkar */ if (k % 3 !== 2) {
-        const v = k + (k % 3 ? 0.4 : -0.4);
-        d = Math.min(d, seg(X, Z, ...P(v, 120), ...P(v, 112)));
-      }
-      /* cabang ke sarang Orc General dan Goblin King */ if (k % 2)
-        d = Math.min(d, seg(X, Z, ...P(k - 0.35, 78), ...P(k, 78)), seg(X, Z, ...P(k, 78), ...P(k + 0.35, 78)));
-      return d;
-    };
-    /* petak yang dikosongkan untuk sarang, dicat sekali */
-    let nestMask = null;
-    const nestAt = (x, z) => {
-      if (!nestMask) {
-        nestMask = new Uint8Array(N * N);
-        for (const [t, i, j, g] of lairs) {
-          if (g < 12) continue;
-          const q = t === 'titan' ? 9 : RK[U[t].rk].t > 1 ? 6 : 4.5;
-          for (let b = Math.floor(j - q); b <= j + q + 1; b++)
-            for (let a = Math.floor(i - q); a <= i + q + 1; a++)
-              if (a >= 0 && b >= 0 && a < N && b < N && Math.hypot(a - i, b - j) < q) nestMask[b * N + a] = 1;
-        }
-      }
-      return nestMask[Math.floor(z) * N + Math.floor(x)] === 1;
-    };
-    const yard = (x, z, s) => seg(x, z, ...s.mc, ...s.hc);
-    return {
-      n: 'Peta 12 pemain',
-      N,
-      ver: 5,
-      d: 'Titik mulainya disusun seperti angka jam. Tambang baru dijaga monster rank C dan D, titik mulai yang kosong dijaga rank B dan A.',
-      spawns,
-      extra,
-      dummies: [],
-      lairs,
-      road,
-      land: (x, z) => {
-        const r = Math.hypot(x - C, z - C);
-        let e = 0.1 + (188 - r) / 34 + (noise(x * 0.045 + 7, z * 0.045 + 3) - 0.5) * 0.58;
-        if (r > 72 && r < 108) {
-          /* enam danau */ const h = 2 * Math.round((hour(x, z) - 0.5) / 2) + 0.5;
-          e = Math.min(e, 0.1 + (D(x, z, P(h, 90)) - 10) / 7 + (noise(x * 0.16 + 3, z * 0.16) - 0.5) * 0.7);
-        }
-        return e;
-      },
-      dirt: (x, z) => {
-        const { s, e, e2 } = near(x, z);
-        let d = Math.min(
-          yard(x, z, s) - 1.6,
-          D(x, z, s.hc) - 3.6,
-          D(x, z, s.mc) - 3,
-          D(x, z, e) - 3.4,
-          D(x, z, e2) - 3.4,
-          road(x, z) - 0.7
-        );
-        if (Math.hypot(x - C, z - C) < 70) for (let n = 24; n < 30; n++) d = Math.min(d, D(x, z, em[n]) - 3.4);
-        return d;
-      },
-      /* di sekitar Balai, pola hutannya diambil dari peta uji coba lalu diputar sesuai arah titik mulainya, jadi kayunya kurang lebih sama untuk semua */
-      wood: (x, z) => {
-        const { s } = near(x, z),
-          a = x - s.hc[0],
-          b = z - s.hc[1],
-          v = clamp((27 - Math.hypot(a, b)) / 7, 0, 1),
-          n = v < 1 ? noise(x * 0.13 + 50, z * 0.13 + 11) + (noise(x * 0.035 + 9, z * 0.035 + 2) - 0.5) * 0.45 : 0;
-        return v ? n + (MAPS.uji.wood(32 - a * s.o[0] - b * s.o[1], 42 - a * s.q[0] - b * s.q[1]) - n) * v : n;
-      },
-      bare: (x, z) => {
-        const { s, e, e2 } = near(x, z);
-        return (
-          D(x, z, s.hc) < 7 ||
-          D(x, z, s.mc) < 4.6 ||
-          D(x, z, e) < 7 ||
-          D(x, z, e2) < 7 ||
-          yard(x, z, s) < 3.4 ||
-          nestAt(x, z) ||
-          em.slice(24).some(c => D(x, z, c) < 7) ||
-          road(x, z) < 2
-        );
-      },
-      burn: (x, z) => clamp((70 - Math.hypot(x - C, z - C) + (noise(x * 0.1, z * 0.1 + 60) - 0.5) * 26) / 20, 0, 1)
-    };
-  })()
+  besar: bundar({
+    N: 400,
+    q: 1,
+    ver: 5,
+    n: 'Peta 12 pemain',
+    d: 'Titik mulainya disusun seperti angka jam. Tambang baru dijaga monster rank C dan D, titik mulai yang kosong dijaga rank B dan A.'
+  }),
+  raya: bundar({
+    N: 620,
+    q: 1.5,
+    ver: 1,
+    raya: 1,
+    n: 'Peta raya',
+    d: 'Dua kali lebih luas dari Peta 12 pemain: jarak antarkota lebih jauh, hutan lebih lebar, ditambah 12 telaga, 6 tambang, dan 36 sarang monster.'
+  })
 };
 /* isi tetap satu peta, dihitung sekali saat pertama dibutuhkan. grow menghitungnya sedikit demi sedikit. bg = warna tanahnya untuk peta mini.
    world(key) menyelesaikannya saat itu juga, world(key,ms) hanya bekerja selama ms milidetik dan belum menghasilkan apa-apa kalau belum selesai */

@@ -98,6 +98,61 @@ Versi sambungan main bersama naik ke 5. **Semua pemain harus memuat ulang halama
 
 Yang sudah dites: simpanan lama, permainan 11 bot, main bersama lewat sambungan tiruan, dan layar monitor, laptop, HP tegak, serta HP miring. Yang belum: HP asli dan main bersama lewat internet.
 
+## 12. Kotak hasil, kartu berkah, dan tempat setor (26 Desember 2026)
+
+- Peringkat pulau di kotak hasil tidak lagi jadi kotak kuning yang menutupi tulisan dan tombol. Nama kelasnya bentrok dengan tanda tingkat item di tas hero. Tombolnya sekarang menempel di bawah kotak, dan nomor urut di HP tampil benar.
+- Kartu "Pilih satu berkah" tidak ikut tampil di layar awal.
+- Pekerja yang jalannya ke tempat setor terdekat tertutup tembok mencoba tempat setor lain dulu. Dulu ia langsung menganggur.
+
+## 13. Peta raya dan zoom lebih jauh (26 Desember 2026)
+
+- **Peta raya**, 620 x 620 petak, daratannya 2,2 kali Peta 12 pemain. Tetap 12 titik mulai, ditambah 12 telaga, 6 tambang, 36 sarang monster, jalan lingkar kedua, dan pantai berteluk. Peta ini jadi bawaan di semua mode. Peta 12 pemain masih bisa dipilih dan simpanannya tetap jalan.
+- **Zoom keluar dua kali lebih jauh** (jarak kamera 58 menjadi 115), dan permainan dimulai dari pandangan yang lebih lebar.
+- Dilihat dari jauh, rank monster ditulis sekali per sarang dan garis HP-nya disembunyikan supaya tidak bertumpuk. Tanda di peta mini mengecil di peta yang luas.
+- Pembuatan peta 2,4 kali lebih cepat, jadi Peta raya dimuat kira-kira selama Peta 12 pemain yang dulu.
+
+## 14. Altar di Bertahan Malam (26 Desember 2026)
+
+- Bot masih membangun Altar Hero di Bertahan Malam, padahal pemain tidak punya. Sekarang Altar tidak ada untuk siapa pun di mode ini, termasuk perintah dari teman.
+- Hero bot mengikuti cara pemain: satu datang di awal, yang gugur kembali saat fajar. Bot Normal dan Sulit mendapat hero kedua saat fajar ketiga.
+- Hero tawanan pemain tidak bisa lagi dibebaskan dan diambil pasukan bot.
+- Simpanan lama: Altar bot hilang, heronya tetap.
+- Pesan dan daftar data yang menyuruh ke Altar disesuaikan di mode ini.
+
+## 15. Balai level 4 dan 5, dan jam main (26 Desember 2026)
+
+- **Balai Utama sampai level 5.** Level 4: 10.000 HP, 28 pekerja, 25 pasukan, harganya 1.500 emas dan 900 kayu. Level 5: 13.000 HP, 32 pekerja, 30 pasukan, harganya 2.800 emas dan 1.700 kayu. Bentuk bangunannya ikut berubah. Bot juga menaikkannya.
+- **Jam main** di sebelah hitungan siang dan malam. Lamanya juga ditulis di kotak hasil dan ikut tersimpan.
+
+## 16. Dermaga, memancing, dan istirahat (26 Desember 2026)
+
+- **Dermaga** di tepi air untuk paling banyak 3 nelayan. Hasilnya lebih banyak daripada Sawah dan masuk ke makanan yang memulihkan pasukan. Semua titik mulai di Peta raya punya tempat untuk Dermaga.
+- **Pekerja beristirahat bergantian** di siang hari. Sesudahnya HP-nya penuh dan jalannya 15% lebih cepat untuk sementara.
+- Di Bertahan Malam, bangunan tidak bisa ditaruh kalau ada monster liar dalam 8 petak. Kecuali Menara Jaga, Gerbang, Obor, dan Jebakan Duri.
+
+## 17. Aliansi (26 Desember 2026)
+
+- Semua kerajaan di Bertahan Malam mulai sendiri. Aliansi dibuat selama permainan dari daftar kerajaan, paling banyak 3 kerajaan.
+- **Mengajak:** yang diajak punya 45 detik untuk menerima atau menolak. Bot menolak kalau baru diserang atau pasukan yang mengajak terlalu lemah. Bot juga bisa mengajak.
+- **Menyerah:** kalau diterima, separuh emas dan batu bara diberikan ke yang menerima.
+- Siapa pun boleh keluar dari aliansinya.
+- Menang bisa sendiri atau sebagai aliansi. Kotak hasil dan peringkatnya menyebut sekutu.
+
+## 18. Daerah kekuasaan (26 Desember 2026)
+
+- Tanah di sekitar Balai dan Pos kerajaan lain tidak bisa dibangun. Bangunannya harus dihancurkan dulu, sesudah itu tanahnya bebas. Sekutu boleh membangun di tanah sekutunya.
+- Batas tiap kerajaan digambar di tanah dengan warnanya.
+- Pasukan yang keliling tidak masuk sendiri ke wilayah kerajaan lain.
+
+## 19. Pembagian pekerja (26 Desember 2026)
+
+- Tambang yang baru dikuasai langsung diisi sampai 5 pekerja, juga waktu Otomatis mati. Dulu pembagian manual tidak pernah menghitung tambang baru.
+- Petani dan nelayan dibatasi sesuai tempat yang ada. Sisanya mengerjakan yang lain, jadi banyak Sawah tidak membuat pekerja menganggur.
+
+Versi sambungan main bersama naik ke 6. **Semua pemain harus memuat ulang halamannya.**
+
+Yang sudah dites: simpanan lama, dua permainan 45 menit dengan 6 kerajaan, main bersama lewat sambungan tiruan termasuk ajakan aliansi dari teman, merebut tambang lawan, dan layar laptop, HP tegak, serta HP miring. Yang belum: HP asli dan main bersama lewat internet. Bot belum membangun Dermaga.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error
