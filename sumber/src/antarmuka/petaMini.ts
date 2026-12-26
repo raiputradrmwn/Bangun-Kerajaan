@@ -124,7 +124,7 @@ const fixBase = () => {
   mbQ = [];
 };
 /* di peta besar satu sarang cukup satu kotak, supaya tidak menutupi peta. Kotak kuning berbingkai = tambang, lingkaran putih = titik mulai yang masih kosong */
-const SEEN = 80,
+const SEEN = 110,
   vacant = () =>
     MAPS[kini.MAPK].spawns
       .map((s, i) => [i, s.hall[0] + 2, s.hall[1] + 2])
@@ -159,6 +159,7 @@ const drawMini = () => {
   else if (mbQ.length) fixBase();
   const s = mini.width / kini.N,
     big = kini.N > 100,
+    /* tanda tambang dan sarang mengecil di peta yang lebih luas, supaya tidak menutupi petanya */ kc = Math.min(1, 440 / kini.N),
     once = new Set();
   mc.clearRect(0, 0, mini.width, mini.height);
   mc.imageSmoothingEnabled = kini.N > mini.width;
@@ -177,14 +178,14 @@ const drawMini = () => {
         const x = (m.i + 2) * s,
           z = (m.j + 2) * s;
         mc.fillStyle = '#22140c';
-        mc.fillRect(x - 7, z - 7, 14, 14);
+        mc.fillRect(x - 7 * kc, z - 7 * kc, 14 * kc, 14 * kc);
         const t = tuan(m);
         mc.fillStyle = keep[m.n] ? RK[U[keep[m.n]].rk].k : t !== null ? hueOf({ foe: t }) : '#fff';
-        mc.fillRect(x - 6, z - 6, 12, 12);
+        mc.fillRect(x - 6 * kc, z - 6 * kc, 12 * kc, 12 * kc);
         mc.fillStyle = '#22140c';
-        mc.fillRect(x - 3.5, z - 3.5, 7, 7);
+        mc.fillRect(x - 3.5 * kc, z - 3.5 * kc, 7 * kc, 7 * kc);
         mc.fillStyle = '#ffd23f';
-        mc.fillRect(x - 2.5, z - 2.5, 5, 5);
+        mc.fillRect(x - 2.5 * kc, z - 2.5 * kc, 5 * kc, 5 * kc);
       }
   }
   for (const u of kini.units)
@@ -195,7 +196,7 @@ const drawMini = () => {
       }
       const k = U[u.type].rk,
         e = big ? 1.5 : 2,
-        r = U[u.type].hero ? 5 : k && big ? (U[u.type].pack < 2 ? 3.5 : 2) : k && U[u.type].pack < 2 ? 5 : 3;
+        r = U[u.type].hero ? 5 : k && big ? (U[u.type].pack < 2 ? 3.5 : 2) * kc : k && U[u.type].pack < 2 ? 5 : 3;
       if (k) {
         mc.fillStyle = '#22140c';
         mc.fillRect(u.x * s - r - e, u.z * s - r - e, 2 * (r + e), 2 * (r + e));

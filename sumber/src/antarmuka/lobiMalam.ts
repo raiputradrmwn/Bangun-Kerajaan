@@ -56,12 +56,12 @@ const paint = () => {
     .join('');
 };
 /* peta dan banyaknya kerajaan. Bawaannya semua titik mulai di peta itu terisi */
-let peta = 'besar',
+let peta = 'raya',
   banyak = 12;
 $('hm-m').onchange = e => {
   peta = e.target.value;
   banyak = cap(peta);
-  mem.set('map', peta);
+  mem.set('peta', peta);
   paint();
 };
 $('hm-n').onchange = e => {

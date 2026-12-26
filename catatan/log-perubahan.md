@@ -104,6 +104,13 @@ Yang sudah dites: simpanan lama, permainan 11 bot, main bersama lewat sambungan 
 - Kartu "Pilih satu berkah" tidak ikut tampil di layar awal.
 - Pekerja yang jalannya ke tempat setor terdekat tertutup tembok mencoba tempat setor lain dulu. Dulu ia langsung menganggur.
 
+## 13. Peta raya dan zoom lebih jauh (26 Desember 2026)
+
+- **Peta raya**, 620 x 620 petak, daratannya 2,2 kali Peta 12 pemain. Tetap 12 titik mulai, ditambah 12 telaga, 6 tambang, 36 sarang monster, jalan lingkar kedua, dan pantai berteluk. Peta ini jadi bawaan di semua mode. Peta 12 pemain masih bisa dipilih dan simpanannya tetap jalan.
+- **Zoom keluar dua kali lebih jauh** (jarak kamera 58 menjadi 115), dan permainan dimulai dari pandangan yang lebih lebar.
+- Dilihat dari jauh, rank monster ditulis sekali per sarang dan garis HP-nya disembunyikan supaya tidak bertumpuk. Tanda di peta mini mengecil di peta yang luas.
+- Pembuatan peta 2,4 kali lebih cepat, jadi Peta raya dimuat kira-kira selama Peta 12 pemain yang dulu.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

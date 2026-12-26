@@ -66,14 +66,15 @@ addEventListener('pagehide', () => keepSave(true));
 
 /* lob = isi lobi. mode: 'solo', 'host' (pembuat room), 'guest' (ikut room teman). rows = satu baris per kerajaan: l = 0 pemain, 1 sampai 3 tingkat bot; id = 'me' di baris sendiri atau pengenal teman; col = nomor warna di TC; team = nomor aliansi, 0 = tanpa aliansi */
 const MAXP = 12,
-  lob = { mode: '', view: '', rows: [], map: 'besar', cut: [], /* 1 = mode Bertahan Malam */ mlm: 0 };
+  lob = { mode: '', view: '', rows: [], map: 'raya', cut: [], /* 1 = mode Bertahan Malam */ mlm: 0 };
 /* map = peta yang dipilih, cut = bot yang tidak muat di peta itu dan kembali kalau petanya diganti ke yang lebih besar. cap = banyaknya tempat.
    Peta baru cukup ditambah di MAPS: gambarnya, banyaknya tempat, dan pilihannya di lobi mengikuti sendiri. Peta dev hanya untuk main sendiri */
 const cap = (k = lob.map) => Math.min(MAXP, MAPS[k].spawns.length),
   okMap = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(MAPS, k) && !MAPS[k].dev,
   lastMap = () => {
-    const k = mem.get('map');
-    return okMap(k) ? k : 'besar';
+    /* pilihan sebelum ada Peta raya disimpan dengan nama 'map' dan tidak dipakai lagi, supaya semua mencoba peta barunya */ const k =
+      mem.get('peta');
+    return okMap(k) ? k : 'raya';
   },
   mapT = k => `${MAPS[k].N} x ${MAPS[k].N} petak, ${MAPS[k].dev ? 'khusus uji coba' : `sampai ${cap(k)} pemain`}`;
 /* n baris pertama dipakai, sisanya disimpan di cut. Warnanya dibuat tetap berbeda semua */
@@ -334,7 +335,7 @@ $('mp-l').onclick = e => {
   $('maps').close();
   if (k === lob.map || lob.mode === 'guest') return;
   lob.map = k;
-  if (okMap(k)) mem.set('map', k);
+  if (okMap(k)) mem.set('peta', k);
   fit(cap());
   lobChanged();
 };

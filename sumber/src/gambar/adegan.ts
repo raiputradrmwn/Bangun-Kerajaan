@@ -27,11 +27,11 @@ const layar = { w: innerWidth, h: innerHeight };
 addEventListener('resize', () => Object.assign(layar, { w: innerWidth, h: innerHeight }));
 /* ZMIN, ZMAX = jarak kamera terdekat dan terjauh, ZOOM = jaraknya saat mulai main. WD = bukan HP tegak: kartu perintah tanpa nama dan item di kotaknya sendiri (batas yang sama ada di CSS) */
 const ZMIN = 13,
-  ZMAX = 58,
-  ZOOM = () => (innerWidth < 700 ? 42 : 40),
+  ZMAX = 115,
+  ZOOM = () => (innerWidth < 700 ? 62 : 54),
   WD = () => layar.w > 600,
   /* RAPAT = layar HP, tegak maupun miring: keterangannya diringkas */ RAPAT = () => layar.w <= 600 || (layar.w <= 1000 && layar.h <= 560);
-const cam = new T.PerspectiveCamera(38, 1, 1, 260),
+const cam = new T.PerspectiveCamera(38, 1, 1, 420),
   eye = { x: 30, z: 41.5, d: 27, yaw: 0.55, tx: 30, tz: 41.5, td: 27, tyaw: 0.55 };
 kini.W = 1;
 kini.H = 1;

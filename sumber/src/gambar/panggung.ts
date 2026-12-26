@@ -56,7 +56,8 @@ const stage = w => {
           e = kini.land(x, z),
           f = Math.min(1, rapat[n / 3]),
           pasir = clamp((0.19 - e) * 12, 0, 1),
-          q = kini.dirt(x, z) + (noise(x * 0.7, z * 0.7) - 0.5) * 2;
+          /* di pasir dan laut jalannya tidak terlihat, jadi tidak perlu dihitung */ q =
+            pasir < 1 ? kini.dirt(x, z) + (noise(x * 0.7, z * 0.7) - 0.5) * 2 : 1;
         P[n] = x;
         P[n + 1] = hgt(x, z);
         P[n + 2] = z;
