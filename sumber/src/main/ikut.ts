@@ -144,7 +144,7 @@ const stepFollow = (u, dt) => {
   const T = h.task?.t === 'atk' && !h.task.e.dead ? h.task.e : null,
     d = Math.hypot(h.x - u.x, h.z - u.z);
   if (k?.t === 'atk') {
-    if ((marching(h) && d > 5) || (k.e.k === 'dum' && !T)) idle(u);
+    if ((marching(h) && d > 5 && !(k.bela && h.task?.pt)) || (k.e.k === 'dum' && !T)) idle(u);
     else {
       if (T && k.e !== T && d <= tune.see + 4 && !isBot(u.foe) && aims(u, T)) attack(u, T, [u.x, u.z]);
       return;

@@ -71,9 +71,10 @@ const stepWards = dt => {
 /* home = tempat unit yang maju sendiri, bukan karena perintah: setelah selesai atau terlalu jauh, ia kembali ke sana */
 /* terus = tujuan jalan yang dilanjutkan sesudah bertempur, untuk yang tadi sedang berjalan lalu dihadang */
 const attack = (u, e, home?) => {
-  const terus = home ? u.task?.terus : undefined;
+  const terus = home ? u.task?.terus : undefined,
+    /* bangunan yang sedang dibela, tetap berlaku waktu pindah sasaran */ bela = home ? u.task?.bela : undefined;
   leave(u);
-  u.task = { t: 'atk', e, on: false, n: 0, home, terus };
+  u.task = { t: 'atk', e, on: false, n: 0, home, terus, bela };
 };
 nanti.attack = attack;
 
@@ -212,6 +213,7 @@ const truce = (u, e) =>
 /* shun = sasaran yang tidak bisa dicapai u, dilewati sampai detik shunT */
 /* mineOf = tambang yang dijaga monster u. Siapa pun dalam GUARD petak dari tengah tambang itu diserang, walaupun belum masuk jarak pandangnya */
 const GUARD = 6,
+  /* sejauh apa lawan dikejar dari bangunan yang dibela */ BELA = 16,
   mineOf = u => (u.den != null && !u.duel ? kini.mines[LAIRS[u.den]?.[3]] : null),
   /* C = kamp yang dijaga u: sasarannya siapa pun di area pemulihan kamp itu, di mana pun penjaganya sedang berkeliling */ seek = (
     u,
@@ -465,10 +467,13 @@ const stepFight = (u, dt) => {
       } else if (k.terus && !L) {
         move(u, ...k.terus.map(Math.floor), k.terus);
         Object.assign(u.task, { am: 1, to: k.terus });
-      } else if (far > 1 && !L) move(u, Math.floor(h[0]), Math.floor(h[1]), h);
-      else idle(u);
+      } else if (far > 1 && !L) {
+        move(u, Math.floor(h[0]), Math.floor(h[1]), h);
+        /* mode malam: yang pulang sendiri boleh dipanggil membela bangunan di jalan */ if ((k.bela || (kini.mlm && u.foe !== 1 && !k.man)) && u.task) u.task.pt = 1;
+      } else idle(u);
     };
-  if (far > (W ? ROAM - 0.3 : u.camp ? MW.camp.leash : eyes(u) + 6)) {
+  /* yang membela bangunan boleh jauh dari tempatnya, asalkan lawannya masih di dekat bangunan itu */
+  if (k.bela ? !e.dead && away(k.bela, e.x, e.z) > BELA : far > (W ? ROAM - 0.3 : u.camp ? MW.camp.leash : eyes(u) + 6)) {
     back(1);
     return true;
   }

@@ -3,7 +3,7 @@
 import { asal } from '../data/hero';
 import { kini, nanti } from '../inti/kini';
 import { U } from '../data/unit';
-import { S, ally, berkah, purse } from '../inti/kerajaan';
+import { S, ally, berkah, isBot, purse } from '../inti/kerajaan';
 import { LAIRS, MAPS } from '../peta/peta';
 import { puff } from '../gambar/partikel';
 import { freeNear, tersambung } from '../peta/jalur';
@@ -57,19 +57,78 @@ const stepRegu = (f, m) => {
     K = malam ? [] : L.filter(u => u.tg === 'k'),
     J = malam ? L : L.filter(u => u.tg === 'j');
   /* bangunan yang baru saja diserang didatangi penjaga yang menganggur */
-  const B = kini.blds.filter(b => (b.foe || 0) === f && !b.duel && !b.inj && S.time - (b.lastT ?? -99) < 4 && b.last && !b.last.dead);
-  const jauh = [];
+  const B = kini.blds.filter(b => (b.foe || 0) === f && !b.duel && !b.inj && S.time - (b.lastT ?? -99) < 4 && b.last),
+    /* D = lawan di sekitar tiap bangunan itu, dicari hanya kalau penyerang terakhirnya tidak bisa dilawan */ D = new Map<any, any[]>();
+  const jauh = [],
+    bisa = (u, e) => !e.dead && !e.hid && canHit(u.type, e) && !(e === u.shun && S.time < u.shunT),
+    /* yang dilawan u untuk membela b: penyerang terakhirnya. Kalau ia sudah mati, terbang, atau tidak bisa dicapai, lawan lain yang terdekat di sekitar b */
+    lawan = (u, b) => {
+      if (bisa(u, b.last)) return b.last;
+      let L = D.get(b);
+      if (!L)
+        D.set(
+          b,
+          (L = foes(b.x, b.z, 10, b).filter(e => e.k === 'unit' && (e.raid != null || e.task?.t === 'atk')))
+        );
+      let q = null;
+      for (const e of L) if (bisa(u, e) && (!q || away(e, u.x, u.z) < away(q, u.x, u.z))) q = e;
+      return q;
+    },
+    /* hero h sedang menjalankan perintah pemain. Berkelahi atau pulang atas kemauannya sendiri tidak dihitung */ sibuk = h => {
+      const k = h.task;
+      return k?.t === 'atk' ? !k.bela && (!k.home || k.man || k.terus) : !!h.path && !k?.pt;
+    },
+    /* false = tidak ada yang bisa dilawan */ bela = (u, b) => {
+      const e = lawan(u, b);
+      if (!e) return false;
+      attack(u, e, [u.x, u.z]);
+      Object.assign(u.task, { man: 1, bela: b });
+      return true;
+    };
+  /* pasukan lain yang sedang diam ikut datang: yang ditempatkan pemain, pengikut hero yang heronya tidak sedang menjalankan perintah, dan regu keliling yang dekat.
+     Yang terdekat dulu. Yang sedang menjalankan perintah pemain tidak diganggu */
+  if (B.length && !isBot(f)) {
+    const X = kini.units.filter(
+      u =>
+        milik(f)(u) &&
+        tentara(u) &&
+        !J.includes(u) &&
+        !u.camp &&
+        !u.ship &&
+        !u.duel &&
+        !u.hid &&
+        u.type !== 'airship' &&
+        !u.todo?.length &&
+        (nganggur(u) || (u.task.t === 'fol' && u.lead)) &&
+        !(u.lead && !u.lead.dead && sibuk(u.lead))
+    );
+    /* siang hari secukupnya, supaya satu monster tidak menarik semua orang. Malam hari semuanya */
+    const jatah = new Map<any, number>();
+    if (X.length && !malam)
+      for (const b of B)
+        jatah.set(
+          b,
+          6 +
+            2 * foes(b.x, b.z, 10, b).filter(e => e.k === 'unit').length -
+            kini.units.reduce((a, u) => a + (u.task?.bela === b ? 1 : 0), 0)
+        );
+    const dekat = X.map(u => {
+      const b = B.reduce((a, o) => (away(o, u.x, u.z) < away(a, u.x, u.z) ? o : a));
+      return { u, b, d: away(b, u.x, u.z) };
+    }).sort((p, q) => p.d - q.d);
+    for (const { u, b, d } of dekat) {
+      const n = jatah.get(b) ?? 1;
+      if (d >= 45 || n <= 0 || !bela(u, b)) continue;
+      if (jatah.has(b)) jatah.set(b, n - 1);
+    }
+  }
   for (const u of J) {
     if (!nganggur(u)) {
       if (u.task.reg) u.task.reg = 0;
       continue;
     }
     const b = B.length ? B.reduce((a, o) => (away(o, u.x, u.z) < away(a, u.x, u.z) ? o : a)) : null;
-    if (b && away(b, u.x, u.z) < 45 && canHit(u.type, b.last)) {
-      attack(u, b.last, [u.x, u.z]);
-      u.task.man = 1;
-      continue;
-    }
+    if (b && away(b, u.x, u.z) < 45 && bela(u, b)) continue;
     if (away(h, u.x, u.z) > 13) {
       jauh.push(u);
       continue;
