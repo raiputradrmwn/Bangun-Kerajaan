@@ -224,6 +224,14 @@ Yang dites: `siang.mjs`, `petaacak.mjs`, `lipat.mjs`, `temanmalam.mjs`, `savelam
 - **Zoom dua kali lebih jauh**, dari 115 ke 230. Di jarak terjauh dengan 12 kerajaan: laptop 122 gambar per detik, tiruan HP lambat 42.
 - Tulisan "0/5 pekerja" di tambang kosong tidak muncul kalau dilihat dari jauh.
 
+## 29. Sisa pemeriksaan (27 Desember 2026)
+
+- **Menggeser Dermaga.** Kalau perintah geser datang tanpa arah yang benar, misalnya dari teman, titiannya bisa tidak menghadap air. Terjadi di 1 dari 3 kota yang dicoba. Sekarang arahnya selalu dihitung ulang dari letak air, dan lolos di 5 dari 5 kota (benih 1, 3, 5, dan 7 di peta besar, benih 8 di Peta benua).
+- `geserdermaga.mjs` membuat kota di dekat air, membangun Dermaga, menggesernya, lalu memeriksa biaya, petak lama, nelayan, makanan, penolakan di tengah kota, dan simpan lanjut.
+- **HP miring 812x375, Perang Kerajaan.** Harga di kartu Balai Utama terlihat utuh di level 1, 2, dan 3. Diperiksa di Chrome tiruan, bukan HP asli, dan tidak ada yang diubah.
+- **Bingkai panel** belum bisa dibuktikan beres. Firefox dan WebKit tidak ada di server, jadi 0e08580 dan 0c3f694 belum dibandingkan di sana.
+- `peluang.sh` bisa memakai `PAR=2` untuk 2 permainan sekaligus, dan bisa dilanjutkan kalau berhenti di tengah. `GAMBAR=0` di `malam.mjs` mematikan gambar WebGL supaya cepat di komputer tanpa kartu grafis.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error
