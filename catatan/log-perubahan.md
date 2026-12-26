@@ -245,6 +245,31 @@ Belum beres: kerusakan Balai untuk pengikut hero tidak turun. Angkanya sangat be
 
 Alat baru: `diam.mjs` (pasukan yang diam) dan `bela.mjs` (datang, pulang, dan tidak mengganggu perintah). `temanmalam.mjs` punya `BK_TANPA_GAMBAR=1` untuk komputer tanpa kartu grafis.
 
+## 28. Regu hero, Pos Jaga, dan pasukan dibagi ke semua arah wave (26 Desember 2026)
+
+Hanya mode Bertahan Malam dan hanya untuk pemain. Bot tetap memakai cara lama. Nomor 27 dipakai cabang `fix/semua-browser`.
+
+- Regu: jumlah pasukan yang dibawa hero dipilih di kartunya atau di tab Pasukan (0, 4, 8, 12, Semua). Yang gugur diganti dari pasukan bebas. Kalau heronya gugur, regunya jadi cadangan dan kembali saat ia bangkit.
+- Pos Jaga: ditaruh di peta (paling banyak 6), atau di Barak dan Menara lewat kartunya. Hero boleh menetap di pos beserta regunya. Paling banyak 60% pasukan yang menetap.
+- Wave: cadangan dibagi ke semua arah menurut banyaknya monster, jarak dekat dan jauh dibagi terpisah, dan hero ke arah yang berbeda. Arah yang bersih membantu arah terdekat.
+- Bangunan yang diserang didatangi secukupnya (1,7 kali kekuatan penyerangnya, paling sedikit 4 orang). Kalau 3 detik tetap kurang, pos yang sepi mengirim separuh penjaganya. Mereka pulang saat fajar atau kalau posnya sendiri diserang, dengan jeda 25 detik.
+- Pilihan di tab Pasukan: Bagi otomatis (bawaan), Sebar rata, dan Kumpul. Bisa diganti di tengah malam.
+- Tersimpan di save. Perintah teman dihitung tuan room, VNET jadi 8.
+
+Malam ke-7 di kota buatan, 26 pasukan, 8 benih, rata-rata sebelum dan sesudah (`arah.mjs`, sebelum = main 0c3f694):
+
+| Ukuran | 2 arah | 3 arah |
+|---|---|---|
+| Pasukan per arah di awal | 13 dan 13, tetap | 9, 9, dan 8, tetap |
+| Arah yang diserang tanpa penjaga | 14% jadi 0,8% | 9,4% jadi 5,6% |
+| Bangunan rusak | 4,8 jadi 2,9 | 4,5 jadi 3,8 |
+| Bangunan hancur | 3,3 jadi 1,3 | 2,1 jadi 1,9 |
+| Kerusakan bangunan | 4238 jadi 1956 | 2876 jadi 2375 |
+| Pasukan gugur | 18,3 jadi 18,4 | 19 jadi 16 |
+| Kalah | 1 jadi 0 dari 8 | 1 jadi 1 dari 8 |
+
+Alat baru: `arah.mjs` (wave dari 1 sampai 3 arah) dan `regu.mjs` (regu, pos, hero gugur, simpan, panel HP). `temanmalam.mjs` juga memeriksa perintah regu dan pos dari teman.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error
