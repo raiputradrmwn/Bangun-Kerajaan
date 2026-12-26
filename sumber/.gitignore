@@ -1,8 +1,1 @@
-# Aturan lengkapnya ada di ../.gitignore
-node_modules/
-dist/
-.vite/
-*.log
-.env
-.env.*
-!.env.example
+node_modules
