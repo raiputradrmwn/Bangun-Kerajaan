@@ -161,6 +161,9 @@ export const nanti = {
   /* antarmuka/panel */
   KEYS: undefined as any,
   putarTaruh: undefined as any,
+  /* antarmuka/panelMalam */
+  lipatPanel: undefined as any,
+  pintas: undefined as any,
   act: undefined as any,
   hallGo: undefined as any,
   lasts: undefined as any,

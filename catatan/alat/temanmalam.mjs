@@ -28,7 +28,7 @@ try{const[h,g]=await Promise.all([halaman(A,'desktop',TIRU),halaman(B,'hp',TIRU)
   lap('perintah teman sampai (mau, oto, tak)',await S(h,`JSON.stringify([rts.purse(__f).mau,rts.purse(__f).oto,rts.purse(__f).tak])`)+' milik tuan '+await S(h,`JSON.stringify([rts.S.mau,rts.S.oto,rts.S.tak])`));
   await S(g,`(()=>{const h=rts.blds.find(b=>!b.foe&&b.type==='hall');for(const t of ['rax','sawah'])for(let q=4,ok=0;q<20&&!ok;q++)for(let a=-q;a<=q&&!ok;a++)for(const[i,j]of[[h.i+a,h.j+q],[h.i+q,h.j+a],[h.i-q,h.j+a]])if(rts.canPlace(t,i,j)){rts.cmdOut('p',t,[i,j],rts.units.filter(u=>!u.foe&&u.type==='worker').slice(t==='rax'?0:2,t==='rax'?2:4));ok=1;break}
    const t=rts.trees.filter(t=>!t.dead).sort((a,b)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z))[3];rts.cmdOut('p','lahan',[t.x,t.z],rts.units.filter(u=>!u.foe&&u.type==='worker').slice(5,7))})()`);
-  await sleep(1500);lap('bangunan teman di tuan',await S(h,`rts.blds.filter(b=>b.foe===__f).map(b=>b.type).join()+' buka lahan '+rts.units.filter(u=>u.foe===__f&&u.lhn).length`));
+  await sleep(1500);lap('bangunan teman di tuan',await S(h,`rts.blds.filter(b=>b.foe===__f).map(b=>b.type).join()+' buka lahan '+rts.units.filter(u=>u.foe===__f&&u.task?.lh).length`));
   await S(h,`(()=>{for(const b of rts.blds)if(b.foe===__f)b.prog=.98;rts.mlm.n=2;rts.mlm.t=rts.S.time+4})()`);
   lap('senja di layar teman',!!await tunggu(g,`rts.mlm.f==='m'`,12000));await sleep(5000);
   lap('malam: monster incar teman tuan | teman',await S(h,`rts.units.filter(u=>u.raid===__f).length`)+' | '+await S(g,`rts.units.filter(u=>u.raid===0).length+' jam '+document.getElementById('clk').textContent`));

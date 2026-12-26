@@ -1,6 +1,7 @@
 /* Satu langkah permainan. */
 import { kini, nanti } from '../inti/kini';
-import { S } from '../inti/kerajaan';
+import { S, isBot } from '../inti/kerajaan';
+import { eye } from '../gambar/adegan';
 import { drawTree } from '../gambar/panggung';
 import { puff } from '../gambar/partikel';
 import { turn } from './sumberdaya';
@@ -19,6 +20,22 @@ import { stepBld } from './langkahBangunan';
 import { stepBots, stepFate } from '../bot/bot';
 import { stepArena } from './simulasi';
 
+/* ===== KOTA BOT YANG JAUH ===== di mode Bertahan Malam ada 12 kota yang diserang sekaligus. Yang jauh dari layar dan bukan milik pemain dihitung bergiliran: sekali tiap BAGI langkah, dengan waktu BAGI kali lebih panjang.
+   Satu kota dan penyerangnya selalu mendapat giliran yang sama, jadi pertempurannya tetap adil. Kota pemain dan teman selalu dihitung penuh */
+const BAGI = 3;
+let giliran = 0;
+const jauh = e => {
+    const r = 26 + eye.d;
+    return Math.abs(e.x - eye.x) > r || Math.abs(e.z - eye.z) > r;
+  },
+  /* kota yang diikuti e: yang diserangnya, sarangnya, atau miliknya sendiri. -1 = selalu dihitung penuh */ kota = e =>
+    e.foe === 1 ? (e.raid != null ? (isBot(e.raid) ? e.raid : -1) : (e.den ?? -1)) : isBot(e.foe) ? e.foe : -1,
+  /* pengali waktu untuk e di langkah ini, 0 = belum gilirannya */ laju = e => {
+    if (!kini.mlm || !jauh(e)) return 1;
+    const k = kota(e);
+    return k < 0 ? 1 : k % BAGI === giliran ? BAGI : 0;
+  };
+
 /* ===== LOOP ===== */
 const step = dt => {
     gridUp();
@@ -30,17 +47,25 @@ const step = dt => {
   },
   step0 = dt => {
     S.time += dt;
+    giliran = (giliran + 1) % BAGI;
+    const aktif = [],
+      jarang = [];
     riot.clear();
     hitungSerbu();
     for (const u of kini.units) if (u.den != null && u.task?.t === 'atk' && !u.task.e.dead && !riot.has(u.den)) riot.set(u.den, u);
     for (const u of [...kini.units])
       if (!asleep(u)) {
+        const n = laju(u);
+        if (!n) continue;
+        (n > 1 ? jarang : aktif).push(u);
         turn(u.foe);
-        stepUnit(u, dt);
+        stepUnit(u, dt * n);
       }
     for (const b of [...kini.blds]) {
+      const n = laju(b);
+      if (!n) continue;
       turn(b.foe);
-      stepBld(b, dt);
+      stepBld(b, dt * n);
     }
     stepBots(dt);
     turn(0);
@@ -61,10 +86,15 @@ const step = dt => {
         e.slT = 0;
         puff(e.x, highOf(e), e.z, 'dust', 8, 1, 0.12, 3);
       }
-    renggang(
-      kini.units.filter(u => !asleep(u)),
-      dt
-    );
+    if (kini.mlm) {
+      const hidup = u => !u.dead;
+      renggang(aktif.filter(hidup), dt);
+      if (jarang.length) renggang(jarang.filter(hidup), dt * BAGI);
+    } else
+      renggang(
+        kini.units.filter(u => !asleep(u)),
+        dt
+      );
     scenery(dt);
   };
 /* pohon tumbang dan bergoyang, tambang yang sudah habis amblas */

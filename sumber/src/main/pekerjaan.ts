@@ -3,7 +3,7 @@
    u.pin: 1 = diperintah langsung oleh pemain, jadi tidak dipindahkan sampai pekerjaannya habis. 2 = disuruh berhenti, jadi diam sampai diperintah lagi */
 import { kini, nanti } from '../inti/kini';
 import { U } from '../data/unit';
-import { purse } from '../inti/kerajaan';
+import { S, purse } from '../inti/kerajaan';
 import { box, mid, tersambung } from '../peta/jalur';
 import { crewCap, crewUsed, depot, nextTree, tellTo } from './sumberdaya';
 import { build, fix, gold, hurtBy, jobOf, lahan, leave, tani, toDrop, wood } from './unit';
@@ -288,6 +288,13 @@ const stepKerja = (f, m) => {
       u.pr === 'g' ? (n++, keTambang(u, f, 'gold')) : u.pr === 'c' ? (n++, keTambang(u, f, 'coal')) : u.pr === 's' && (n++, keSawah(u, f));
   }
   ratakan(f, l);
+  /* bangunan yang ditinggal tukangnya, misalnya karena gugur, waktu tidak ada yang bertugas sebagai tukang: satu pekerja terdekat meneruskannya. tkT = kapan boleh menyuruh lagi */
+  if (!l.some(u => u.pr === 'b' || jobOf(u)?.t === 'build')) {
+    const b = kini.blds.find(b => !b.done && !b.rel && !b.duel && (b.foe || 0) === f && !(b.tkT > S.time)),
+      u = b && pilihKru(30, b.x, b.z, f).find(u => !u.pin);
+    if (b) b.tkT = S.time + 8;
+    if (u) build(u, b);
+  }
   /* melatih pekerja sampai jumlah yang diminta (P.mau), kalau emasnya cukup */
   const h = punya(f, 'hall').sort((a, b) => a.q.length - b.q.length)[0];
   if (h && P.mau && !h.q.length && h.up == null && crewUsed(f) < Math.min(P.mau, crewCap(f)) && P.gold >= U.worker.g + 60) {

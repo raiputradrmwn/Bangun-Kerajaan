@@ -1,7 +1,7 @@
 // Foto mode Bertahan Malam. Pakai: node fotomalam.mjs <html> <folder> <ukuran> [adegan,adegan]. Ukuran: desktop laptop hp miring tablet lebar
 import {buka} from './peramban.mjs';import fs from 'node:fs';const[,,file,dir,uk='laptop',pilih='']=process.argv,{halaman,tutup}=await buka({jam:true});fs.mkdirSync(dir,{recursive:true});
 const J=[['pilih',`document.querySelectorAll('dialog[open]').forEach(d=>d.close());document.getElementById('h-malam-b').click()`],
-['awal',`rts.leaveHome();__benih(5);rts.load(null,{map:'besar',slot:0,bots:Array.from({length:11},(_,i)=>[i+1,1+(i+1)%3,null,null,null,null,0,0,null,1,i+1,'Bot '+(i+2),'']),me:[1,0,'Kamu'],mode:'malam',hero:'knight'});for(let i=0;i<300;i++)rts.step(1/30)`],
+['awal',`rts.leaveHome();__benih(5);rts.load(null,{map:'raya',slot:0,bots:Array.from({length:11},(_,i)=>[i+1,1+(i+1)%3,null,null,null,null,0,0,null,1,i+1,'Bot '+(i+2),'']),me:[1,0,'Kamu'],mode:'malam',hero:'knight'});for(let i=0;i<300;i++)rts.step(1/30)`],
 ['bangun',`document.querySelector('[data-a="tab:b"]')?.click()`],
 ['kerja',`document.querySelector('[data-a="tab:k"]')?.click()`],
 ['kota',`(()=>{const h=rts.blds.find(b=>b.type==='hall');rts.S.gold=rts.S.wood=9999;rts.S.coal=300;const c=(t,k)=>{for(let q=3;q<20;q++)for(let a=-q;a<=q;a++)for(const[i,j]of[[h.i+a,h.j+q],[h.i+q,h.j+a],[h.i+a,h.j-q],[h.i-q,h.j+a]])if(rts.canPlace(t,i,j)){const b=rts.addBld(t,i,j,1);if(k)rts.setKind(b,k);return b}};c('rax');c('house');c('sawah');c('sawah');c('tower','bow');c('tower','cannon');c('smith');c('obor');c('obor');c('duri');c('duri');c('house');c('mill');for(let i=0;i<10;i++)rts.addUnit(i%2?'archer':'soldier',h.x+4+i%5,h.z+6);for(let i=0;i<240;i++)rts.step(1/30);rts.ui(true)})()`],

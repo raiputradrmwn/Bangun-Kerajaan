@@ -153,6 +153,34 @@ Versi sambungan main bersama naik ke 6. **Semua pemain harus memuat ulang halama
 
 Yang sudah dites: simpanan lama, dua permainan 45 menit dengan 6 kerajaan, main bersama lewat sambungan tiruan termasuk ajakan aliansi dari teman, merebut tambang lawan, dan layar laptop, HP tegak, serta HP miring. Yang belum: HP asli dan main bersama lewat internet. Bot belum membangun Dermaga.
 
+## 20. Kelancaran 12 kerajaan dan pekerja (26 Desember 2026)
+
+Diukur di Peta raya, malam ke-6, 12 kerajaan, sekitar 1.100 unit, sebelum dan sesudah dengan acakan yang sama:
+
+| | Sebelum | Sekarang |
+|---|---|---|
+| Hitungan untuk 1 menit malam | 3,1 detik | 2,0 detik, turun 35% |
+| Hitungan untuk 1 menit siang | 1,2 detik | 0,85 detik, turun 30% |
+| Tiruan HP lambat (prosesor 5 kali lebih lambat) | 22 gambar per detik | 26 |
+| Jeda terlama di tiruan HP itu | 184 milidetik | 94 milidetik |
+
+- **Kota bot yang jauh dari layar dihitung bergiliran**, sekali tiap tiga langkah dengan waktu tiga kali lebih panjang. Satu kota dan penyerangnya selalu satu giliran. Kota pemain dan teman selalu dihitung penuh. Hanya di Bertahan Malam.
+- Angka luka yang tidak terlihat tidak lagi ditulis, tempat pemulihan dicari sekali tiap langkah, dan tidurnya sarang monster diperiksa tiap detik.
+- **Tukang kembali ke tugasnya** setelah membangun Sawah, Dermaga, atau Pos. Dulu ia menetap di sana dan jumlah tukang berkurang.
+- **HP tegak:** tulisan tombol Otomatis dan Berlindung tidak lagi terpotong.
+
+Versi sambungan main bersama tidak berubah. Yang belum: HP asli dan main bersama lewat internet.
+
+## 21. Panel bisa disembunyikan dan audit (26 Desember 2026)
+
+- **Panel bawah bisa disembunyikan** di Bertahan Malam: tombol panah di panel, atau Spasi. Yang tersisa satu baris berisi Pekerja, Bangun, dan panah untuk membukanya lagi. Pilihannya diingat di browser. Huruf bangunan (R untuk Rumah, dan seterusnya) tetap jalan.
+- **Pesan tidak lagi menutupi panel** waktu kartu berkah atau ajakan aliansi terbuka. Di layar pendek kartu berkahnya dipadatkan.
+- **Bangunan tidak lagi terbengkalai.** Kalau tidak ada yang bertugas sebagai Tukang dan yang membangun gugur, satu pekerja terdekat meneruskannya.
+- **Angka "sampai" ikut naik** kalau kamu melatih pekerja sendiri.
+- **HP miring:** tombol Jurus tidak lagi menimpa kartu bangunan.
+
+Audit: permainan tiruan di Peta raya dan Peta 12 pemain diperiksa tiap 2 detik (`malam.mjs` dengan AUDIT=1). Tidak ada error, kas minus, unit di luar peta, atau sekutu yang diserang. Sisanya kecil dan belum diubah: sesekali satu pekerja bot menganggur sebentar, dan satu monster sempat diam.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

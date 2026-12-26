@@ -99,6 +99,18 @@ import {
 } from './panelMalam';
 
 /* ===== PANEL ===== */
+/* --kaki = tinggi panel bawah di tengah layar. Pesan yang turun karena ada kartu berkah atau ajakan muncul di atasnya */
+{
+  const kaki = () => {
+    const a = $('app').getBoundingClientRect(),
+      m = a.left + a.width / 2,
+      l = [$('core'), $('cmd')].map(e => e.getBoundingClientRect()).filter(r => r.height && r.left < m + 200 && r.right > m - 200),
+      z = +(getComputedStyle($('toast')) as any).zoom || 1;
+    $('app').style.setProperty('--kaki', (l.length ? a.bottom - Math.min(...l.map(r => r.top)) : 0) / z + 'px');
+  };
+  const o = new ResizeObserver(kaki);
+  for (const k of ['app', 'core', 'cmd']) o.observe($(k));
+}
 /* tipA = kartu yang sedang ditunjuk kursor atau dipilih dengan Tab. Isinya dibaca dari kartunya sendiri */
 let tipA = '';
 const showTip: (() => void) & { h?: string } = () => {

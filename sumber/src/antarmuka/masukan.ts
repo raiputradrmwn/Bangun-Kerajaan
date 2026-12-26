@@ -195,9 +195,15 @@ addEventListener('keydown', e => {
     else kini.sel = [];
     nanti.ui(true);
   } else if (k === 'r' && nanti.putarTaruh()) nanti.ui(true);
-  else if (nanti.KEYS.includes(k))
-    [...$('cmd').querySelectorAll('button')].find(b => b.querySelector('kbd')?.textContent.toLowerCase() === k)?.click();
-  else if (k === 'h') nanti.hallGo();
+  else if (nanti.KEYS.includes(k)) {
+    const b = [...$('cmd').querySelectorAll('button')].find(b => b.querySelector('kbd')?.textContent.toLowerCase() === k);
+    b ? b.click() : nanti.pintas(k);
+  } else if (k === ' ' && kini.mlm && !document.activeElement?.matches(':is(button, summary, select, input):focus-visible')) {
+    /* tombol yang tadi diklik tidak ikut tertekan oleh Spasi */ e.preventDefault();
+    ov.focus({ preventScroll: true });
+    nanti.lipatPanel();
+    nanti.ui(true);
+  } else if (k === 'h') nanti.hallGo();
   else if (k === 'i') nanti.nextIdle();
   else if (k === 'm') nanti.monSheet();
   else if (k === 'k') nanti.charSheet();

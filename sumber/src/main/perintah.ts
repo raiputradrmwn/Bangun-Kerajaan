@@ -386,7 +386,11 @@ const train = (b, t) => {
     return;
   }
   if (noRoom(d, F)) return;
-  if (pay(priceOf(t, F), F)) b.q.push({ type: t, t: 0 });
+  if (pay(priceOf(t, F), F)) {
+    b.q.push({ type: t, t: 0 });
+    /* melatih pekerja sendiri menaikkan jumlah yang dijaga di panel, jadi yang gugur juga diganti */ const P = purse(F);
+    if (kini.mlm && d.crew && P.mau) P.mau = Math.min(crewCap(F), Math.max(P.mau, crewUsed(F)));
+  }
 };
 /* arah hadap yang terakhir dipakai, jadi bangunan berikutnya langsung menghadap ke sana juga */
 let hadap = 0;

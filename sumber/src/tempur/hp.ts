@@ -10,7 +10,7 @@ import { S, SIDES, ally, berkah, guest, mates, purse, sideN, tag, tune } from '.
 import { puff } from '../gambar/partikel';
 import { tell, tellTo } from '../main/sumberdaya';
 import { sfx } from '../suara/bunyi';
-import { say } from '../antarmuka/pesan';
+import { say, terlihat } from '../antarmuka/pesan';
 import { flee, move } from '../main/unit';
 
 /* ===== HP DAN SERANGAN ===== */
@@ -233,7 +233,9 @@ const wound = (e, n, c = '#ffb199') => {
   stir(e);
   e.dmg += n;
   e.shake = 0.35;
-  say(e.x + (Math.random() - 0.5) * 0.5, highOf(e) + 0.8, e.z, '-' + nanti.num(n), c);
+  const gx = (Math.random() - 0.5) * 0.5;
+  /* angkanya hanya ditulis kalau kejadiannya di sekitar layar */ if (terlihat(e.x, e.z))
+    say(e.x + gx, highOf(e) + 0.8, e.z, '-' + nanti.num(n), c);
   if (hpOf(e) > 0) {
     if (U[e.type]?.raH) nanti.wrath(e);
     if (U[e.type]?.swH) nanti.nimble(e);
@@ -255,12 +257,18 @@ const wound = (e, n, c = '#ffb199') => {
 };
 /* pemulihan di dekat Kamp Pelatihan (heal:1 di MW), milik sendiri maupun sekutu.
    Unit atau hero (bukan mesin dan kapal) yang tetap di dalam areanya selama restT detik pulih restP persen dari HP maksimalnya tiap detik. Keluar dari area atau terkena serangan, juga yang tertahan Block atau perisai, mengulang hitungannya. Pindah ke area lain yang bersambung tidak mengulang, dan beberapa bangunan tidak menumpuk. rst = lama beristirahat (detik), rn = berapa kali sudah dipulihkan */
+const RW: any = { t: -1, b: null, n: 0, l: [] };
 const stir = e => {
     e.rst = e.rn = 0;
   },
   cosy = u => !U[u.type].mach && u.foe !== 1 && !u.duel && !u.ship,
+  /* Kamp Pelatihan dan tempat memulihkan lainnya, dicari sekali tiap langkah */ rawatan = () => {
+    if (RW.t !== S.time || RW.b !== kini.blds || RW.n !== kini.blds.length)
+      Object.assign(RW, { t: S.time, b: kini.blds, n: kini.blds.length, l: kini.blds.filter(b => MW[b.kind]?.heal) });
+    return RW.l;
+  },
   homeAt: (...a: any[]) => any = (x, z, f = 0) =>
-    kini.blds.find(b => MW[b.kind]?.heal && b.done && !b.duel && mates(b.foe, f) && Math.hypot(b.x - x, b.z - z) <= tune.restR);
+    rawatan().find(b => b.done && !b.duel && mates(b.foe, f) && Math.hypot(b.x - x, b.z - z) <= tune.restR);
 const stepRest = (u, dt) => {
   if (!cosy(u) || !(u.dmg > 0) || !homeAt(u.x, u.z, u.foe || 0)) {
     stir(u);

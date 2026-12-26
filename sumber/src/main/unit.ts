@@ -327,6 +327,14 @@ const nextJob = u => {
     resume(u, k.back);
     return;
   }
+  /* di Bertahan Malam tiap pekerja punya tugas: selesai membangun ia kembali ke tugasnya, dan pembagiannya diatur lagi */ if (
+    kini.mlm &&
+    u.pr
+  ) {
+    u.pin = 0;
+    resume(u, k.back?.t === 'build' ? null : k.back);
+    return;
+  }
   if (b.type === 'mill') {
     wood(u, nextTree(u.x, u.z, u.foe));
     return;

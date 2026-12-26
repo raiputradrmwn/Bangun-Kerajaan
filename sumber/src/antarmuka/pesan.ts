@@ -54,8 +54,9 @@ const pay = (o, f?) => {
   return true;
 };
 const floats = [],
+  terlihat = (x, z) => Math.abs(x - eye.x) < nanti.SEEN && Math.abs(z - eye.z) < nanti.SEEN,
   say = (x, y, z?, t?, c?) => {
-    if (Math.abs(x - eye.x) < nanti.SEEN && Math.abs(z - eye.z) < nanti.SEEN) floats.push({ x, y, z, t, c, l: 1 });
+    if (terlihat(x, z)) floats.push({ x, y, z, t, c, l: 1 });
   };
 
-export { floats, nope, pay, say, toast };
+export { floats, nope, pay, say, terlihat, toast };

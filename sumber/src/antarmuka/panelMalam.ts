@@ -8,7 +8,7 @@ import { ITEM } from '../data/item';
 import { BERKAH, JENIS, KAPAK, MLM, TB, TBH, TEMPA, TL } from '../data/malam';
 import { NET, S, TC, guest, mates, purse } from '../inti/kerajaan';
 import { sfx } from '../suara/bunyi';
-import { ICON } from '../gambar/adegan';
+import { ICON, RAPAT, WD } from '../gambar/adegan';
 import { mid } from '../peta/jalur';
 import { LAIRS } from '../peta/peta';
 import { crewCap, popCap, popUsed } from '../main/sumberdaya';
@@ -24,10 +24,23 @@ import { JURUS, jurus, siap, tugaskan } from '../main/regu';
 import { posTambang, naikMenara, naikTembok, beliKapak, tempa } from '../main/tempa';
 import { cancelPlace, startPlace } from '../main/perintah';
 import { goTo, select } from './kamera';
-import { card, cost } from './kartu';
+import { KEYS, card, cost } from './kartu';
+import { mem } from './lobi';
 
 /* bagian yang terbuka di layar HP: 'k' = pekerja, 'b' = bangun, kosong = ringkas */
 let tab = '';
+/* ringkas = panel bawah disembunyikan supaya petanya lebih luas, diingat di browser ini. Yang tersisa satu baris tombol. lipatPanel membukanya lagi */
+let rk: any = null;
+const ringkas = () => !!(rk ??= mem.get('ringkas') || 0);
+nanti.lipatPanel = () => {
+  rk = ringkas() ? 0 : 1;
+  tab = '';
+  mem.set('ringkas', rk);
+};
+const lipatH = () => {
+  const t = ringkas() ? 'Tampilkan panel' : 'Sembunyikan panel';
+  return `<button data-a="ringkas" class="lp${ringkas() ? ' tutup' : ''}" title="${t} (Spasi)" aria-label="${t}"><svg class="i" aria-hidden="true"><use href="#s-lipat"/></svg></button>`;
+};
 const pasukan = () => kini.units.filter(u => !u.foe && !u.duel && !u.camp && !u.ship && tentara(u) && !u.dead),
   arahDari = (h, x, z) =>
     ['timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut', 'utara', 'timur laut'][
@@ -91,7 +104,7 @@ const kerjaBlok = () => {
     cap = crewCap(),
     n = l.filter(u => !u.task && !u.pin).length,
     P = S.kerja && S.oto === 0;
-  return `<div class="kh"><b>Pekerja ${l.length}</b><span class="mau">sampai ${langkah('mau:-1', '−', 'Kurangi jumlah pekerja yang dilatih', S.mau <= 0)}<b>${Math.min(S.mau, cap)}</b>${langkah('mau:1', '+', 'Tambah jumlah pekerja yang dilatih', S.mau >= cap)}</span>${n ? `<button data-a="idle" class="id">${n} menganggur</button>` : ''}<button data-a="oto" aria-pressed="${!P}" title="Pembagian pekerja diatur sendiri mengikuti kebutuhan">Otomatis</button><button data-a="lind" aria-pressed="${!!S.lindung}" title="Saat malam pekerja masuk ke Balai, Rumah, dan Pos Tambang">Berlindung</button></div><div class="kt">${PR.map(
+  return `<div class="kh"><b>Pekerja ${l.length}</b><span class="mau">sampai ${langkah('mau:-1', '−', 'Kurangi jumlah pekerja yang dilatih', S.mau <= 0)}<b>${Math.min(S.mau, cap)}</b>${langkah('mau:1', '+', 'Tambah jumlah pekerja yang dilatih', S.mau >= cap)}</span>${n ? `<button data-a="idle" class="id">${n} menganggur</button>` : ''}<button data-a="oto" aria-pressed="${!P}" title="Pembagian pekerja diatur sendiri mengikuti kebutuhan">Otomatis</button><button data-a="lind" aria-pressed="${!!S.lindung}" title="Saat malam pekerja masuk ke Balai, Rumah, dan Pos Tambang">Berlindung</button>${WD() && !RAPAT() && !ringkas() ? lipatH() : ''}</div><div class="kt">${PR.map(
     k => {
       const o = TUGAS[k],
         kosong =
@@ -115,10 +128,10 @@ const kosongH = wd => {
   const [t, a, n] = petunjuk(),
     r = hurts().length,
     tip = `<div class="kb"><p>${t}</p>${a ? `<button class="id" data-a="${a}">${n}</button>` : ''}${r ? `<button data-a="fixall" title="Semua pekerja memperbaiki, lalu kembali ke tugasnya">Perbaiki semua <span id="fm"></span></button>` : ''}</div>`;
-  if (wd) return `<div class="kr">${kerjaBlok()}${pasukanBlok()}${tip}</div>`;
+  if (wd && !ringkas()) return `<div class="kr">${kerjaBlok()}${pasukanBlok()}${tip}</div>`;
   const l = kru(0),
     g = l.filter(u => !u.task && !u.pin).length;
-  return `<div class="kr">${tip}${tab === 'k' ? kerjaBlok() + pasukanBlok() : ''}<div class="kx"><button data-a="tab:k" aria-pressed="${tab === 'k'}">Pekerja ${l.length}${g ? `<i>${g}</i>` : ''}</button><button data-a="tab:b" aria-pressed="${tab === 'b'}">Bangun</button></div></div>`;
+  return `<div class="kr">${ringkas() ? '' : tip}${tab === 'k' ? kerjaBlok() + pasukanBlok() : ''}<div class="kx"><button data-a="tab:k" aria-pressed="${tab === 'k'}">Pekerja ${l.length}${g ? `<i>${g}</i>` : ''}</button><button data-a="tab:b" aria-pressed="${tab === 'b'}">Bangun</button>${lipatH()}</div></div>`;
 };
 const DAFTAR = ['house', 'rax', 'sawah', 'dermaga', 'tower', 'wall', 'gate', 'pos', 'mill', 'smith', 'multi', 'obor', 'duri', 'hall'];
 const SINGKAT = {
@@ -132,7 +145,7 @@ const SINGKAT = {
   wall: 'Tembok'
 };
 const bangunH = wd => {
-  if (!wd && tab !== 'b' && !kini.sel.some(u => u.type === 'worker')) return '';
+  if ((!wd || ringkas()) && tab !== 'b' && (ringkas() || !kini.sel.some(u => u.type === 'worker'))) return '';
   return (
     DAFTAR.map((t, i) => {
       const m = most(t),
@@ -161,6 +174,11 @@ const bangunH = wd => {
     )
   );
 };
+/* huruf kartu bangunan tetap berlaku waktu kartunya disembunyikan */
+nanti.pintas = k => {
+  const t = DAFTAR[KEYS.indexOf(k)];
+  if (kini.mlm && t && (!kini.sel.length || kini.sel.some(u => u.type === 'worker' && !u.foe))) nanti.act('b:' + t);
+};
 /* tugas untuk pekerja yang dipilih */
 const kruH = us => {
   const l = us.filter(u => u.type === 'worker');
@@ -170,7 +188,7 @@ const kruH = us => {
           k =>
             `<button class="ld" data-a="beri2:${k}" aria-pressed="${l.every(u => u.pr === k && u.pin !== 2)}" title="${TUGAS[k].n}: ${TUGAS[k].s}"><img src="${ICON[TUGAS[k].i]}" alt="">${{ g: 'Emas', w: 'Kayu', s: 'Makanan', c: 'Batu bara' }[k]}</button>`
         )
-        .join('')
+        .join('') + (ringkas() ? `<button class="ld" data-a="tab:b" aria-pressed="${tab === 'b'}">Bangun</button>` : '')
     : '';
 };
 const reguH = us => {
@@ -476,9 +494,10 @@ $('ajak').addEventListener('click', e => {
 /* ===== TOMBOL ===== */
 let nl = 0;
 /* yang hanya mengubah layar ini, tidak dikirim ke pembuat room */
-const LOKAL = ['tab', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke', 'daftar'];
+const LOKAL = ['tab', 'ringkas', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke', 'daftar'];
 const actM = (k, v, e, a) => {
   if (k === 'tab') tab = tab === v ? '' : v;
+  else if (k === 'ringkas') nanti.lipatPanel();
   else if (k === 'daftar') $('d-side').open = true;
   else if (k === 'lahan') kini.place?.t === 'lahan' ? cancelPlace() : startPlace('lahan');
   else if (k === 'lihat') {

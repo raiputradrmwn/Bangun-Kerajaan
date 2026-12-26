@@ -3022,8 +3022,24 @@ body:has(> #nl-badge-frame) {
 }
 .kx {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr auto;
   gap: 6px;
+}
+/* sembunyikan atau tampilkan panel bawah */
+#info .kr .lp {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+}
+.lp .i {
+  width: 18px;
+  height: 18px;
+}
+.lp.tutup .i {
+  transform: rotate(180deg);
 }
 .kx i {
   font-style: normal;
@@ -3334,8 +3350,13 @@ body:has(> #nl-badge-frame) {
   .kh {
     flex-wrap: wrap;
   }
+  /* tombolnya di baris sendiri, supaya tulisannya tidak terpotong */
+  .kh > .mau {
+    flex: 1 0 55%;
+  }
   .kh > button {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: max-content;
   }
   .kt {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -3531,16 +3552,56 @@ body:has(> #nl-badge-frame) {
 /* pesan tidak menutupi jam, kartu berkah, ajakan aliansi, dan daftar kerajaan */
 #app:has(:is(#ajak:not([hidden]), #berkah:not([hidden], .lipat))) > #toast {
   top: auto;
-  bottom: 250px;
+  bottom: calc(var(--kaki, 238px) + 12px);
 }
 @media (max-width: 1000px) {
   #app:has(:is(#ajak:not([hidden]), #berkah:not([hidden], .lipat), #d-side[open])) > #toast {
     top: auto;
-    bottom: 250px;
+    bottom: calc(var(--kaki, 238px) + 12px);
   }
 }
 @media (max-height: 560px) {
   #app:has(:is(#ajak:not([hidden]), #berkah:not([hidden], .lipat), #d-side[open])) > #toast {
-    bottom: 112px;
+    bottom: min(calc(var(--kaki, 100px) + 12px), calc(100% - 60px));
+  }
+}
+/* layar pendek: kartu berkah dipadatkan supaya pesannya muat di bawahnya */
+@media (min-width: 601px) and (max-height: 820px) {
+  #berkah:not(.lipat) {
+    padding: 10px 14px 6px;
+  }
+  #berkah h2 {
+    margin-bottom: 8px;
+  }
+  #berkah > div img {
+    width: 44px;
+    height: 44px;
+  }
+  #berkah > div button {
+    padding: 6px 10px 8px;
+  }
+  #berkah:not(.lipat) .nt {
+    margin-top: 2px;
+  }
+}
+@media (min-width: 601px) and (max-height: 560px) {
+  #berkah > div img {
+    width: 36px;
+    height: 36px;
+  }
+  #app:has(#berkah:not([hidden], .lipat)) > #toast {
+    bottom: 6px;
+  }
+}
+/* HP tegak: pesan muncul di atas peta kecil, bukan menimpanya */
+@media (max-width: 600px) {
+  #app:has(#berkah:not([hidden], .lipat)) > #toast {
+    bottom: calc(var(--kaki, 100px) + 124px);
+  }
+}
+/* HP miring: kartu bangunan setinggi layar, jadi hero disembunyikan selama kartunya terbuka */
+@media (min-width: 601px) and (max-height: 560px) {
+  #app:has(#info [data-a='tab:b'][aria-pressed='true']) > #heroes {
+    visibility: hidden;
   }
 }

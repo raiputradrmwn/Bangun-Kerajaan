@@ -101,10 +101,11 @@ const beat = (l, i) => {
 };
 /* jenis monster yang masih menjaga tambang m */
 const guards = m => listing([...new Set(kini.units.filter(u => u.den != null && LAIRS[u.den]?.[3] === m.n).map(u => U[u.type].n))]);
+let genap = false;
 const stepLairs = dt => {
   if ((kini.lq -= dt) > 1e-6) return;
   kini.lq += 0.5;
-  doze();
+  /* dengan 12 kota, tidurnya sarang cukup diperiksa tiap detik */ if (!kini.mlm || (genap = !genap)) doze();
   const on = new Set(kini.units.filter(u => u.den != null).map(u => u.den));
   kini.lairs.forEach((l, i) => {
     if (on.has(i)) {
