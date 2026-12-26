@@ -1,0 +1,6 @@
+// Memotret layar awal di beberapa ukuran dan saat kameranya berayun. Pakai: node awal.mjs <html> <folder hasil>
+import {buka,SIZE} from './peramban.mjs';import fs from 'node:fs';import path from 'node:path';const[,,file,out]=process.argv;fs.mkdirSync(out,{recursive:true});Object.assign(SIZE,{tablet:[820,1180,1,true],kecil:[1024,700,1,false]});
+const{halaman,tutup}=await buka({jam:true});try{await Promise.all(['desktop','laptop','hp','miring','tablet','kecil'].map(async u=>{const p=await halaman(file,u);await p.ev('__maju(2500);1');await p.foto(path.join(out,'awal-'+u+'.png'));
+ if(u==='desktop'){for(const[n,t]of[['kiri',22400],['kanan',44880]]){await p.ev(`(()=>{const o=performance.now;performance.now=()=>${t};__maju(40);performance.now=o})();1`).catch(()=>{});await p.foto(path.join(out,'awal-'+n+'.png'))}
+  await p.ev("document.getElementById('h-solo').click();__maju(400);1");await p.foto(path.join(out,'awal-lobi.png'));await p.ev("document.getElementById('l-go').click();__maju(900);1");await p.foto(path.join(out,'awal-mulai.png'));console.log('geser saat main',await p.ev('innerWidth'),p.errs.slice(0,2))}
+ if(p.errs.length)console.log(u,p.errs.slice(0,2))}))}finally{await tutup()}

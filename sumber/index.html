@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Bangun Kerajaan</title>
+<meta name="claude:search" content="Bangun Kerajaan, game strategi real-time (RTS) 3D low-poly di sebuah pulau, bergaya ekonomi Warcraft 3. Bisa dimainkan sendiri melawan bot (mudah, normal, sulit) atau bersama teman lewat room, sampai 12 kerajaan dan 6 aliansi. Tujuannya bertahan selama mungkin. Pemain memerintah pekerja untuk menambang emas, menebang pohon, membangun dan memperbaiki bangunan, menaikkan Balai Utama sampai level 3, dan melatih prajurit, pemanah, penyihir, penyembuh, mortar, dan mesin pemanah yang bisa menyerang sasaran latihan, serta kapal udara pengangkut pasukan, kapal perang, dan kapal pengebom. Ada upgrade di Pandai Besi dan Gudang Kayu, Menara Jaga dengan empat pilihan serangan (panah, meriam, petir, es), Bangunan Serbaguna yang bisa menjadi Toko Item atau Kamp Pelatihan dengan pemulihan dan penjaga, dan Altar untuk memanggil hero yang naik level. Hero dan pasukan bisa membawa item. Sarang monster rank F sampai SS+ tersebar di pulau, memberi XP untuk hero, dan menjatuhkan item. Ada dua peta: peta uji coba kecil dan peta besar dengan 12 titik mulai. Tabel data HP, serangan, dan harga bisa diubah langsung. Nama lain: base builder, economy RTS prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@700&display=swap">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="s-gold" viewBox="0 0 24 24"><ellipse cx="12" cy="15" rx="10" ry="7" fill="#b97a12"/><ellipse cx="12" cy="11" rx="10" ry="7" fill="#f7c23c"/><ellipse cx="12" cy="11" rx="6" ry="3.8" fill="none" stroke="#b97a12" stroke-width="1.6"/></symbol>
+<symbol id="s-wood" viewBox="0 0 24 24"><path d="M7 4h11a4 5 0 0 1 0 10H7z" fill="#8a5a34"/><path d="M5 11h12a4 5 0 0 1 0 10H5z" fill="#a9703f"/><ellipse cx="6" cy="16" rx="4" ry="5" fill="#edc88c"/><ellipse cx="6" cy="16" rx="1.8" ry="2.4" fill="none" stroke="#a9703f" stroke-width="1.3"/></symbol>
+<symbol id="s-snd" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="s-mute" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="s-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.400" fill="none" stroke="currentColor" stroke-width="3.400" stroke-dasharray="3.300 3.300"/><circle cx="12" cy="12" r="5.600" fill="none" stroke="currentColor" stroke-width="3.400"/></symbol>
+<symbol id="s-ham" viewBox="0 0 24 24"><g transform="rotate(42 12 12)" fill="currentColor"><rect x="4.500" y="2.500" width="15" height="7.500" rx="1.400"/><rect x="10.200" y="9" width="3.600" height="13" rx="1.400"/></g></symbol>
+<symbol id="s-tune" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M2 7.500h9.500M18.500 7.500H22M2 16.500h3.500M12.500 16.500H22"/><circle cx="15" cy="7.500" r="3.200"/><circle cx="9" cy="16.500" r="3.200"/></g></symbol>
+<symbol id="s-up" viewBox="0 0 24 24"><path d="M12 20V4.500M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="s-back" viewBox="0 0 24 24"><path d="M9 4L3.500 9.500 9 15M4 9.500h9.500a6 6 0 010 11H9" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="s-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="s-crew" viewBox="0 0 24 24"><path d="M3.500 23c0-6 3.500-9 8.500-9s8.500 3 8.500 9z" fill="#c9482c"/><circle cx="12" cy="10.500" r="4.600" fill="#f0c39a"/><path d="M1 9.500C3.500 5 7.500 2 12 2s8.500 3 11 7.500c-7 2-15 2-22 0z" fill="#e8b04a"/><path d="M1 9.500c7 2 15 2 22 0" fill="none" stroke="#a9703f" stroke-width="1.300"/></symbol>
+<symbol id="s-pop" viewBox="0 0 24 24"><circle cx="16.5" cy="8" r="3.6" fill="#c98f63"/><path d="M10 21c0-6 3-9 6.500-9S23 15 23 21z" fill="#a83524"/><circle cx="9" cy="7" r="4.200" fill="#f0c39a"/><path d="M1 21c0-7 3.500-10 8-10s8 3 8 10z" fill="#e4532f"/></symbol>
+</svg>
+<div id="app">
+ <canvas id="gl"></canvas>
+ <canvas id="ov" tabindex="0" aria-label="Peta permainan"></canvas>
+ <header>
+  <div id="res">
+   <div id="r-gold" title="Emas"><svg class="i"><use href="#s-gold"/></svg><b id="v-gold">500</b></div>
+   <div id="r-wood" title="Kayu"><svg class="i"><use href="#s-wood"/></svg><b id="v-wood">150</b></div>
+   <div id="r-crew" title="Pekerja: jumlahnya / paling banyak. Batasnya naik bersama level Balai Utama."><svg class="i"><use href="#s-crew"/></svg><b id="v-crew">5/70</b></div>
+   <div id="r-pop" title="Populasi pasukan dan hero: terpakai / kapasitas. Pekerja tidak ikut dihitung."><svg class="i"><use href="#s-pop"/></svg><b id="v-pop">0/12</b></div>
+  </div>
+  <div id="clk"><span>Bertahan<b id="v-time">0:00</b></span><span id="v-raid" hidden></span></div>
+  <div id="ctl">
+   <details id="d-side" hidden><summary title="Daftar kerajaan" aria-label="Daftar kerajaan"><span id="dots"></span></summary><ul id="sides" aria-label="Kerajaan"></ul></details>
+   <button id="b-set" title="Setting: penjelasan, suara, dan keluar ke layar awal (O)" aria-label="Setting"><svg class="i" aria-hidden="true"><use href="#s-tune"/></svg></button>
+   <button id="b-snd" class="ib"></button>
+   <button id="b-tune" class="dev">Atur angka</button>
+   <button id="b-data" class="dev">Data</button>
+  </div>
+ </header>
+ <footer>
+  <canvas id="mini" width="312" height="312" aria-label="Peta mini"></canvas>
+  <div id="core"><div id="info"></div><div id="bagb" hidden></div></div>
+  <div id="cmd"></div>
+ </footer>
+ <div id="tip" hidden></div>
+ <div id="heroes" role="group" aria-label="Hero"></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ <section id="home" aria-label="Layar awal" hidden>
+  <div id="h-start"><h1>Bangun Kerajaan</h1><div id="h-b"><div class="hb"><button id="h-cont" hidden>Lanjutkan</button><button class="go" id="h-solo">Main sendiri</button><button id="h-team">Main dengan teman</button></div><div class="hb b2"><button id="h-how">Cara main</button><button id="h-set">Setting</button></div></div><button id="h-snd" class="ib"></button></div>
+  <div id="h-room" class="pn" hidden>
+   <h2>Main dengan teman</h2>
+   <label for="r-name">Nama kamu</label><input id="r-name" maxlength="14" autocomplete="off" spellcheck="false">
+   <div class="nw"><b>Room yang terbuka</b><div id="r-list"></div></div>
+    <div class="ow"><label for="r-code">Kode room dari temanmu</label><div class="cp"><input id="r-code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="misalnya k7m2qa"><button class="go" id="r-join">Gabung</button></div></div>
+   <p id="r-note" role="status"></p>
+   <div class="row"><button class="go" id="r-make">Buat room</button><button id="r-back">Kembali</button></div>
+  </div>
+  <div id="h-lobby" class="pn" hidden>
+   <h2 id="l-h">Main sendiri</h2><p id="l-p"></p>
+    <div id="l-link" class="cp" hidden><input id="l-url" readonly aria-label="Link room"><button class="go" id="l-copy">Salin</button></div>
+   <div id="l-map" class="mp" hidden><canvas id="l-mapc" width="336" height="336" role="img"></canvas><div><b id="l-mapn"></b><small id="l-maps1"></small><span class="d" id="l-mapd"></span></div><button id="l-maps">Ganti peta</button></div>
+   <table class="sheet"><thead><tr><th class="n" scope="col">No</th><th scope="col">Pemain</th><th class="cw" scope="col">Warna</th><th class="ca" scope="col">Aliansi</th><th class="x"><span hidden>Hapus</span></th></tr></thead><tbody id="l-b"></tbody></table>
+   <button id="l-add">Tambah bot</button>
+   <p id="l-note" role="status"></p>
+   <div class="row"><button class="go" id="l-go">Mulai</button><button id="l-back">Kembali</button></div>
+  </div>
+ </section>
+ <div id="toast" role="status"></div>
+ <div id="boot">Menyiapkan pulau…</div>
+ <dialog id="data" aria-labelledby="d-h">
+  <h2 id="d-h">Data unit, hero, dan bangunan</h2>
+  <p>Angka ini langsung dipakai game. Ubah, coba, lalu salin dan kirim ke chat. Perubahan hilang kalau halaman dimuat ulang.</p>
+  <div class="row"><button class="go" id="d-close">Lanjut main</button><button id="d-demo">Munculkan contoh unit</button><button id="d-hurt">Rusakkan bangunan</button><button id="d-wound">Lukai pasukan</button><button id="d-drop">Jatuhkan kapal</button><button id="d-hero">Munculkan contoh hero</button><button id="d-hall">Naikkan level Balai</button><button id="d-lvl">Naikkan level hero</button><button id="d-item">Munculkan item</button><button id="d-foe">Munculkan musuh latihan</button><button id="d-raid">Datangkan raid monster</button><button id="d-fall">Gugurkan hero</button><button id="d-copy">Salin data</button><button id="d-reset">Angka awal</button><button id="d-char">Lihat bagan karakter</button><button id="d-bld">Lihat bagan bangunan</button><button id="d-items">Lihat bagan item</button></div>
+  <div class="scroll"><table id="t-U"></table></div>
+  <div class="scroll"><table id="t-H"></table></div>
+  <div class="scroll"><table id="t-X"></table></div>
+  <h3>Monster</h3><p>Monster berpatroli memutari sarangnya dan tidak pernah lebih dari 10 petak dari sana, jadi kotamu aman selama tidak dibangun di dekat sarang. Yang angka agresifnya lebih dari 0 menyerang siapa saja dan bangunan apa saja yang mendekat. Yang 0 hanya membalas kalau diserang. Semua monster mengejar sasaran yang terdekat, bukan yang menyerang pertama; bangunan biasa hanya diserang kalau tidak ada unit atau menara di dekatnya. Pasukanmu yang sedang diam tidak memulai perkelahian dengan monster, jadi beri perintah serang untuk berburu. Setelah 3 detik tidak bertempur, HP-nya pulih 10% per detik. Golem Batu punya Pukulan Retakan: tiap kali HP-nya melewati batas di tabel, pukulan berikutnya lebih kuat dan meninggalkan retakan di tanah yang melukai siapa saja yang masih berdiri di atasnya. Goblin King punya Tangisan Raja Goblin: saat kalah, ia langsung memanggil Goblin dan Goblin Archer yang lebih lemah dari aslinya. Orc General punya Kemarahan Jendral, aura yang menguatkan semua orc di dekatnya saat ia terluka atau pengawalnya kalah, dan Hantaman Kampak Orc, hantaman kedua saat HP-nya tinggal sedikit. Wyvern menembakkan Bola Api tiap HP-nya berkurang cukup banyak, dan Gesitan membuat serangannya lebih cepat saat HP-nya tinggal sedikit. Behemoth memakai Serudukan ke target terdekat tiap HP-nya berkurang cukup banyak, dan Kulit Kuat menahan sebagian tiap serangan saat HP-nya mulai menipis. Saat terdesak, ia juga memanggil dua Babi Kecil yang langsung menyerang. Naga Api punya Semburan Api yang ledakannya lebih luas, dan Hawa Panas yang selama beberapa detik membakar semua yang ada di sekitarnya, termasuk bangunan, kapal, dan monster lain. Saat terdesak, Kulit Naga menahan sebagian tiap serangan dan dua Wyvern Kecil yang kebal Hawa Panas datang membantunya. XP dibagi rata ke hero dalam 12 petak. Sarang yang sudah habis terisi lagi setelah waktunya, kecuali ada bangunanmu dalam 10 petak. Isi 0 di waktunya supaya tidak muncul lagi. Penjaga tambang tidak pernah muncul lagi setelah dikalahkan. Raid monster terpisah dari sarang di peta. Tiap kerajaan didatangi enam wave berurutan, dua untuk tiap level Balai Utama, dengan jeda 5 menit. Yang pertama datang 5 menit setelah permainan dimulai. Balai 1: wave 1 berisi 2 monster rank F, wave 2 berisi 1 rank F dan 1 rank E. Balai 2: wave 1 berisi 1 rank E dan 1 rank D, wave 2 berisi 1 rank D dan 1 rank C. Balai 3: wave 1 berisi 1 rank C, 1 rank D, dan 1 rank E, wave 2 sama ditambah 1 rank F. Wave yang belum datang tidak dilewati walaupun Balai sudah naik level. Wave Balai berikutnya baru dihitung setelah level itu tercapai. Peluang itemnya 60% lebih kecil daripada monster di sarang. Monster raid menyerang sampai semua bangunan kerajaan itu hancur, lalu pergi. HP-nya tidak pulih sendiri. Selama raid, semua pekerja kerajaan itu menjadi Rakyat Bersatu.</p>
+  <div class="scroll"><table id="t-M"></table></div>
+  <h3>Skill hero untuk pasukan</h3><p id="k-p"></p>
+  <div class="scroll"><table id="t-K"></table></div>
+  <h3>Item</h3><p>Ada tiga kelas: pasif unik, senjata, dan armor. Satu hero hanya bisa membawa satu senjata, satu armor, dan dua pasif unik yang efeknya berbeda. Dua item dengan efek yang sama, misalnya dua macam Taring atau dua macam Sabuk, tidak bisa dibawa bersama: yang baru menggantikan yang lama. Kalau sudah membawa dua pasif unik, yang baru menggantikan yang paling lemah. Hero membawa sebanyak slot di tabel level. Prajurit, Pemanah, Penyihir, dan Penyembuh punya satu slot yang terbuka di Balai level 3 dan boleh diisi item apa pun, tetapi item khusus tidak berefek untuk pembawa yang tidak cocok. Item baru menggantikan yang sedang dibawa pasukan. Item di tanah bisa diambil siapa saja yang disuruh, dan hilang setelah 2 menit kalau tidak diambil. Begitu didapat, item otomatis berpindah ke hero atau pasukan yang cocok dan punya tempat dalam 12 petak. Kalau tidak ada yang cocok, yang mengambil membawanya sendiri. Pekerja, mesin, dan kapal tidak bisa membawa item, jadi item yang mereka ambil selalu berpindah. Serangan yang ditahan armor tetap melukai minimal 1.</p>
+  <div class="scroll"><table id="t-I"></table></div>
+  <h3>Item dari monster</h3><p>Diundi untuk tiap monster yang kalah, termasuk pendamping (memakai rank-nya sendiri) dan penjaga tambang. Tiap item mengundi tiernya dulu, lalu semua item di tier itu berpeluang sama, kecuali item khusus Toko Item yang tidak pernah dijatuhkan monster. Rank yang pasti jatuh selalu memberi minimal 1 item, dan angka tiernya dihitung sebagai perbandingan. Satu monster tidak menjatuhkan item yang kembar. Item jatuh ke tanah dan bisa diambil siapa saja.</p>
+  <div class="scroll"><table id="t-J"></table></div>
+  <h3>Item jatuh saat hero gugur</h3><p>Peluangnya mengikuti jumlah item yang sedang dibawa. Hero yang membawa 3 item atau lebih pasti menjatuhkan minimal 1 dan paling banyak 3. Item yang jatuh dipilih acak dan bisa diambil lagi, sisanya tetap dibawa hero saat dibangkitkan. Pasukan tidak bisa dibangkitkan, jadi itemnya selalu jatuh.</p>
+  <div class="scroll"><table id="t-G"></table></div>
+  <h3>Upgrade Menara Jaga</h3><p>Menara Jaga awalnya tidak bisa menyerang. Setelah jadi, tiap menara memilih satu dari empat upgrade ini dan tidak bisa diganti. HP-nya tetap HP Menara Jaga. Serangan di sini adalah serangan dasar. Upgrade Mesin di Gudang Kayu menambahnya, juga HP-nya.</p>
+  <div class="scroll"><table id="t-T"></table></div>
+  <h3>Upgrade Bangunan Serbaguna</h3><p>Setelah jadi, tiap bangunan memilih satu dari dua upgrade ini dan tidak bisa diganti. HP-nya tetap HP Bangunan Serbaguna. Jumlah maksimalnya dan stok Toko Item ada di tabel Balai Utama.</p>
+  <div class="scroll"><table id="t-V"></table></div>
+  <h3>Simulasi: lawan Prajurit</h3><p>Hasil banyak pertarungan per kotak, memakai angka di halaman ini dan tanpa upgrade Pandai Besi. Hero berdiri diam, yang jarak jauh menembak sejak musuh masuk jangkauan. Klik kotaknya untuk menonton duelnya.</p>
+  <div class="row" id="s-pick"></div>
+  <div class="row" id="s-bag"></div><p id="s-bt"></p>
+  <div class="scroll"><table id="t-S"></table></div>
+  <div class="scroll"><table id="t-L"></table></div>
+  <div class="scroll"><table id="t-O"></table></div>
+  <div class="scroll"><table id="t-B"></table></div>
+  <div class="scroll"><table id="t-R"></table></div>
+  <div class="scroll"><table id="t-W"></table></div>
+  <h3>Ekonomi</h3><dl id="t-eco"></dl>
+ </dialog>
+ <dialog id="char" class="bagan" aria-labelledby="c-h">
+  <h2 id="c-h">Bagan karakter</h2>
+  <p>Angka dasar, sebelum ditambah upgrade dan item.</p>
+  <div id="c-list"></div>
+  <div class="row"><button class="go" id="c-close">Lanjut main</button><button data-set>Kembali ke Setting</button></div>
+ </dialog>
+ <dialog id="bld" class="bagan" aria-labelledby="g-h">
+  <h2 id="g-h">Bagan bangunan</h2>
+  <p>Pilih pekerja, lalu pilih bangunan yang mau dibuat. Tiap pekerja tambahan mempercepat pembangunan 50%. Angka di sini belum ditambah upgrade.</p>
+  <div id="g-list"></div>
+  <div class="row"><button class="go" id="g-close">Lanjut main</button><button data-set>Kembali ke Setting</button></div>
+ </dialog>
+ <dialog id="items" class="bagan" aria-labelledby="i-h">
+  <h2 id="i-h">Bagan item</h2>
+  <p id="i-p"></p>
+  <div id="i-list"></div>
+  <div class="row"><button class="go" id="i-close">Lanjut main</button><button data-set>Kembali ke Setting</button></div>
+ </dialog>
+ <dialog id="mon" class="bagan" aria-labelledby="m-h">
+  <h2 id="m-h">Bagan monster</h2>
+  <p>Makin tinggi rank-nya, makin besar XP untuk hero. Monster berpatroli di dekat sarangnya, paling jauh 10 petak, dan yang rank D ke atas agresif. Sasarannya selalu yang terdekat, bukan yang menyerang pertama. <span class="dev">Jumlah pasukan dihitung untuk satu sarang, tanpa hero dan upgrade.</span><span class="pub">Sarang yang sudah kalah terisi lagi setelah beberapa waktu, makin tinggi rank-nya makin lama. Penjaga tambang tidak kembali.</span> Raid monster terpisah dari sarang di peta. Enam wave menyerbu kotamu secara berurutan dengan jeda 5 menit, dua untuk tiap level Balai Utama. Balai 1 berisi rank F dan E, Balai 2 rank E, D, dan C, dan Balai 3 rank C, D, E, dan F. Kalau semua bangunanmu hancur, monsternya pergi. Peluang itemnya 60% lebih kecil daripada monster di sarang. Pilih satu monster untuk melihat sarangnya di peta.</p>
+  <div id="m-list"></div>
+  <div class="row"><button class="go" id="m-close">Lanjut main</button><button data-set>Kembali ke Setting</button><button id="m-data" class="dev">Ubah angkanya</button></div>
+ </dialog>
+ <dialog id="tune" aria-labelledby="t-h">
+  <h2 id="t-h">Atur angka</h2>
+  <p>Berlaku langsung di game. Kalau sudah pas, salin dan kirim ke chat.</p>
+  <div id="sliders"></div>
+  <div class="row"><button class="go" id="t-close">Lanjut main</button><button id="t-copy">Salin angka</button><button id="t-reset">Angka awal</button><button id="t-new">Mulai ulang</button></div>
+ </dialog>
+ <dialog id="how" aria-labelledby="w-h">
+  <h2 id="w-h">Cara main</h2>
+  <h3>Tujuan</h3>
+  <p>Bertahan selama mungkin. Kamu baru kalah kalau semua bangunan, pekerja, pasukan, dan heromu habis. Tembok dan Gerbang tidak dihitung. Selama Balai Utama masih berdiri dan ada emas, atau masih ada pekerja, kamu masih bisa membangun dan memperbaiki.</p>
+  <h3>Langkah awal</h3>
+  <ol>
+   <li>Pilih pekerja, lalu suruh ke tambang emas. Satu tambang cukup 5 pekerja.</li>
+   <li>Latih pekerja lagi di Balai Utama dan suruh menebang pohon. Pekerja punya hitungan sendiri, terpisah dari populasi pasukan dan hero: paling banyak 70 di Balai level 1, 140 di level 2, dan 210 di level 3. Tiap Balai Utama naik level, mereka juga memotong kayu lebih cepat dan membawa lebih banyak.</li>
+   <li>Bangun Rumah supaya populasi pasukan dan hero bertambah, dan Gudang Kayu di dekat hutan (paling banyak 2). Setelah Balai naik level, Rumah juga bisa dinaikkan. Tiap bangunan yang selesai ikut memperluas area membangunmu. Rumah boleh saling menempel, bangunan lain berjarak minimal 1 petak supaya pasukan bisa lewat, dan 3 petak dari Balai Utama. Balai Utama baru hanya bisa dibangun di dekat tambang emas.</li>
+   <li>Bangun Barak untuk melatih pasukan, lalu Altar Hero. Hero pertama gratis.</li>
+   <li>Buat Bangunan Serbaguna, lalu ubah menjadi Toko Item untuk membeli item seharga 200 emas, atau Kamp Pelatihan yang memulihkan pasukan di dekatnya dan dijaga sepasang pasukan. Di Balai level 1 kamu bisa punya satu Toko Item dan satu Kamp Pelatihan. Tiap Balai naik level, Kamp Pelatihan bertambah satu.</li>
+    <li>Kalahkan monster di sarangnya untuk mendapat XP hero dan item. Monster raid jauh lebih jarang menjatuhkan item. Pasukan dan hero yang sedang diam mengambil sendiri item yang berguna di dekatnya. Item di tanah hilang setelah 2 menit kalau tidak diambil.</li>
+   <li>Dua item yang sama digabung menjadi satu yang lebih kuat: +1, lalu +2, sampai +3. Itemnya bisa dari monster atau dibeli di Toko Item. Tekan item di tas untuk melihat efeknya, memberikannya ke pasukan lain, atau meletakkannya.</li>
+   <li>Siapkan pasukan sejak awal. Raid monster pertama datang di menit ke-5, dan jeda antar wave 5 menit. Urutannya selalu sama: dua wave Balai 1, dua wave Balai 2, lalu dua wave Balai 3 dengan monster yang makin kuat. Wave yang belum datang tidak dilewati walaupun Balai Utama sudah naik level, dan wave Balai berikutnya menunggu sampai Balaimu mencapai level itu. Saat pertama kali naik ke level 2, kamu juga mendapat satu Kapal Udara gratis. Kalau semua bangunanmu hancur, monsternya pergi, dan kamu bisa membangun lagi dengan pekerja yang tersisa.</li>
+    <li>Begitu raid datang, semua pekerjamu berubah menjadi Rakyat Bersatu dan melawan monster raid sendiri. Makin tinggi level Balai Utama, makin kuat mereka. Selama itu mereka tidak bisa diperintah, jadi tambang dan pembangunan berhenti. Setelah raidnya berakhir, mereka memperbaiki bangunan yang rusak, lalu kembali bekerja.</li>
+   <li>Pasang Menara Jaga sebelum menit ke-25, karena sejak itu bot mulai menyerang.</li>
+   <li>Kelilingi kotamu dengan Tembok supaya musuh di darat tidak langsung sampai ke bangunanmu. Tarik garisnya dari titik awal ke titik akhir. Pasang Gerbang sebagai jalan keluar masuk pasukanmu. Musuh harus merobohkan salah satunya dulu, tetapi panah, naga, dan kapal bisa lewat di atasnya. Paling banyak 120 petak Tembok dan 8 Gerbang.</li>
+  </ol>
+  <p>Pekerja yang diserang lari 1 sampai 2 petak tiap serangan, lalu kembali bekerja setelah 3 detik tidak diserang. Kapal Udara yang sedang diam menjauh 1,5 petak tiap serangan. Kalau sedang terbang ke tujuan yang kamu tunjuk, ia tetap melanjutkan perjalanannya.</p>
+   <p>Kalau ada bangunan yang HP-nya berkurang, tombol Perbaiki bangunan muncul di panel bawah. Semua pekerja di sekitarnya memperbaiki sampai selesai, lalu kembali ke kegiatan sebelumnya. Untuk memperbaiki satu bangunan saja, pilih bangunannya lalu tekan Perbaiki.</p>
+    <p>Rumah, Gudang Kayu, Pandai Besi, Altar Hero, dan Barak yang sudah selesai dibangun bisa dipindahkan. Pilih bangunannya, tekan Pindahkan, lalu pilih tempat baru di dalam garis kuning. Biayanya setengah harga bangun dan lamanya setengah waktu bangun. Level dan HP-nya tetap, tetapi bangunannya tidak bisa dipakai sampai selesai dipindahkan.</p>
+   <h3>Tampilan</h3>
+   <p>Saat tidak ada yang dipilih, panel bawah menunjukkan jumlah pekerja menurut kegiatannya. Tekan salah satunya untuk memilih mereka. Kartu Balai Utama di kanan bawah mengarahkan kamera ke Balai, dan panah kuningnya menaikkan level. Kotak warna di kanan atas membuka daftar kerajaan. Di komputer, arahkan kursor ke kartu untuk melihat nama, harga, dan keterangannya.</p>
+   <h3>Aliansi</h3>
+  <p>Kerajaan di aliansi yang sama tidak bisa saling menyerang, tetapi bisa saling membantu: pasukannya melawan musuh yang sama, pekerjanya bisa ikut membangun dan memperbaiki, dan Penyembuh, perisai, serta aura juga berlaku untuk pasukan sekutu.</p>
+  <h3>Wilayah dan tambang</h3>
+   <p>Tambang yang ada Balai Utamamu di dekatnya menjadi milikmu, dan tanah di sekitar bangunanmu menjadi wilayahmu. Warnanya terlihat di peta mini. Untuk mengambil tambang bebas, pilih tambangnya lalu tekan Bangun Balai di sini. Kalau masih ada penjaganya, kalahkan dulu. Tambang milik kerajaan lain baru bisa diambil setelah Balai Utamanya hancur, dan kamu tidak bisa membangun di wilayah mereka.</p>
+  <h3>Bertempur</h3>
+   <p>Pasukan yang sedang berjalan melawan musuh yang menghadang di depannya, lalu melanjutkan perjalanan. Kalau kamu suruh mundur, mereka mundur tanpa berhenti. Yang diam menyerang musuh terdekat dalam 8 petak. Matikan tombol Serang otomatis kalau kamu mau mereka hanya mengikuti perintahmu.</p>
+  <h3>Mengikuti hero</h3>
+   <p>Pasukan, mesin, kapal, dan hero lain yang mengikuti hero menyerang target yang sama dengannya. Cukup pilih heronya lalu tunjuk unit, monster, atau bangunan: semua pengikutnya langsung ikut, juga yang sedang melawan musuh lain. Yang tidak bisa mengenai target itu menyerang musuh lain di dekatnya. Kalau heronya pergi, mereka ikut mundur.</p>
+   <h3>Kontrol</h3>
+  <dl>
+   <dt>Klik</dt><dd>pilih; seret untuk banyak unit atau untuk menarik garis tembok</dd>
+   <dt>Klik kanan</dt><dd>jalan, tambang, tebang, bangun, perbaiki, serang, ikuti hero, naik kapal, ambil item</dd>
+   <dt>Sentuh</dt><dd>ketuk untuk pilih lalu perintah, seret untuk geser</dd>
+   <dt>1 / 2</dt><dd>pilih hero 1 / 2, tekan lagi untuk melihatnya</dd>
+   <dt>3</dt><dd>pilih Kapal Udara, tekan lagi untuk melihatnya</dd>
+    <dt>Shift+1 / 2</dt><dd>pasukan terpilih mengikuti hero 1 / 2</dd>
+   <dt>Huruf</dt><dd>bangun, latih, atau upgrade sesuai huruf di kartunya</dd>
+   <dt>WASD</dt><dd>geser kamera</dd>
+   <dt>Q / E</dt><dd>putar kamera</dd>
+   <dt>Scroll</dt><dd>zoom</dd>
+   <dt>H / I</dt><dd>ke Balai / pekerja nganggur</dd>
+   <dt>U</dt><dd>turunkan muatan Kapal Udara</dd>
+   <dt>X</dt><dd>berhenti</dd>
+   <dt>P</dt><dd>jeda, hanya saat main sendiri</dd>
+   <dt>M / K / N / L</dt><dd>bagan monster / karakter / bangunan / item</dd>
+   <dt>O</dt><dd>menu Setting</dd>
+  </dl>
+  <div class="row"><button class="go" id="w-close">Lanjut main</button><button data-set>Kembali ke Setting</button></div>
+ </dialog>
+ <dialog id="maps" aria-labelledby="maps-h">
+  <h2 id="maps-h">Ganti peta</h2>
+  <p id="maps-p"></p>
+  <div id="mp-l"></div>
+  <div class="row"><button id="maps-x">Kembali</button></div>
+ </dialog>
+ <dialog id="set" aria-labelledby="set-h">
+  <h2 id="set-h">Setting</h2>
+  <h3>Penjelasan</h3>
+  <div id="set-l">
+   <button id="b-mon"><b>Monster</b><small>rank, sifat, dan sarangnya</small></button>
+   <button id="b-char" class="pub"><b>Karakter</b><small>pasukan, mesin, kapal, hero</small></button>
+   <button id="b-bld" class="pub"><b>Bangunan</b><small>fungsi, biaya, dan upgrade</small></button>
+   <button id="b-item" class="pub"><b>Item</b><small>tier, efek, dan pembawanya</small></button>
+   <button id="b-how"><b>Cara main</b><small>tujuan, langkah awal, aliansi, dan kontrol</small></button>
+  </div>
+  <h3>Suara</h3>
+  <label for="w-vol">Volume<output id="o-vol">60%</output><input type="range" id="w-vol" min="0" max="100" step="5" value="60"></label>
+  <label for="w-mus">Musik<output id="o-mus">60%</output><input type="range" id="w-mus" min="0" max="100" step="5" value="60"></label>
+  <h3>Gambar</h3>
+  <label for="w-gfx">Kualitas<select id="w-gfx"><option value="0">Otomatis</option><option value="1">Bagus</option><option value="2">Ringan</option></select></label>
+  <p id="g-now"></p>
+  <div class="row"><button class="go" id="set-x">Lanjut main</button><button id="w-out">Keluar ke layar awal</button></div>
+ </dialog>
+ <dialog id="end" aria-labelledby="e-h">
+  <h2 id="e-h"></h2><p id="e-p"></p>
+  <div class="row"><button class="go" id="e-out">Ke layar awal</button><button id="e-stay">Tonton dulu</button></div>
+ </dialog>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

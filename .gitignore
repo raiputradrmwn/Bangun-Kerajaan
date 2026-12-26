@@ -1,0 +1,33 @@
+# Paket npm. Dipasang ulang dengan "npm ci" di folder sumber
+node_modules/
+
+# Hasil sementara
+dist/
+.vite/
+*.log
+*.tmp
+*.tmp.*
+
+# Kunci rahasia, jangan pernah diunggah
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Salinan versi lama, cukup di laptop. Riwayat berikutnya disimpan git
+/asli/
+/versi/
+
+# Foto hasil uji (33 MB). Gambar perbandingannya tetap ikut
+/catatan/potret/*/
+
+# Sistem dan editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.claude/
+
+# index.html di folder ini SENGAJA ikut: itu gamenya

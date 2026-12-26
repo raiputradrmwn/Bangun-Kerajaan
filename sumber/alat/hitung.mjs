@@ -1,0 +1,8 @@
+import {baca,urai,pola,bebas} from './bedah.mjs';
+const{js}=baca('../versi/2026-12-26/index.html'),{list,ifT}=urai(js);const line=p=>js.slice(0,p).split('\n').length;console.log('pernyataan',list.length,'| cabang tanpa T:',js.slice(ifT.start,ifT.consequent.end));
+const heads=[...js.matchAll(/\/\* ===== ([^=]+?) =====/g)].map(m=>({p:m.index,n:m[1].trim().split(':')[0]}));const sec=p=>{let k='DASAR';for(const h of heads)if(h.p<=p)k=h.n;return k};
+const top=new Map,dup=[];list.forEach((s,i)=>{const ids=s.type==='VariableDeclaration'?s.declarations.flatMap(d=>pola(d.id)):s.id?[s.id]:[];for(const id of ids){if(top.has(id.name))dup.push(id.name);top.set(id.name,{i,kind:s.kind,sec:sec(s.start)})}});console.log('nama',top.size,'ganda',dup,'jenis lain',[...new Set(list.map(s=>s.type))]);
+const order=['DASAR',...heads.map(h=>h.n)];const glob=new Set,fwd=new Map,wr=new Map;
+list.forEach(s=>{const a=sec(s.start);bebas(s,(id,o)=>{const t=top.get(id.name);if(!t){glob.add(id.name);return}if(t.sec===a)return;if(o.tulis){(wr.get(id.name)??wr.set(id.name,new Set).get(id.name)).add(a)}if(order.indexOf(t.sec)>order.indexOf(a)){(fwd.get(id.name)??fwd.set(id.name,{k:t.kind,in:t.sec,by:new Set}).get(id.name)).by.add(a)}})});
+console.log('global:',[...glob].join(' '));console.log('ditulis dari bagian lain:',wr.size,[...wr].map(([k,v])=>`${k}(${top.get(k).sec})<-${[...v].join('|')}`).join('; '));console.log('dipakai sebelum bagiannya:',fwd.size,'let:',[...fwd].filter(([,v])=>v.k==='let').map(([k])=>k).join(' '));
+const c={};for(const[k,v]of top)c[v.sec]=(c[v.sec]||0)+1;for(const h of order)console.log(h,c[h]||0,list.filter(s=>sec(s.start)===h).reduce((a,s)=>a+s.end-s.start,0))

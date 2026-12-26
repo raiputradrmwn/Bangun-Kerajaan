@@ -1,0 +1,91 @@
+# Log perubahan (26 Desember 2026)
+
+Berisi tahap 4 (pantai dan layar awal) dan tahap 5 (audit). Versi sebelum audit ada di `versi/2026-12-26-tahap4`, versi sesudahnya di `versi/2026-12-26-tahap5`.
+
+## 1. Dunia dan layar awal (tahap 4)
+- Pantai punya buih, dan air makin gelap ke tengah laut
+- Ada bunga, semak, rumput tinggi, dan batu kecil
+- Tombol di layar awal pindah ke kiri, jadi tidak menutupi pasukan
+
+## 2. Cara jalan
+| Yang diubah | Sebelum | Sekarang |
+|---|---|---|
+| 30 pasukan ke tempat jauh: waktu mereka saling menumpuk | 59,2% | 0,4% |
+| 20 pasukan lewat celah satu petak: waktu menumpuk | 54,8% | 1,1% |
+| Memberi perintah ke 100 pasukan | 22 sampai 76 milidetik, terasa tersentak | 3 sampai 11 milidetik |
+
+- Jalurnya lebih lurus, dan pasukan tiba dalam barisan, tidak di satu titik
+- Kalau jalannya tertutup tembokmu sendiri, muncul pesan yang menyarankan Gerbang
+- Pasukan baru tidak lagi muncul di celah tertutup di antara bangunan
+
+## 3. Menyerang otomatis
+- Yang diam menyerang musuh terdekat dalam 8 petak
+- Yang berjalan melawan musuh yang menghadang, lalu melanjutkan perjalanan
+- Yang disuruh mundur benar-benar mundur, tidak berhenti untuk bertarung
+- Ada tombol **Serang otomatis** untuk mematikannya. Pilihannya ikut tersimpan
+- 24 prajurit mengepung satu Balai: dulu yang memukul 19, sekarang 24
+
+## 4. Jarak bangunan
+| Pasangan | Sebelum | Sekarang |
+|---|---|---|
+| Rumah dengan Rumah | 2 petak | boleh menempel |
+| Tembok atau Gerbang dengan apa pun | belum ada | boleh menempel |
+| Bangunan lain | 2 petak | 1 petak |
+| Bangunan dengan Balai Utama | 3 petak | 3 petak |
+
+Menara tetap boleh menempel ke Balai, dan antar Menara tetap 6 petak. Kotak saat menaruh bangunan menunjukkan boleh atau tidak, dengan alasannya.
+
+## 5. Tembok dan Gerbang (baru)
+- **Tembok:** 10 emas dan 5 kayu per petak, HP 400, paling banyak 120. Tarik garis dari titik awal ke titik akhir
+- **Gerbang:** 50 emas dan 40 kayu, HP 900, paling banyak 8. Terbuka untuk pasukanmu dan sekutumu, tertutup untuk musuh
+- Tembok yang sudah jadi bisa diubah menjadi Gerbang, atau dibongkar dan setengah biayanya kembali
+- Musuh darat harus merobohkannya dulu. Panah, naga, dan kapal tetap bisa lewat di atasnya
+- Tembok yang tersisa tidak dihitung sebagai kota, jadi kamu tetap kalah kalau yang lain habis
+
+## 6. Wilayah dan tambang
+- Balai tidak bisa lagi dibangun di tambang yang masih dijaga monster atau milik kerajaan lain
+- Bangunan tidak bisa lagi menyusup ke wilayah lawan
+- Pilih tambang bebas, lalu tekan **Bangun Balai di sini**: satu tombol, pekerja terdekat langsung berangkat
+- Warna wilayah tiap kerajaan terlihat di peta mini
+
+## 7. Item +1
+- Dua item yang sama digabung menjadi +1, lalu +2, sampai +3. Tiap tingkat menaikkan angkanya 25% dari angka asli
+- Kelebihannya tidak hilang. Contoh: +2 digabung +2 menjadi +3, dan sisanya, +1, diletakkan di tanah
+- Pasukan yang diam mengambil sendiri item yang berguna dalam 9 petak, lalu kembali. Tidak saat ada musuh di dekatnya
+- Tombol **Ambil item** untuk mengambil semua item di sekitar
+- Menekan item di tas sekarang menampilkan efeknya dulu, dengan tombol **Berikan ke** dan **Letakkan**. Dulu itemnya langsung jatuh
+- Item di tanah punya tombol untuk menyuruh pembawa yang paling cocok
+
+## 8. Bug lain yang diperbaiki
+- Altar bisa dibangun tanpa batas, padahal heronya cuma dua. Sekarang satu. Save lama yang punya lebih tetap terbuka
+- Pekerja menganggur setelah selesai membangun. Sekarang kembali ke pekerjaan sebelumnya
+- Main bersama teman dengan versi game yang berbeda bisa menukar jenis bangunan. Sekarang ditolak dengan pesan yang jelas. **Kamu dan temanmu harus memakai versi yang sama**
+
+## 9. Ukuran tampilan
+- **Layar besar (mulai 1680 x 860):** semua panel, dialog, dan tulisan di peta diperbesar 20%, di layar 2300 x 1200 ke atas 50%
+- **Laptop:** kartu bangunan sekarang punya nama, bukan cuma gambar dan harga
+- **HP miring:** tombol yang tadinya terpotong sekarang terlihat semua
+- **HP:** ketuk peta mini untuk membesarkannya, ketuk lagi untuk pergi ke tempat itu
+- **HP:** pesan di atas layar tidak lagi menutupi gambar hero
+- Dites di sembilan ukuran layar: tidak ada tulisan di bawah 13 piksel dan tidak ada nama atau harga yang terpotong
+
+## 10. Kelancaran
+| | Sebelum audit | Sekarang |
+|---|---|---|
+| Perang 150 lawan 150, meniru HP lambat | 13 sampai 15 gambar per detik | 20 sampai 24 |
+| Perang yang sama di laptop | 199 | 194, praktis sama |
+| 8 kerajaan selama 25 menit: hitungan terlama | 10,4 milidetik | 11,4 milidetik |
+| Unduhan, tanpa font | 545 KB | 557 KB |
+
+Batas supaya tidak terasa patah adalah 16 milidetik, dan selama 25 menit itu tidak ada yang melewatinya. Saat 100 pasukan baru diperintah, satu dari lima percobaan sempat 16,2 milidetik.
+
+## Yang sudah dites
+- Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
+- Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error
+- Menang, kalah, enam wave raid, tiga level Balai, dan memindahkan bangunan yang dikelilingi tembok
+- Main bersama teman lewat sambungan tiruan di laptop, termasuk tembok, item, dan tombol baru
+- 36 layar tanpa error, dan `index.html` terbuka langsung dari folder
+
+## Yang belum dites
+- HP asli
+- Main bersama teman lewat internet

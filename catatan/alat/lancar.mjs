@@ -1,0 +1,9 @@
+// Mengukur waktu mulai, gambar per detik, dan lama satu langkah hitungan. Beberapa file diukur bergantian supaya adil.
+// Pakai: node lancar.mjs <ukuran> <html...>
+import {buka} from './peramban.mjs';const[,,uk,...F]=process.argv,{halaman,tutup}=await buka();
+const cepat=process.env.CEPAT,N='[1,2,3,4,5].map(i=>[i*2,1+i%3,null,null,null,null,0,0,null,0,i,"Bot "+i,""])',med=a=>a.sort((x,y)=>x-y)[a.length>>1];
+try{const H=F.map(()=>({mulai:[],fps:[],langkah:[],gambar:[]}));for(let k=0;k<(cepat?7:3);k++)for(const[i,f]of F.entries()){const p=await halaman(f,uk,'window.__t0=performance.now();new MutationObserver((_,o)=>{if(window.rts&&!document.getElementById("boot")){window.__siap=performance.now();o.disconnect()}}).observe(document,{childList:true,subtree:true})');
+ H[i].mulai.push(await p.ev('Math.round(window.__siap||performance.now())'));if(cepat){await p.cmd('Page.navigate',{url:'about:blank'});continue}await p.ev(`document.querySelectorAll('dialog[open]').forEach(d=>d.close());rts.leaveHome();rts.load(null,{map:'besar',slot:0,bots:${N},me:[0,0,'Kamu']});for(let i=0;i<9000;i++)rts.step(1/30);1`);
+ const r=await p.ev(`new Promise(ok=>{const e=rts.eye;e.d=e.td=45;let n=0,t=performance.now();const f=()=>{n++;const s=performance.now()-t;if(s>3500)ok(n/s*1000);else requestAnimationFrame(f)};requestAnimationFrame(f)})`);H[i].fps.push(Math.round(r));
+ H[i].langkah.push(await p.ev('(()=>{const t=performance.now();for(let i=0;i<900;i++)rts.step(1/30);return +((performance.now()-t)/900).toFixed(3)})()'));H[i].gambar.push(await p.ev('JSON.stringify(rts.R?.info?.render||0)'));await p.cmd('Page.navigate',{url:'about:blank'})}
+ F.forEach((f,i)=>console.log(uk,f.split(/[\\/]/).slice(-2).join('/'),'mulai',med(H[i].mulai)+' ms','| gambar/detik',med(H[i].fps),'| satu langkah',med(H[i].langkah)+' ms',H[i].gambar[0]))}finally{await tutup()}

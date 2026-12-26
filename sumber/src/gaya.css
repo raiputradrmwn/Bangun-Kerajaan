@@ -1,0 +1,2709 @@
+:root {
+  color-scheme: dark;
+  --wood: #3b2417;
+  --wood2: #54351f;
+  --edge: #8a5a34;
+  --ink: #fdf0d5;
+  --dim: #dcc4a0;
+  --red: #e4532f;
+  --gold: #f7c23c;
+  --leaf: #a9cf6b;
+  --sky: #8fd3ca;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: #2f9e9a;
+  color: var(--ink);
+  font:
+    500 16px/1.35 'Alegreya Sans',
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+#app {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#app > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#ov {
+  touch-action: none;
+  outline: 0;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 6px;
+  background: var(--wood2);
+  min-height: 44px;
+  padding: 0 14px;
+}
+button:hover {
+  background: #6b4529;
+}
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: 2px;
+}
+svg.i {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.ib svg {
+  display: block;
+  margin: auto;
+}
+#h-snd {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 48px;
+  padding: 0;
+  background: var(--wood);
+  border: 2px solid var(--edge);
+}
+#toast.on {
+  opacity: 1;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 800;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: solid var(--dim);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-right: 4px;
+}
+details[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+dt {
+  font-weight: 800;
+}
+dd {
+  margin: 0;
+  color: var(--dim);
+}
+#how {
+  width: min(680px, calc(100% - 24px));
+}
+#how h3 {
+  margin: 16px 0 4px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+#how p,
+#how ol {
+  max-width: 62ch;
+}
+#how ol {
+  margin: 0;
+  padding-left: 22px;
+  color: var(--dim);
+}
+#how li {
+  padding: 2px 0;
+}
+#how dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 18px;
+  margin: 0;
+}
+#how .row {
+  position: sticky;
+  bottom: -18px;
+  margin: 12px 0 -18px;
+  padding: 10px 0 18px;
+  background: var(--wood);
+}
+/* layar awal, daftar room, dan tabel lobi. Latarnya adegan 3D dari permainan yang sama */
+#home {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 16px;
+  overflow: auto;
+}
+#home[hidden] {
+  display: none;
+}
+.home #app > header,
+.home #app > footer,
+.home #heroes,
+.home #tip {
+  display: none;
+}
+.home #toast {
+  top: 16px;
+  z-index: 2;
+}
+#home h1 {
+  font:
+    700 clamp(54px, 11vw, 128px)/0.9 'Grenze Gotisch',
+    serif;
+  margin: 0;
+  text-align: center;
+  color: var(--ink);
+  text-shadow:
+    0 3px 0 #3b2417,
+    0 0 26px #3b2417b3;
+}
+#h-start {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 4vh 0 6vh;
+}
+#h-start[hidden] {
+  display: none;
+}
+.hb {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.hb button {
+  min-width: 230px;
+  min-height: 64px;
+  padding: 0 24px;
+  font-size: 22px;
+  font-weight: 800;
+  border: 3px solid var(--edge);
+  border-radius: 10px;
+}
+.hb .go {
+  border-color: #ffb59c;
+}
+#home button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pn {
+  align-self: center;
+  justify-self: center;
+  width: min(660px, 100%);
+  background: var(--wood);
+  border: 3px solid var(--edge);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+.pn[hidden] {
+  display: none;
+}
+.pn h2 {
+  font:
+    700 38px/1 'Grenze Gotisch',
+    serif;
+  margin: 0 0 6px;
+}
+.pn p {
+  margin: 0 0 10px;
+  color: var(--dim);
+}
+.pn .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.pn .row .go {
+  min-width: 150px;
+}
+/* kartu peta: gambarnya di kiri, keterangannya di kanan. Dipakai di lobi (l-map) dan di daftar peta (mp-l) */
+.mp {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: 6px 14px;
+  align-items: center;
+  text-align: left;
+  background: var(--wood2);
+  border: 2px solid var(--edge);
+  border-radius: 8px;
+  padding: 8px;
+}
+.mp[hidden] {
+  display: none;
+}
+.mp canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  background: #2f9e9a;
+}
+.mp b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.mp small {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mp .d {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--dim);
+  font-weight: 500;
+}
+#l-map {
+  margin: 0 0 10px;
+}
+#l-maps {
+  background: var(--wood);
+  border: 2px solid var(--edge);
+}
+#l-maps:hover {
+  border-color: var(--ink);
+}
+#maps {
+  width: min(640px, calc(100% - 24px));
+}
+#mp-l {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+#mp-l .mp {
+  width: 100%;
+  grid-template-columns: 172px minmax(0, 1fr) auto;
+}
+#mp-l .mp:not(:disabled):hover,
+#mp-l .on {
+  border-color: var(--ink);
+}
+#mp-l .mp:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#mp-l em {
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: #2d1b10;
+}
+/* di layar awal, Setting tanpa Cara main (sudah ada tombolnya) dan tanpa Keluar */
+.home #how [data-set],
+.home #b-how,
+.home #w-out {
+  display: none;
+}
+#h-b {
+  display: grid;
+  gap: 12px;
+}
+#h-b .b2 button {
+  min-width: 180px;
+  min-height: 52px;
+  font-size: 18px;
+}
+.sheet {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: var(--ink);
+  color: #2d1b10;
+  font-weight: 700;
+}
+.sheet th,
+.sheet td {
+  border: 1px solid #c3a477;
+  padding: 0;
+  height: 44px;
+  text-align: left;
+}
+.sheet thead th {
+  height: 34px;
+  background: #e9d3a6;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.sheet .n {
+  width: 44px;
+  text-align: center;
+  padding: 0;
+  background: #e9d3a6;
+}
+.sheet .x {
+  width: 46px;
+}
+.sheet td > span {
+  display: block;
+  padding: 0 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet select {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 26px 0 12px;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  appearance: none;
+  background: no-repeat right 11px center/10px 7px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236d4a30' stroke-width='2'/%3E%3C/svg%3E");
+}
+.sheet select:hover,
+.sheet .x button:hover {
+  background-color: #fff;
+}
+.sheet select:focus-visible,
+.sheet .x button:focus-visible {
+  outline: 3px solid #1f7f7a;
+  outline-offset: -3px;
+}
+.sheet option {
+  background: #fdf0d5;
+  color: #2d1b10;
+}
+.sheet .w {
+  position: relative;
+}
+.sheet .w i {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--c);
+  pointer-events: none;
+}
+.sheet .w select {
+  padding-left: 42px;
+}
+.sheet .w span {
+  padding-left: 42px;
+}
+.sheet .x button {
+  display: block;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: #8a2c16;
+  font-size: 22px;
+}
+#l-add {
+  width: 100%;
+  margin-top: 8px;
+  border: 2px dashed var(--edge);
+  background: none;
+}
+#l-add:hover {
+  background: var(--wood2);
+}
+#l-note {
+  margin: 10px 0 0;
+}
+.ow,
+.web .nw {
+  display: none;
+}
+.web .ow {
+  display: block;
+}
+.web #r-make {
+  background: var(--wood2);
+  color: var(--ink);
+}
+.cp {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.cp[hidden] {
+  display: none;
+}
+.cp #r-code,
+.cp #l-url {
+  flex: 1;
+  margin: 0;
+  width: auto;
+}
+.ow .cp {
+  margin-top: 4px;
+  max-width: 420px;
+}
+.cp button {
+  min-width: 110px;
+}
+#r-name,
+#r-code,
+#l-url {
+  display: block;
+  width: min(300px, 100%);
+  height: 46px;
+  margin: 4px 0 16px;
+  padding: 0 12px;
+  font:
+    700 18px 'Alegreya Sans',
+    sans-serif;
+  color: #2d1b10;
+  background: var(--ink);
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+}
+.pn label {
+  font-weight: 700;
+}
+#r-list {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+}
+#r-list div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 8px 8px 8px 14px;
+  border-radius: 6px;
+  background: var(--wood2);
+}
+#r-list b {
+  font-size: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#r-list small {
+  grid-column: 1;
+  font-size: 15px;
+  color: var(--dim);
+}
+#r-list button {
+  grid-area: 1/2/3/3;
+  background: var(--red);
+  color: #2a0d05;
+  font-weight: 800;
+}
+#r-list button:hover {
+  background: #f26d4a;
+}
+@media (max-width: 560px) {
+  #home {
+    padding: 10px;
+  }
+  .pn {
+    padding: 14px 12px;
+  }
+  .sheet .n {
+    width: 26px;
+  }
+  .sheet .x {
+    width: 34px;
+  }
+  .sheet thead th {
+    padding: 0 7px;
+  }
+  .sheet thead .n {
+    padding: 0;
+  }
+  .sheet td > span {
+    padding: 0 7px;
+  }
+  .sheet select {
+    padding: 0 18px 0 7px;
+    background-position: right 5px center;
+    font-size: 16px;
+  }
+  .sheet .cw {
+    width: 56px;
+  }
+  .sheet .w i {
+    left: 8px;
+  }
+  .sheet .w select {
+    color: transparent;
+    padding-left: 30px;
+  }
+  .sheet .w span {
+    font-size: 0;
+  }
+  .sheet .ca {
+    width: 92px;
+  }
+  #h-b {
+    width: 100%;
+  }
+  .hb button {
+    width: 100%;
+  }
+  #h-b .b2 {
+    flex-wrap: nowrap;
+  }
+  #h-b .b2 button {
+    min-width: 0;
+    padding: 0 8px;
+  }
+  .mp,
+  #mp-l .mp {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 6px 12px;
+  }
+  #l-map .d {
+    display: none;
+  }
+  #l-maps {
+    grid-column: 2;
+    justify-self: start;
+  }
+  #l-map canvas {
+    grid-row: 1/3;
+  }
+  #mp-l em {
+    justify-self: start;
+    grid-column: 2;
+  }
+}
+
+#t-S button {
+  width: 100%;
+  min-height: 46px;
+  padding: 2px 4px;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--dim);
+}
+#t-S button b {
+  display: block;
+  font-size: 15px;
+}
+#t-S .w {
+  background: #5a7431;
+  color: var(--ink);
+}
+#t-S .m {
+  background: #8f6d1a;
+  color: var(--ink);
+}
+#t-S button:hover {
+  outline: 2px solid var(--ink);
+}
+#data #t-S th:first-child {
+  width: 92px;
+}
+#data #t-T {
+  table-layout: fixed;
+}
+#s-pick [aria-pressed='true'],
+#s-bag [aria-pressed='true'] {
+  background: var(--ink);
+  color: #3b2417;
+  font-weight: 800;
+}
+#s-bt {
+  margin: 6px 0 0;
+}
+#data h3 + p {
+  margin: 0;
+}
+
+#boot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 16px;
+  background: #2f9e9a;
+  font-size: 19px;
+}
+dialog {
+  border: 3px solid var(--edge);
+  border-radius: 10px;
+  background: var(--wood);
+  color: var(--ink);
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 18px 20px;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #1b0f0999;
+}
+dialog h2 {
+  font:
+    700 34px/1 'Grenze Gotisch',
+    serif;
+  margin: 0 0 4px;
+}
+dialog p {
+  margin: 0 0 10px;
+  color: var(--dim);
+}
+dialog label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 5px 0;
+  font-weight: 700;
+}
+dialog output {
+  font-variant-numeric: tabular-nums;
+}
+#c-list button {
+  min-width: 40px;
+}
+input[type='range'] {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  accent-color: var(--red);
+}
+dialog .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+#data {
+  width: min(960px, calc(100% - 24px));
+}
+#data h3 {
+  font-size: 18px;
+  margin: 18px 0 6px;
+}
+.scroll {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+#data table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 600px;
+  font-size: 15px;
+}
+#data th,
+#data td {
+  padding: 3px 5px;
+  text-align: center;
+  font-weight: 700;
+}
+#data tbody th {
+  text-align: left;
+  color: var(--dim);
+  width: 170px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--wood);
+}
+#data thead th {
+  vertical-align: bottom;
+}
+#data thead img {
+  display: block;
+  width: 56px;
+  height: 48px;
+  object-fit: contain;
+  background: var(--sky);
+  border-radius: 6px;
+  margin: 0 auto 4px;
+}
+#data input {
+  width: 100%;
+  min-width: 62px;
+  height: 40px;
+  text-align: center;
+  font:
+    700 16px 'Alegreya Sans',
+    sans-serif;
+  color: var(--ink);
+  background: #22140c;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+#data input::-webkit-inner-spin-button {
+  display: none;
+}
+#data input.ch {
+  background: var(--ink);
+  color: #3b2417;
+}
+#data dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+  margin: 0;
+  font-size: 15px;
+}
+#data dt {
+  color: var(--dim);
+}
+#data dd {
+  color: var(--ink);
+  font-weight: 700;
+}
+.ld {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+}
+.ld img {
+  width: 28px;
+  height: 28px;
+}
+.hp {
+  position: relative;
+  height: 20px;
+  width: 240px;
+  max-width: 100%;
+  background: #22140c;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 5px 0;
+}
+.hp u {
+  position: absolute;
+  inset: 0 auto 0 0;
+  opacity: 0.55;
+}
+.hp b {
+  position: relative;
+  display: block;
+  text-align: center;
+  font:
+    800 14px/20px 'Alegreya Sans',
+    sans-serif;
+  text-shadow: 0 1px 2px #22140c;
+}
+.go {
+  background: var(--red);
+  color: #2a0d05;
+  font-weight: 800;
+}
+.go:hover {
+  background: #f26d4a;
+}
+.rk {
+  display: inline-block;
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--k);
+  color: #22140c;
+  font:
+    800 16px/24px 'Alegreya Sans',
+    sans-serif;
+  text-align: center;
+  vertical-align: middle;
+}
+/* dev = hanya di peta pengembangan (dev di MAPS), pub = hanya di peta permainan */
+.play .dev,
+.home .dev,
+body:not(.play):not(.home) .pub {
+  display: none;
+}
+.bagan {
+  width: min(900px, calc(100% - 24px));
+}
+.bagan section {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 10px 20px;
+  padding: 14px 0;
+  border-top: 2px solid var(--edge);
+}
+.bagan h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  line-height: 1.15;
+}
+.bagan section p {
+  margin: 0;
+}
+.bagan h3 span {
+  margin-right: 4px;
+}
+@media (min-width: 721px) {
+  .bagan section > div:first-child {
+    position: sticky;
+    top: 14px;
+    align-self: start;
+  }
+}
+.cc {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 8px;
+}
+.cc article {
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  background: var(--wood2);
+  padding: 10px 12px 12px;
+  line-height: 1.3;
+}
+.cc header {
+  position: static;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cc header img {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  background: var(--sky);
+  border-radius: 6px;
+}
+.cc h4 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.15;
+}
+.cc header small {
+  display: block;
+  font-size: 15px;
+  color: var(--dim);
+}
+.cc .c {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-weight: 700;
+}
+.cc em {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.cc p {
+  margin: 8px 0 0 !important;
+  color: var(--ink);
+}
+.cc dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 14px;
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+.cc dt {
+  font-weight: 500;
+  color: var(--dim);
+}
+.cc dd {
+  color: var(--ink);
+  font-weight: 700;
+}
+.cc b {
+  color: #ffe07a;
+}
+.lv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  font-weight: 700;
+}
+.lv button {
+  width: 34px;
+  min-height: 40px;
+  padding: 0;
+  margin: 0;
+}
+.lv span {
+  margin-right: 4px;
+}
+.lv [aria-pressed='true'] {
+  background: var(--ink);
+  color: #3b2417;
+  font-weight: 800;
+}
+#char .row,
+#bld .row,
+#items .row,
+#mon .row {
+  position: sticky;
+  bottom: -18px;
+  margin: 0 0 -18px;
+  padding: 10px 0 18px;
+  background: var(--wood);
+}
+.mc {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+.mc button {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 8px;
+  text-align: left;
+  line-height: 1.25;
+  border: 2px solid var(--edge);
+  align-content: start;
+}
+.mc button:hover {
+  border-color: var(--ink);
+}
+.mc img {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  background: var(--sky);
+  border-radius: 6px;
+}
+.mc b {
+  display: block;
+  font-size: 18px;
+  margin: 2px 0 4px;
+}
+.mc small {
+  display: block;
+  font-size: 15px;
+  color: var(--dim);
+}
+.mc small.w {
+  grid-column: 1/-1;
+  margin-top: 6px;
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  .bagan section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* layar kecil: arti rank cukup dibaca di Bagan monster */
+@media (max-width: 600px), (max-height: 560px) {
+  .rkT {
+    display: none;
+  }
+}
+
+/* layar awal yang lebar: judul dan tombol berjajar di kiri, kotanya digeser ke kanan (lihat demoCam), jadi tidak ada pasukan yang tertutup */
+@media (min-width: 700px) and (min-aspect-ratio: 5/4) {
+  #h-start {
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(12px, 4vh, 40px);
+    padding: 0 0 2vh clamp(16px, 5.5vw, 104px);
+  }
+  #h-start h1 {
+    max-width: min-content;
+    text-align: left;
+    font-size: clamp(52px, min(8.6vw, 17vh), 148px);
+  }
+  #h-b,
+  #h-b .hb {
+    display: grid;
+    justify-content: stretch;
+    gap: 12px;
+    width: 320px;
+  }
+  #h-b .b2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  #h-b .hb button {
+    min-width: 0;
+    width: 100%;
+  }
+}
+/* HP yang dimiringkan: tombolnya dua kolom dan lebih pendek */
+@media (min-width: 700px) and (min-aspect-ratio: 5/4) and (max-height: 519px) {
+  #h-b,
+  #h-b .hb {
+    gap: 8px;
+  }
+  #h-b .hb:not(.b2) {
+    grid-template-columns: 1fr 1fr;
+  }
+  #h-b .hb #h-cont {
+    grid-column: 1 / -1;
+  }
+  #h-b .hb button {
+    min-height: 48px;
+    padding: 0 8px;
+    font-size: 17px;
+    line-height: 1.1;
+  }
+}
+
+/* menu Setting: tombol penjelasan dua kolom, lalu suara */
+#set h3 {
+  margin: 16px 0 6px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+#set-l {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#set-l button {
+  padding: 8px 12px;
+  text-align: left;
+  line-height: 1.25;
+  border: 2px solid var(--edge);
+}
+#set-l button:hover {
+  border-color: var(--ink);
+}
+#set-l b {
+  display: block;
+  font-size: 18px;
+}
+#set-l small {
+  display: block;
+  font-size: 15px;
+  color: var(--dim);
+  font-weight: 500;
+}
+#b-how {
+  grid-column: 1/-1;
+}
+#w-gfx {
+  min-height: 44px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--wood2);
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+#w-gfx:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: 2px;
+}
+#g-now {
+  margin: 8px 0 0;
+  color: var(--dim);
+}
+/* TAMPILAN SAAT BERMAIN: peta memenuhi layar dan panelnya melayang di tepinya. Atas (header): sumber daya, waktu dan raid, daftar kerajaan dan tombol. Bawah (footer): peta mini, yang dipilih (core), perintahnya (cmd). Hero di sisi kanan.
+   --g = jarak dari tepi layar, --r = lengkung sudut, --hud = warna panel, --hud2 = tombol di dalamnya, --sun = kuning untuk yang perlu diperhatikan, --m = peta mini, --cx dan --cy = kotak perintah, --pw = lebar gambar yang dipilih */
+:root {
+  --hud: #34221a;
+  --hud2: #4d3528;
+  --hud3: #64463a;
+  --sun: #f9ca47;
+  --g: 24px;
+  --r: 14px;
+  --m: clamp(150px, 26.3vh, 216px);
+  --cx: clamp(76px, 5.6vw, 88px);
+  --cy: clamp(50px, 7.4vh, 62px);
+  --pw: 112px;
+}
+/* Netlify menempelkan tulisan "Powered by Netlify" (bingkai nl-badge-frame) di pojok kanan bawah, di atas semua isi halaman. --nb dan --nw = tinggi dan lebar pojok yang dikosongkan untuknya, --up = seberapa jauh panel perintah naik. Tanpa tulisan itu semuanya 0 */
+body {
+  --nb: 0px;
+  --nw: 0px;
+  --up: max(0px, var(--nb) - var(--g));
+}
+body:has(> #nl-badge-frame) {
+  --nb: 64px;
+  --nw: 200px;
+}
+@media (max-width: 1060px) {
+  #home:has(.pn:not([hidden])) {
+    bottom: var(--nb);
+  }
+}
+#app > header {
+  position: absolute;
+  inset: var(--g) var(--g) auto;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  gap: 12px;
+  align-items: start;
+  pointer-events: none;
+}
+#app > footer {
+  position: absolute;
+  inset: auto var(--g) var(--g);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(max(0px, var(--nw) - var(--g)), auto);
+  gap: var(--g);
+  align-items: end;
+  pointer-events: none;
+}
+#cmd {
+  justify-self: end;
+  margin-bottom: var(--up);
+}
+#res,
+#clk,
+#d-side,
+#ctl > button,
+#core,
+#cmd,
+#heroes button,
+.hc {
+  background: var(--hud);
+  border-radius: var(--r);
+  pointer-events: auto;
+}
+:is(#core, #cmd, #heroes, #ctl, #d-side) :is(button, summary):focus-visible {
+  outline-offset: -3px;
+}
+#res,
+#clk {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+#res {
+  justify-self: start;
+  gap: clamp(16px, 1.8vw, 28px);
+  padding: 0 20px;
+}
+#res div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 6px;
+}
+#res b {
+  font-size: 19px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#res .no {
+  background: var(--red);
+  box-shadow: 0 0 0 6px var(--red);
+}
+#clk {
+  gap: 24px;
+  padding: 0 24px;
+  font-size: 17px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+#clk b {
+  margin-left: 9px;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--ink);
+}
+#v-raid i {
+  font-style: normal;
+}
+#v-raid b {
+  color: #ffb391;
+}
+#v-raid.now,
+#v-raid.now b {
+  color: #ff8a68;
+}
+#v-raid[hidden] {
+  display: none;
+}
+#ctl {
+  justify-self: end;
+  display: flex;
+  gap: 12px;
+}
+#ctl > button {
+  min-width: 48px;
+  height: 48px;
+  padding: 0;
+}
+#ctl > .dev {
+  padding: 0 14px;
+}
+#ctl > button:hover,
+#d-side summary:hover {
+  background: var(--hud2);
+}
+#ctl svg {
+  display: block;
+  margin: auto;
+}
+#d-side {
+  position: relative;
+}
+#d-side[hidden] {
+  display: none;
+}
+#d-side summary {
+  min-height: 48px;
+  padding: 0 16px;
+  gap: 14px;
+  border-radius: var(--r);
+}
+#dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 7px;
+  max-width: 145px;
+}
+#dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--c);
+}
+#dots .out {
+  opacity: 0.3;
+}
+#sides {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 2;
+  width: 250px;
+  max-height: 48vh;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 16px;
+  list-style: none;
+  background: var(--hud);
+  border-radius: var(--r);
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+#sides li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 3px 0;
+  align-items: center;
+  line-height: 1.25;
+}
+#sides i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--c);
+}
+#sides b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#sides span {
+  color: var(--dim);
+  font-size: 15px;
+}
+#sides .out {
+  opacity: 0.6;
+}
+#sides .out b {
+  text-decoration: line-through;
+}
+#heroes {
+  position: absolute;
+  right: var(--g); /* di tengah, tetapi tidak sampai tertutup panel perintah tiga baris */
+  top: min(50%, calc(100% - 257px - 3 * var(--cy) - var(--up)));
+  transform: translateY(-50%);
+  display: grid;
+  gap: 14px;
+}
+#heroes button {
+  position: relative;
+  width: 76px;
+  height: 84px;
+  min-height: 0;
+  padding: 0;
+}
+#heroes button:hover {
+  background: var(--hud2);
+}
+#heroes .on {
+  box-shadow: inset 0 0 0 3px var(--sun);
+}
+#heroes img {
+  position: absolute;
+  right: 8px;
+  top: 9px;
+  width: 54px;
+  height: 56px;
+  object-fit: contain;
+}
+#heroes kbd {
+  position: absolute;
+  left: 9px;
+  top: 8px;
+  font:
+    800 16px/18px 'Alegreya Sans',
+    sans-serif;
+  font-variant-numeric: lining-nums;
+}
+#heroes i {
+  position: absolute;
+  inset: auto 10px 9px;
+  height: 5px;
+  border-radius: 3px;
+  background: #1d110b;
+  overflow: hidden;
+}
+#heroes u {
+  display: block;
+  height: 100%;
+}
+#heroes small {
+  position: absolute;
+  inset: auto 0 16px;
+  font-size: 13px;
+  line-height: 15px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--dim);
+}
+#heroes button:has(small) img {
+  top: 6px;
+  height: 46px;
+}
+#heroes .off img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+#toast {
+  position: absolute;
+  z-index: 3;
+  width: max-content;
+  left: 50%;
+  top: calc(var(--g) + 62px);
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #3b2417;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 9px 16px;
+  max-width: min(420px, calc(100% - 32px));
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+/* lautnya tembus pandang, jadi yang terlihat hanya pulaunya */
+#mini {
+  display: block;
+  width: var(--m);
+  height: var(--m);
+  touch-action: none;
+  cursor: crosshair;
+  pointer-events: auto;
+  filter: drop-shadow(0 3px 5px #1b0f09b0);
+}
+/* peta mini di HP setelah diketuk */
+#app #mini.besar {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  width: min(94vw, 88vh);
+  height: min(94vw, 88vh);
+  transform: translate(-50%, -50%);
+  z-index: 5;
+}
+#core {
+  display: flex;
+  justify-self: start;
+  max-width: 100%;
+}
+#core[hidden],
+#cmd[hidden],
+#bagb[hidden],
+#tip[hidden] {
+  display: none;
+}
+#core button {
+  background: var(--hud2);
+}
+#core button:hover {
+  background: var(--hud3);
+}
+#info {
+  flex: 1;
+  font-size: 15px;
+}
+/* kegiatan pekerja saat tidak ada yang dipilih. id = yang menganggur, fx = perbaiki semua bangunan */
+.jb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px;
+}
+#info .jb button {
+  display: grid;
+  grid-template-columns: 44px auto;
+  gap: 0 11px;
+  align-items: center;
+  min-height: 60px;
+  padding: 3px 18px 3px 9px;
+  text-align: left;
+  background: none;
+  border-radius: 10px;
+}
+#info .jb button:hover {
+  background: var(--hud2);
+}
+.jb :is(img, svg) {
+  grid-row: 1/3;
+  width: 44px;
+  height: 52px;
+  object-fit: contain;
+}
+.jb svg {
+  height: 34px;
+  color: var(--sun);
+}
+.jb b {
+  align-self: end;
+  font-size: 20px;
+  line-height: 22px;
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.jb span {
+  align-self: start;
+  font-size: 15.5px;
+  line-height: 19px;
+  font-weight: 700;
+  color: var(--dim);
+  white-space: nowrap;
+}
+#info .jb .id,
+#info .id {
+  background: var(--sun);
+  color: #2d1b10;
+}
+#info .jb .id:hover,
+#info .id:hover {
+  background: #ffdb70;
+}
+.jb .id span {
+  color: inherit;
+}
+/* kartu Balai Utama saat tidak ada yang dipilih: menekan kartunya mengarahkan kamera, tombol kuning menaikkan levelnya. Garis di bawahnya = HP yang berkurang atau kemajuan bangunan */
+.hl {
+  display: grid;
+  gap: 8px;
+  max-height: 46vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.hc {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+}
+.hc > [data-a^='go'] {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 56px auto;
+  gap: 0 12px;
+  align-items: center;
+  min-height: 72px;
+  padding: 4px 20px 4px 12px;
+  text-align: left;
+  background: none;
+  border-radius: var(--r);
+}
+.hc > [data-a^='go']:hover {
+  background: var(--hud2);
+}
+.hc img {
+  grid-row: 1/3;
+  width: 56px;
+  height: 60px;
+  object-fit: contain;
+}
+.hc > [data-a^='go'] b {
+  align-self: end;
+  font-size: 20px;
+  line-height: 23px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hc span {
+  align-self: start;
+  font-size: 15.5px;
+  line-height: 19px;
+  font-weight: 700;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.hc > i {
+  position: absolute;
+  inset: auto 14px 5px;
+  height: 4px;
+  border-radius: 2px;
+  background: #1d110b;
+  overflow: hidden;
+}
+.hc u {
+  display: block;
+  height: 100%;
+}
+.hc > [data-a^='uph'] {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  margin-right: 16px;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--sun);
+  color: #2d1b10;
+  overflow: hidden;
+}
+.hc > [data-a^='uph']:hover {
+  background: #ffdb70;
+}
+.hc > .poor {
+  opacity: 0.55;
+}
+.hc > [data-a^='uph'] > :not(.sy) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hc .sy {
+  display: grid;
+  place-content: center;
+  height: 100%;
+}
+.hc .sy svg {
+  width: 22px;
+  height: 22px;
+} /* di layar sentuh tidak ada tip, jadi harganya tertulis di samping tombol kuning */
+@media (hover: none) {
+  .hc > [data-a^='uph'] {
+    width: 46px;
+    height: 46px;
+    margin-left: 70px;
+    overflow: visible;
+  }
+  .hc > [data-a^='uph'] > .c {
+    inset: 0 calc(100% + 12px) 0 auto;
+    display: grid;
+    align-content: center;
+    justify-content: end;
+    gap: 1px;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: 15px;
+    line-height: 19px;
+  }
+  .hc .c em {
+    gap: 4px;
+  }
+  .hc .c svg {
+    width: 16px;
+    height: 16px;
+  }
+  .hc .c .p {
+    display: none !important;
+  }
+}
+#cmd:has(> .hl) {
+  display: block;
+  padding: 0;
+  background: none;
+}
+/* yang dipilih: gambar dan HP di kiri, keterangan dan tombolnya di kanan */
+#info > img {
+  object-fit: contain;
+  flex: none;
+}
+#info h2 {
+  font:
+    700 25px/1 'Grenze Gotisch',
+    serif;
+  margin: 0 0 4px;
+}
+#info p {
+  margin: 0;
+  color: var(--dim);
+}
+#info .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+#info .row button {
+  min-height: 44px;
+  font-size: 15px;
+  border-radius: 9px;
+}
+#info [aria-pressed='true'] {
+  background: var(--ink);
+  color: #3b2417;
+  font-weight: 800;
+}
+.q {
+  position: relative;
+  width: 48px;
+  overflow: hidden;
+}
+#info .row .q {
+  padding: 2px;
+}
+.q img {
+  width: 44px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+}
+.q u {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  background: var(--leaf);
+  width: 0;
+}
+.bar {
+  height: 9px;
+  background: #1d110b;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-top: 8px;
+  max-width: 260px;
+}
+.bar u {
+  display: block;
+  height: 100%;
+  background: var(--leaf);
+  width: 0;
+}
+#info .mend {
+  padding: 4px 14px;
+  text-align: left;
+  line-height: 1.15;
+  box-shadow: inset 0 0 0 2px var(--leaf);
+}
+.mend b {
+  display: block;
+  font-size: 17px;
+}
+.mend small {
+  font-size: 14px;
+  color: var(--dim);
+}
+.bag {
+  display: flex;
+  gap: 5px;
+}
+#core .bag button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.05;
+  color: var(--dim);
+  background: #241610;
+  border: 2px dashed var(--edge);
+  border-radius: 9px;
+}
+#core .bag button:hover {
+  border-color: var(--ink);
+}
+#core .bag .has {
+  border-style: solid;
+  background: var(--hud2);
+}
+#core .bag .lock {
+  border-color: transparent;
+}
+/* tingkat item, di pojok gambarnya */
+#core .bag button {
+  position: relative;
+}
+.pl {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--sun);
+  color: #2d1b10;
+  font:
+    800 13px/17px 'Alegreya Sans',
+    sans-serif;
+}
+.bag img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* pasukan yang dipilih bersama-sama, satu gambar per unit atau per jenis */
+.us {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+#info .us button {
+  position: relative;
+  width: 46px;
+  min-height: 0;
+  padding: 3px 3px 9px;
+  border-radius: 9px;
+}
+.us img {
+  display: block;
+  width: 100%;
+  height: 36px;
+  object-fit: contain;
+}
+.us i {
+  position: absolute;
+  inset: auto 5px 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: #1d110b;
+  overflow: hidden;
+}
+.us u {
+  display: block;
+  height: 100%;
+}
+.us em {
+  position: absolute;
+  right: 0;
+  top: 0;
+  min-width: 20px;
+  padding: 0 4px;
+  border-radius: 0 9px;
+  background: #1d110b;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 800;
+  font-variant-numeric: lining-nums;
+}
+/* kartu perintah */
+#cmd button {
+  position: relative;
+}
+#cmd > button {
+  background: var(--hud2);
+  border-radius: 10px;
+}
+#cmd > button:hover {
+  background: var(--hud3);
+}
+#cmd > button.on {
+  background: var(--sun);
+  color: #2d1b10;
+}
+#cmd > button.on .c {
+  color: var(--ink);
+}
+#cmd > button > img {
+  display: block;
+  object-fit: contain;
+}
+#cmd > button > b {
+  font-weight: 800;
+}
+#cmd > button > span {
+  color: var(--dim);
+}
+#cmd .c {
+  display: flex;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: lining-nums;
+}
+#cmd .c em {
+  font-style: normal;
+  display: flex;
+  align-items: center;
+}
+#cmd .c em.no {
+  color: #ff9d80;
+}
+#cmd kbd {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  font:
+    800 13px/17px 'Alegreya Sans',
+    sans-serif;
+  background: var(--hud);
+  color: var(--ink);
+  border-radius: 4px;
+  width: 17px;
+  text-align: center;
+}
+#cmd kbd:empty,
+#cmd > button > :is(.sy, .bd) {
+  display: none;
+}
+#cmd .sk {
+  width: min(340px, 34vw);
+  display: grid;
+  gap: 8px;
+  padding: 4px 8px;
+  line-height: 1.25;
+  font-size: 15px;
+}
+#cmd .sk p {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  align-items: baseline;
+  margin: 0;
+}
+#cmd .sk b {
+  font-size: 17px;
+}
+#cmd .sk em {
+  font-style: normal;
+  color: #ffe07a;
+}
+#cmd .sk span {
+  grid-column: 1/-1;
+  color: var(--dim);
+}
+/* keterangan kartu di bawah kursor, melayang di atas kartunya */
+#tip {
+  position: absolute;
+  right: var(--g);
+  bottom: 0;
+  width: 330px;
+  max-width: calc(100% - 2 * var(--g));
+  padding: 10px 14px 12px;
+  background: #22140c;
+  border-radius: var(--r);
+  pointer-events: none;
+  z-index: 2;
+  line-height: 1.3;
+}
+#tip h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+#tip kbd {
+  min-width: 20px;
+  font:
+    800 14px/20px 'Alegreya Sans',
+    sans-serif;
+  text-align: center;
+  border-radius: 4px;
+  background: var(--hud2);
+}
+#tip p {
+  margin: 3px 0 0;
+  color: var(--dim);
+  font-size: 15px;
+}
+#tip .c {
+  display: flex;
+  gap: 14px;
+  margin-top: 3px;
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+}
+#tip .c:empty {
+  display: none;
+}
+#tip .c em {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-style: normal;
+}
+#tip .c .no {
+  color: #ff9d80;
+}
+#tip .c svg {
+  width: 18px;
+  height: 18px;
+}
+/* selain HP tegak: kartu perintah berupa kotak gambar dengan nama dan harganya, empat per baris, lima di layar lebar. Penjelasannya ada di tip */
+@media (min-width: 601px) {
+  #cmd {
+    display: grid;
+    grid-auto-flow: column;
+    /* kartunya sedikit: lebih lebar, supaya namanya muat */
+    grid-auto-columns: max(var(--cx), 96px);
+    gap: 6px;
+    padding: 8px;
+  }
+  #cmd:has(> :nth-child(5)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, var(--cx));
+  }
+  #cmd:has(> .sk) {
+    display: block;
+  }
+  #cmd > button {
+    display: block;
+    width: auto;
+    height: calc(var(--cy) + 18px);
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  #cmd > button > img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: calc(100% - 37px);
+    padding: 3px 2px 0;
+  }
+  #cmd > button > b {
+    position: absolute;
+    inset: auto 1px 19px;
+    font-size: 14px;
+    line-height: 18px;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+  #cmd > button > span:not(.c):not(.lk) {
+    display: none;
+  }
+  #cmd > .poor > img {
+    opacity: 0.6;
+  }
+  #cmd > button:has(.lk) > img {
+    opacity: 0.4;
+    filter: grayscale(1);
+  }
+  #cmd > button > :is(.c, .lk) {
+    position: absolute;
+    inset: auto 0 0;
+    height: 19px;
+    gap: 0 7px;
+    align-items: center;
+    background: #241610;
+    font-size: 14.5px;
+    line-height: 19px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #cmd > button > .lk {
+    padding: 0 3px;
+    font-size: 13px;
+    text-align: center;
+    text-overflow: ellipsis;
+  }
+  #cmd > button:has(.lk) > .c,
+  #cmd > button > .c:empty,
+  #cmd > button .c .p {
+    display: none;
+  }
+  #cmd > button .c em {
+    gap: 1px;
+  }
+  #cmd > button .c svg {
+    width: 12px;
+    height: 12px;
+  }
+  #cmd > button:has(.c em + em) > .c {
+    gap: 0 5px;
+    font-size: 14px;
+    letter-spacing: -0.2px;
+  }
+  #cmd > button > .sy {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    display: grid;
+    place-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    background: var(--hud);
+    color: var(--sun);
+  }
+  #cmd .sy svg {
+    width: 14px;
+    height: 14px;
+  }
+  #cmd > button > .bd {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    display: block;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--hud);
+    color: var(--ink);
+    font-style: normal;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 800;
+    text-align: center;
+  }
+  #core:not(:has(.jb)) {
+    width: fit-content;
+    min-width: min(100%, 440px);
+    max-width: min(100%, 690px);
+  }
+  #info:has(> img) {
+    position: relative;
+    min-height: calc(var(--pw) * 0.8 + 48px);
+    max-height: 42vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
+    padding: 12px 16px 12px calc(var(--pw) + 30px);
+  }
+  #info > img {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    width: var(--pw);
+    height: calc(var(--pw) * 0.8);
+  }
+  #info > div > .hp {
+    position: absolute;
+    left: 14px;
+    top: calc(var(--pw) * 0.8 + 16px);
+    width: var(--pw);
+    margin: 0;
+  }
+  #bagb {
+    flex: none;
+    padding: 10px 14px 12px 0;
+  }
+  #bagb h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    line-height: 18px;
+    text-align: center;
+    color: var(--dim);
+  }
+  #bagb .bag {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+}
+@media (min-width: 601px) and (hover: hover) {
+  #info .row button {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+  #info .mend {
+    min-height: 40px;
+    padding: 2px 12px;
+  }
+}
+@media (min-width: 1241px) {
+  #cmd:has(> :nth-child(9)) {
+    grid-template-columns: repeat(5, var(--cx));
+  }
+}
+/* layar besar: semua panel diperbesar, tulisan di peta mengikuti (skala di label.ts) */
+@media (min-width: 1680px) and (min-height: 860px) {
+  dialog,
+  #app > :is(header, footer, #heroes, #toast, #tip) {
+    zoom: 1.2;
+  }
+}
+@media (min-width: 2300px) and (min-height: 1200px) {
+  dialog,
+  #app > :is(header, footer, #heroes, #toast, #tip) {
+    zoom: 1.5;
+  }
+}
+@media (max-width: 1400px) {
+  #clk {
+    gap: 18px;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  #clk b {
+    font-size: 19px;
+    margin-left: 7px;
+  }
+  #dots {
+    max-width: 107px;
+  }
+}
+@media (max-width: 1300px) {
+  #v-raid i {
+    display: none;
+  }
+}
+@media (min-width: 601px) and (max-width: 1240px) {
+  #cmd > button > b {
+    font-size: 13.5px;
+    letter-spacing: -0.2px;
+  }
+}
+@media (max-width: 1240px) {
+  :root {
+    --g: 16px;
+  }
+  #res {
+    padding: 0 16px;
+  }
+  #res b {
+    font-size: 17px;
+  }
+  #res div {
+    gap: 7px;
+  }
+}
+@media (min-width: 601px) and (max-height: 700px) {
+  :root {
+    --g: 16px;
+    --pw: 96px;
+  }
+  #heroes {
+    top: calc(43% - var(--up) / 2);
+    gap: 8px;
+  }
+  #heroes button {
+    height: 74px;
+  }
+  #heroes img {
+    height: 48px;
+    top: 7px;
+  }
+  #heroes button:has(small) img {
+    height: 38px;
+  }
+}
+/* layar sedang dan HP: peta mini naik ke atas panel, waktu dan raid di baris kedua */
+@media (max-width: 1000px) {
+  :root {
+    --g: 12px;
+    --r: 12px;
+    --m: clamp(104px, 17vh, 150px);
+    --pw: 88px;
+    --cx: 78px;
+  }
+  #app > header {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  #clk {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-self: center;
+    min-height: 38px;
+    border-radius: 10px;
+  }
+  #v-raid i {
+    display: inline;
+  }
+  #ctl {
+    gap: 8px;
+  }
+  #toast {
+    top: calc(var(--g) + 108px);
+  }
+  #app > footer {
+    grid-template-columns: minmax(0, 1fr) minmax(max(0px, var(--nw) - var(--g)), auto);
+    gap: 8px;
+  }
+  #mini {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 10px);
+  }
+  .jb {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #info .jb button {
+    flex: none;
+  }
+  .jb [data-a='fixall'] {
+    order: -1;
+  }
+}
+@media (min-width: 601px) and (max-width: 1000px) and (max-height: 560px) {
+  :root {
+    --m: clamp(72px, 12vw, 96px);
+    --cy: 52px;
+  }
+  #cmd .sk {
+    width: min(320px, 42vw);
+    gap: 4px;
+    font-size: 14px;
+  }
+  #cmd:has(> :nth-child(9)) {
+    grid-template-columns: repeat(5, 74px);
+    gap: 4px;
+    padding: 6px;
+  }
+  #cmd > button > b {
+    font-size: 13.5px;
+  }
+  #cmd > button:has(.c em + em) > .c {
+    gap: 0 3px;
+    font-size: 13.5px;
+  }
+  /* yang dipilih: gambar dan namanya sebaris, tombolnya selebar panel */
+  #info:has(> img) {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 0 10px;
+    min-height: 0;
+    padding: 8px 10px;
+  }
+  #info > img {
+    position: static;
+    grid-row: 1 / span 4;
+    align-self: center;
+    width: 44px;
+    height: 44px;
+  }
+  #info > img + div {
+    display: contents;
+  }
+  #info > img + div > * {
+    grid-column: 2;
+  }
+  #info > div > .hp {
+    position: relative;
+    left: 0;
+    top: 0;
+    width: auto;
+    max-width: 180px;
+  }
+  #info h2 {
+    font-size: 21px;
+    margin: 0;
+  }
+  #info .st {
+    display: none;
+  }
+  #info .row {
+    grid-column: 1 / -1;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  #info .row > button {
+    min-height: 40px;
+    padding: 0 9px;
+    font-size: 14.5px;
+  }
+  #info .row > .ld {
+    gap: 3px;
+    padding-left: 5px;
+  }
+  #bagb {
+    padding: 8px 10px 8px 0;
+  }
+  #bagb h3 {
+    display: none;
+  }
+  #mini {
+    position: fixed;
+    left: var(--g);
+    top: 68px;
+    bottom: auto;
+  }
+  #heroes {
+    grid-auto-flow: column;
+    top: 108px;
+    transform: none;
+  }
+  #info:has(> img) {
+    max-height: 52vh;
+  }
+  body:has(> #nl-badge-frame) #heroes {
+    right: calc(var(--g) + 378px);
+    gap: 5px;
+  }
+  body:has(> #nl-badge-frame) #heroes button {
+    width: 58px;
+  }
+  body:has(> #nl-badge-frame) #heroes img {
+    right: 3px;
+  }
+}
+@media (max-width: 600px) {
+  :root {
+    --g: 8px;
+    --m: 108px;
+  }
+  #app > header {
+    gap: 6px;
+  }
+  #res {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 1px 12px;
+    padding: 4px 11px;
+  }
+  #res div {
+    gap: 6px;
+  }
+  #res svg {
+    width: 18px;
+    height: 18px;
+  }
+  #res b {
+    font-size: 16px;
+    line-height: 20px;
+  }
+  #ctl {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #ctl > button {
+    min-width: 44px;
+    height: 48px;
+  }
+  #d-side summary {
+    padding: 0 10px;
+  }
+  #d-side summary::after {
+    display: none;
+  }
+  #dots {
+    gap: 4px;
+    max-width: 52px;
+  }
+  #dots i {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+  }
+  #clk {
+    justify-self: start;
+    min-height: 34px;
+    gap: 12px;
+    padding: 0 12px;
+    font-size: 14.5px;
+  }
+  #clk b {
+    font-size: 17px;
+    margin-left: 5px;
+  }
+  #toast {
+    top: 104px;
+  }
+  #app:has(#heroes > button) > #toast {
+    left: var(--g);
+    transform: none;
+    max-width: calc(100% - 2 * var(--g) - 68px);
+  }
+  #heroes {
+    top: 104px;
+    transform: none;
+    gap: 7px;
+  }
+  #heroes button {
+    width: 60px;
+    height: 66px;
+  }
+  #heroes img {
+    right: 5px;
+    top: 7px;
+    width: 44px;
+    height: 42px;
+  }
+  #heroes kbd {
+    left: 7px;
+    top: 6px;
+    font-size: 14px;
+  }
+  #heroes i {
+    inset: auto 8px 7px;
+  }
+  #heroes small {
+    bottom: 12px;
+    font-size: 12px;
+  }
+  #heroes button:has(small) img {
+    top: 4px;
+    height: 34px;
+  }
+  #app > footer {
+    grid-template-columns: minmax(0, 1fr);
+    bottom: max(var(--g), var(--nb));
+  }
+  #core,
+  #cmd {
+    justify-self: stretch;
+  }
+  #cmd {
+    margin-bottom: 0;
+  }
+  .jb {
+    gap: 0;
+    padding: 5px;
+  }
+  #info .jb button {
+    grid-template-columns: 32px auto;
+    gap: 0 7px;
+    min-height: 50px;
+    padding: 2px 9px 2px 5px;
+  }
+  .jb :is(img, svg) {
+    width: 32px;
+    height: 42px;
+  }
+  .jb svg {
+    height: 28px;
+  }
+  .jb b {
+    font-size: 18px;
+    line-height: 20px;
+  }
+  .jb span {
+    font-size: 13.5px;
+    line-height: 16px;
+  }
+  #cmd:has(> .hl) {
+    width: 100%;
+  }
+  .hc,
+  .hc > [data-a^='go'] {
+    min-height: 60px;
+  }
+  .hc img {
+    height: 50px;
+  }
+  #info:has(> img) {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 0 11px;
+    padding: 10px 12px;
+  }
+  #info > img {
+    grid-row: 1 / span 5;
+    align-self: center;
+    width: 58px;
+    height: 58px;
+  }
+  #info > img + div {
+    display: contents;
+  }
+  #info > img + div > * {
+    grid-column: 2;
+  }
+  #info h2 {
+    font-size: 23px;
+  }
+  #info .st {
+    display: none;
+  }
+  #info .row {
+    grid-column: 1/-1;
+    gap: 5px;
+  }
+  #info .row > button {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  #info .row > .ld {
+    gap: 3px;
+    padding-left: 5px;
+  }
+  #info .ld svg {
+    width: 18px;
+    height: 18px;
+  }
+  #cmd {
+    display: flex;
+    gap: 5px;
+    padding: 7px;
+  }
+  #cmd > button {
+    flex: 1 1 0;
+    max-width: 130px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
+    padding: 4px 2px 5px;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+  }
+  #cmd > button > img {
+    width: 100%;
+    height: 42px;
+    margin-bottom: 2px;
+  }
+  #cmd > button > b {
+    font-size: 14px;
+  }
+  #cmd .c {
+    flex-wrap: wrap;
+    gap: 0 5px;
+    margin-top: auto;
+  }
+  #cmd .c em {
+    gap: 2px;
+  }
+  #cmd .c svg {
+    width: 13px;
+    height: 13px;
+  }
+  #cmd kbd {
+    display: none;
+  }
+  #cmd > .poor > img {
+    opacity: 0.55;
+  }
+  #cmd .sk {
+    width: 100%;
+  }
+  #cmd:has(> :nth-child(5)) > button > b {
+    font-size: 13.5px;
+  }
+  #cmd:has(> :nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #cmd:has(> :nth-child(6)) > button {
+    max-width: none;
+  }
+  #cmd:has(> :nth-child(6)) > button > img {
+    height: 32px;
+  }
+  #cmd:has(> :nth-child(6)) > button > span:not(.c):not(.lk) {
+    display: none;
+  }
+  #cmd:has(> :nth-child(9)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #cmd:has(> :nth-child(9)) > button {
+    padding: 3px 0 4px;
+  }
+  #cmd:has(> :nth-child(9)) > button > img {
+    height: 30px;
+  }
+  #cmd:has(> :nth-child(9)) > button > b {
+    font-size: 13px;
+    letter-spacing: -0.35px;
+  }
+  @media (max-height: 720px) {
+    :root {
+      --m: 84px;
+    }
+    #heroes {
+      grid-auto-flow: column;
+      gap: 5px;
+    }
+    #heroes button {
+      width: 52px;
+      height: 49px;
+    }
+    #heroes img {
+      right: 3px;
+      top: 3px;
+      width: 38px;
+      height: 34px;
+    }
+    #heroes kbd {
+      left: 5px;
+      top: 4px;
+    }
+    #heroes i {
+      inset: auto 6px 5px;
+      height: 4px;
+    }
+    #heroes small {
+      bottom: 9px;
+      line-height: 12px;
+    }
+    #heroes button:has(small) img {
+      top: 2px;
+      height: 27px;
+    }
+    #info .row > button {
+      min-height: 42px;
+    }
+  }
+  #data tbody th {
+    width: 104px;
+  }
+  #data table {
+    min-width: 500px;
+  }
+  #data dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  #data dd {
+    margin-bottom: 6px;
+  }
+}

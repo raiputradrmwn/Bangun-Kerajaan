@@ -1,0 +1,7 @@
+// Menyiapkan dua versi supaya bisa dibandingkan dengan samakan.mjs meski jumlah modelnya berbeda. Three.js memakai Math.random untuk nomor benda 3D; di salinan ini nomornya diambil dari acakan lain, jadi tidak menggeser acakan permainan.
+// Pakai: node setara.mjs <lama.html> <baru.html> <folder hasil>   (dijalankan dari folder sumber)
+import fs from 'node:fs';import path from 'node:path';const[,,lama,baru,out]=process.argv;fs.mkdirSync(out,{recursive:true});
+const L='(()=>{let q=99;window.__nomor=()=>{q=q+0x6D2B79F5|0;let x=Math.imul(q^q>>>15,1|q);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}})();',N=[/4294967295\*Math\.random\(\)/g,/Math\.random\(\)\*(4294967295|0xffffffff)/gi];
+const ganti=s=>{let n=0;for(const r of N)s=s.replace(r,()=>(n++,'4294967295*window.__nomor()'));if(n!==4)throw new Error('kode nomor three.js ditemukan '+n+' kali, seharusnya 4');return s};
+let a=fs.readFileSync(lama,'utf8');const t=ganti(fs.readFileSync('node_modules/three/build/three.min.js','utf8'));a=a.replace(/<script[^>]*three\.min\.js"[^>]*><\/script>/,()=>`<script>${L}${t.replace(/<\/script/gi,'<\\/script')}</script>`);if(!a.includes('__nomor'))throw new Error('three.js tidak ditemukan di versi lama');fs.writeFileSync(path.join(out,'lama.html'),a);
+let b=fs.readFileSync(baru,'utf8');b=ganti(b).replace('<head>',()=>`<head><script>${L}</script>`);fs.writeFileSync(path.join(out,'baru.html'),b);console.log('siap',out);

@@ -1,0 +1,9 @@
+// Memotret hal yang jarang muncul: naga dan wyvern terbang (sayapnya dicerminkan), kapal jatuh, bayangan bangunan yang mau dipasang, dan pasukan latihan musuh.
+// Pakai: node khusus.mjs <html> <folder hasil>
+import {buka} from './peramban.mjs';import fs from 'node:fs';import path from 'node:path';const[,,file,out]=process.argv;fs.mkdirSync(out,{recursive:true});
+const{halaman,tutup}=await buka({jam:true}),MULAI=`document.querySelectorAll('dialog[open]').forEach(d=>d.close());rts.leaveHome();__benih(777);rts.load(null,{map:'besar',slot:0,bots:[[3,1,null,null,null,null,0,0,null,0,1,'Bot','']],me:[0,0,'Kamu']});rts.S.gold=rts.S.wood=99999;window.__lihat=(x,z,d)=>{const e=rts.eye;e.x=e.tx=x;e.z=e.tz=z;e.d=e.td=d};`,H='rts.HALL[0]',V='rts.HALL[1]';
+const A={terbang:`['dragon','wyvern','airship','warship','bomber'].forEach((t,i)=>rts.addUnit(t,${H}-5+i*4.2,${V}+9));__lihat(${H}+3,${V}+8,20);__maju(400);`,
+ jatuh:`window.__k=['airship','warship','bomber'].map((t,i)=>rts.addUnit(t,${H}-2+i*4.5,${V}+9));__lihat(${H}+3,${V}+8,20);__maju(300);__k.forEach(u=>rts.perish(u));__maju(230);`,
+ pasang:`rts.select(rts.units.filter(u=>u.type==='worker'&&!u.foe));__lihat(${H}+3,${V}+5,24);__maju(100);rts.act('b:rax');__maju(200);`,
+ latihan:`['soldier','archer','mage','priest','knight'].forEach((t,i)=>{rts.enlist(rts.addUnit(t,${H}-2+i*1.6,${V}+8),1);rts.addUnit(t,${H}-2+i*1.6,${V}+10.5)});__lihat(${H}+2,${V}+8.5,13);__maju(60);`};
+try{await Promise.all(Object.entries(A).map(async([n,s])=>{const p=await halaman(file);try{await p.ev('__maju(2000);'+MULAI+s+'1');if(n==='pasang'){await p.cmd('Input.dispatchMouseEvent',{type:'mouseMoved',x:950,y:500});await p.ev('__maju(200);1')}console.log(n,await p.ev('JSON.stringify({unit:rts.units.length,panggilan:rts.R.info.render.calls})'),p.errs.slice(0,3))}catch(e){console.log(n,'GAGAL',e.message.slice(0,300))}await p.foto(path.join(out,n+'.png'))}))}finally{await tutup()}
