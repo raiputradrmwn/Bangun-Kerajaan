@@ -140,9 +140,11 @@ const visuals = dt => {
     w.m.children[0].material.opacity = 0.26 * f;
     w.m.children[1].material.opacity = 0.9 * f;
   }
+  let adaP = false;
   for (let i = 0; i < PN; i++) {
     const p = parts[i];
     if (p.l <= 0) continue;
+    adaP = true;
     p.l -= dt * (p.g < 0 ? 0.45 : 1.3);
     if (p.l <= 0) {
       PM.setMatrixAt(i, ZERO);
@@ -158,7 +160,7 @@ const visuals = dt => {
     D.updateMatrix();
     PM.setMatrixAt(i, D.matrix);
   }
-  PM.instanceMatrix.needsUpdate = true;
+  if (adaP) PM.instanceMatrix.needsUpdate = true;
   for (let i = 0; i < Math.max(rings.length, kini.sel.length); i++) {
     const e = kini.sel[i];
     let r = rings[i];
