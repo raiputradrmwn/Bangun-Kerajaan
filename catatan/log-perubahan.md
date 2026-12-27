@@ -201,7 +201,33 @@ Audit: permainan tiruan di Peta raya dan Peta 12 pemain diperiksa tiap 2 detik (
 - Versi sambungan naik ke 7. Semua pemain harus memakai versi yang sama. Kalau berbeda, game memberi tahu.
 - Pemeriksa "menyerang sekutu" di `malam.mjs` sebelumnya tidak bekerja, sekarang sudah dibetulkan.
 
-Peluang bertahan tiap malam di Peta benua dengan 12 kerajaan masih dihitung.
+**Peluang bertahan tiap malam**, di Peta benua dengan 12 kerajaan. Pemainnya tiruan, versi main 0c3f694, 6 permainan untuk tiap tingkat dan gaya, jadi 36 permainan. Semuanya selesai, tidak ada yang kehabisan waktu. Angkanya jumlah permainan yang masih bertahan setelah malam itu.
+
+| Tingkat | Gaya main | Malam 1 sampai 7 | Malam 8 | Malam 9 | Malam 10 |
+|---|---|---|---|---|---|
+| Santai | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Santai | santai | 6 dari 6 | 6 dari 6 | 6 dari 6 | 5 dari 6 |
+| Normal | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Normal | santai | 6 dari 6 | 5 dari 6 | 4 dari 6 | 0 dari 6 |
+| Sulit | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Sulit | santai | 6 dari 6 | 5 dari 6 | 2 dari 6 | 0 dari 6 |
+
+- Gaya biasa mengurus kota terus-menerus: menempa, meneliti, dan membebaskan hero. Gaya santai jauh lebih jarang bertindak, bangunannya sedikit, Balainya berhenti di level 2, dan heronya cuma satu.
+- Santai dan Normal sesuai sasaran. Sulit belum menantang untuk gaya biasa: di 5 dari 6 permainan HP Balai masih penuh setelah malam ke-10.
+- Enam permainan masih sedikit. Selisih satu atau dua permainan bisa kebetulan, dan pemain sungguhan bisa berbeda dari pemain tiruan.
+- Di satu permainan Santai, Balai jatuh pada detik yang sama dengan datangnya fajar ke-10. Game mencatat menang lalu kalah. Di tabel ini dihitung kalah.
+- `peluang.py` menulis penyebut 5, bukan 6, di malam ke-10 pada beberapa baris, karena permainannya kadang berhenti sebelum fajar ke-10 sempat dicatat. Tabel ini memakai hasil akhir tiap permainan.
+
+**Normal, versi main dibanding pull request nomor 7** (regu hero dan Pos Jaga, belum digabung), 12 permainan untuk tiap versi, juga selesai semua:
+
+| Versi | Gaya main | Malam 8 | Malam 9 | Malam 10 |
+|---|---|---|---|---|
+| Main | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Nomor 7 | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Main | santai | 5 dari 6 | 4 dari 6 | 0 dari 6 |
+| Nomor 7 | santai | 5 dari 6 | 5 dari 6 | 1 dari 6 |
+
+Tidak terlihat jadi lebih lemah. Selisihnya terlalu kecil untuk disebut lebih kuat.
 
 ## 23. Peta acak, siang yang lebih seru, dan tampilan baru (27 Desember 2026)
 
@@ -224,9 +250,20 @@ Yang dites: `siang.mjs`, `petaacak.mjs`, `lipat.mjs`, `temanmalam.mjs`, `savelam
 - **Zoom dua kali lebih jauh**, dari 115 ke 230. Di jarak terjauh dengan 12 kerajaan: laptop 122 gambar per detik, tiruan HP lambat 42.
 - Tulisan "0/5 pekerja" di tambang kosong tidak muncul kalau dilihat dari jauh.
 
+## 25. Mengurangi patah-patah
+- Pencarian pohon, letak bangunan bot, dan tidurnya sarang monster dihitung lebih cepat. Hasil permainannya sama persis sampai detik 200 (`samahasil.mjs`)
+- Tempat datang wave dihitung sedikit demi sedikit, tidak semua kerajaan sekaligus
+- Waktu yang tertinggal dikejar sekitar 12 milidetik per gambar, paling banyak satu detik
+- Kualitas otomatis juga turun kalau lebih dari 5% gambarnya lebih lama dari 33 milidetik
+- Di atas jarak 120: tanaman kecil dan batu tidak digambar, pohon lebih sederhana, pohon dan pasukan tanpa bayangan
+- Layar rapat dibatasi 4,2 juta piksel, dan geometri peta lama dilepas
+- Langkah hitungan terburuk (12 kerajaan, malam 2): 155,8 menjadi 70,9 milidetik. Langkah di atas 12 milidetik: 25 menjadi 16 dari 7950. Targetnya nol, jadi belum tercapai
+
+Belum terbukti: kelancaran gambar (fps, jeda99) di laptop dan HP asli, zoom 230, memori 30 menit, dan `temanmalam.mjs` (teman gagal masuk room di alat uji, versi lama juga begitu)
+
 ## 26. Pasukan mendatangi bangunan yang diserang (26 Desember 2026)
 
-Hanya mode Bertahan Malam. Nomor 25 dipakai cabang `fix/patah-patah`.
+Hanya mode Bertahan Malam.
 
 - Pasukan yang sedang bebas dalam 45 petak datang ke bangunan yang dipukul, juga yang pernah diperintah pemain dan pengikut hero yang heronya tidak sedang menjalankan perintah. Dulu mereka berdiri saja.
 - Kalau penyerang terakhirnya mati, terbang, atau tidak bisa dicapai, mereka melawan musuh terdekat di sekitar bangunan itu. Lawan dikejar paling jauh 16 petak dari bangunan.
@@ -245,9 +282,32 @@ Belum beres: kerusakan Balai untuk pengikut hero tidak turun. Angkanya sangat be
 
 Alat baru: `diam.mjs` (pasukan yang diam) dan `bela.mjs` (datang, pulang, dan tidak mengganggu perintah). `temanmalam.mjs` punya `BK_TANPA_GAMBAR=1` untuk komputer tanpa kartu grafis.
 
+## 27. Beban yang sama di semua browser
+- Tulisan di atas peta digambar sekali ke kanvas kecil lalu ditempel. Sebelumnya semua huruf dan garis tepinya ditulis ulang tiap gambar
+- Tulisan dan bar di panel hanya diubah kalau isinya berubah. Chrome melewati tulisan yang sama dengan sendirinya, browser lain belum tentu
+- Tanah dan wilayah di peta mini disimpan di kanvas sendiri, jadi tidak digambar ulang tiap kali
+- Kualitas otomatis juga turun kalau ada jeda panjang. Sebelumnya jeda di atas setengah detik justru membatalkan penilaiannya, jadi kualitasnya tidak pernah turun
+- Setting > Gambar > "Tampilkan angka kelancaran": gambar per detik, jeda terlama 10 detik terakhir, lama hitungan, kualitas, browser, dan ukuran layar
+- Alat baru: `beban.mjs` (menghitung kerja per gambar) dan `patah.mjs` (kualitas otomatis dengan jam buatan). `temanmalam.mjs` bisa dijalankan dengan `BK_TANPA_GAMBAR=1`
+
+Per gambar di layar laptop (12 kerajaan, malam 10, Chrome tanpa kartu grafis): tulis huruf 133 menjadi 0, ukur huruf 42 menjadi 0. Per detik: tulisan panel yang ditulis ulang padahal sama 44 menjadi 0, kotak wilayah 484 menjadi 95
+
+Belum terbukti: Firefox, Zen, Safari, Edge, dan HP asli. Hitungan di atas dari Chrome
+
+## Yang sudah dites
+- Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
+- Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error
+- Menang, kalah, enam wave raid, tiga level Balai, dan memindahkan bangunan yang dikelilingi tembok
+- Main bersama teman lewat sambungan tiruan di laptop, termasuk tembok, item, dan tombol baru
+- 36 layar tanpa error, dan `index.html` terbuka langsung dari folder
+
+## Yang belum dites
+- HP asli
+- Main bersama teman lewat internet
+
 ## 28. Regu hero, Pos Jaga, dan pasukan dibagi ke semua arah wave (26 Desember 2026)
 
-Hanya mode Bertahan Malam dan hanya untuk pemain. Bot tetap memakai cara lama. Nomor 27 dipakai cabang `fix/semua-browser`.
+Hanya mode Bertahan Malam dan hanya untuk pemain. Bot tetap memakai cara lama.
 
 - Regu: jumlah pasukan yang dibawa hero dipilih di kartunya atau di tab Pasukan (0, 4, 8, 12, Semua). Yang gugur diganti dari pasukan bebas. Kalau heronya gugur, regunya jadi cadangan dan kembali saat ia bangkit.
 - Pos Jaga: ditaruh di peta (paling banyak 6), atau di Barak dan Menara lewat kartunya. Hero boleh menetap di pos beserta regunya. Paling banyak 60% pasukan yang menetap.
@@ -270,36 +330,11 @@ Malam ke-7 di kota buatan, 26 pasukan, 8 benih, rata-rata sebelum dan sesudah (`
 
 Alat baru: `arah.mjs` (wave dari 1 sampai 3 arah) dan `regu.mjs` (regu, pos, hero gugur, simpan, panel HP). `temanmalam.mjs` juga memeriksa perintah regu dan pos dari teman.
 
-## Yang sudah dites
-- Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
-- Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error
-- Menang, kalah, enam wave raid, tiga level Balai, dan memindahkan bangunan yang dikelilingi tembok
-- Main bersama teman lewat sambungan tiruan di laptop, termasuk tembok, item, dan tombol baru
-- 36 layar tanpa error, dan `index.html` terbuka langsung dari folder
+## 29. Sisa pemeriksaan (27 Desember 2026)
 
-## Yang belum dites
-- HP asli
-- Main bersama teman lewat internet
+- **Menggeser Dermaga.** Kalau perintah geser datang tanpa arah yang benar, misalnya dari teman, titiannya bisa tidak menghadap air. Terjadi di 1 dari 3 kota yang dicoba. Sekarang arahnya selalu dihitung ulang dari letak air, dan lolos di 5 dari 5 kota (benih 1, 3, 5, dan 7 di peta besar, benih 8 di Peta benua).
+- `geserdermaga.mjs` membuat kota di dekat air, membangun Dermaga, menggesernya, lalu memeriksa biaya, petak lama, nelayan, makanan, penolakan di tengah kota, dan simpan lanjut.
+- **HP miring 812x375, Perang Kerajaan.** Harga di kartu Balai Utama terlihat utuh di level 1, 2, dan 3. Diperiksa di Chrome tiruan, bukan HP asli, dan tidak ada yang diubah.
+- **Bingkai panel** belum bisa dibuktikan beres. Firefox dan WebKit tidak ada di server, jadi 0e08580 dan 0c3f694 belum dibandingkan di sana.
+- `peluang.sh` bisa memakai `PAR=2` untuk 2 permainan sekaligus, dan bisa dilanjutkan kalau berhenti di tengah. `GAMBAR=0` di `malam.mjs` mematikan gambar WebGL supaya cepat di komputer tanpa kartu grafis.
 
-## 25. Mengurangi patah-patah
-- Pencarian pohon, letak bangunan bot, dan tidurnya sarang monster dihitung lebih cepat. Hasil permainannya sama persis sampai detik 200 (`samahasil.mjs`)
-- Tempat datang wave dihitung sedikit demi sedikit, tidak semua kerajaan sekaligus
-- Waktu yang tertinggal dikejar sekitar 12 milidetik per gambar, paling banyak satu detik
-- Kualitas otomatis juga turun kalau lebih dari 5% gambarnya lebih lama dari 33 milidetik
-- Di atas jarak 120: tanaman kecil dan batu tidak digambar, pohon lebih sederhana, pohon dan pasukan tanpa bayangan
-- Layar rapat dibatasi 4,2 juta piksel, dan geometri peta lama dilepas
-- Langkah hitungan terburuk (12 kerajaan, malam 2): 155,8 menjadi 70,9 milidetik. Langkah di atas 12 milidetik: 25 menjadi 16 dari 7950. Targetnya nol, jadi belum tercapai
-
-Belum terbukti: kelancaran gambar (fps, jeda99) di laptop dan HP asli, zoom 230, memori 30 menit, dan `temanmalam.mjs` (teman gagal masuk room di alat uji, versi lama juga begitu)
-
-## 27. Beban yang sama di semua browser
-- Tulisan di atas peta digambar sekali ke kanvas kecil lalu ditempel. Sebelumnya semua huruf dan garis tepinya ditulis ulang tiap gambar
-- Tulisan dan bar di panel hanya diubah kalau isinya berubah. Chrome melewati tulisan yang sama dengan sendirinya, browser lain belum tentu
-- Tanah dan wilayah di peta mini disimpan di kanvas sendiri, jadi tidak digambar ulang tiap kali
-- Kualitas otomatis juga turun kalau ada jeda panjang. Sebelumnya jeda di atas setengah detik justru membatalkan penilaiannya, jadi kualitasnya tidak pernah turun
-- Setting > Gambar > "Tampilkan angka kelancaran": gambar per detik, jeda terlama 10 detik terakhir, lama hitungan, kualitas, browser, dan ukuran layar
-- Alat baru: `beban.mjs` (menghitung kerja per gambar) dan `patah.mjs` (kualitas otomatis dengan jam buatan). `temanmalam.mjs` bisa dijalankan dengan `BK_TANPA_GAMBAR=1`
-
-Per gambar di layar laptop (12 kerajaan, malam 10, Chrome tanpa kartu grafis): tulis huruf 133 menjadi 0, ukur huruf 42 menjadi 0. Per detik: tulisan panel yang ditulis ulang padahal sama 44 menjadi 0, kotak wilayah 484 menjadi 95
-
-Belum terbukti: Firefox, Zen, Safari, Edge, dan HP asli. Hitungan di atas dari Chrome
