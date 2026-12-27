@@ -294,17 +294,6 @@ Per gambar di layar laptop (12 kerajaan, malam 10, Chrome tanpa kartu grafis): t
 
 Belum terbukti: Firefox, Zen, Safari, Edge, dan HP asli. Hitungan di atas dari Chrome
 
-## Yang sudah dites
-- Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
-- Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error
-- Menang, kalah, enam wave raid, tiga level Balai, dan memindahkan bangunan yang dikelilingi tembok
-- Main bersama teman lewat sambungan tiruan di laptop, termasuk tembok, item, dan tombol baru
-- 36 layar tanpa error, dan `index.html` terbuka langsung dari folder
-
-## Yang belum dites
-- HP asli
-- Main bersama teman lewat internet
-
 ## 28. Regu hero, Pos Jaga, dan pasukan dibagi ke semua arah wave (26 Desember 2026)
 
 Hanya mode Bertahan Malam dan hanya untuk pemain. Bot tetap memakai cara lama.
@@ -338,3 +327,13 @@ Alat baru: `arah.mjs` (wave dari 1 sampai 3 arah) dan `regu.mjs` (regu, pos, her
 - **Bingkai panel** belum bisa dibuktikan beres. Firefox dan WebKit tidak ada di server, jadi 0e08580 dan 0c3f694 belum dibandingkan di sana.
 - `peluang.sh` bisa memakai `PAR=2` untuk 2 permainan sekaligus, dan bisa dilanjutkan kalau berhenti di tengah. `GAMBAR=0` di `malam.mjs` mematikan gambar WebGL supaya cepat di komputer tanpa kartu grafis.
 
+## Yang sudah dites
+- Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
+- Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error
+- Menang, kalah, enam wave raid, tiga level Balai, dan memindahkan bangunan yang dikelilingi tembok
+- Main bersama teman lewat sambungan tiruan di laptop, termasuk tembok, item, dan tombol baru
+- 36 layar tanpa error, dan `index.html` terbuka langsung dari folder
+
+## Yang belum dites
+- HP asli
+- Main bersama teman lewat internet
