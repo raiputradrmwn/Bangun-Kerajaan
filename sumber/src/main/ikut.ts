@@ -13,9 +13,11 @@ import { heroSt, heroes } from './hero';
 /* ===== NOMOR HERO DAN PERINTAH IKUTI =====
    numbered = hero bernomor, urut dari yang pertama kali dipanggil: t = jenisnya, u = unitnya (null selama gugur). Nomor yang masih kosong diisi contoh hero dari menu Data */
 const numbered = () => {
-  const l = Object.keys(S.roster)
-    .slice(0, heroMax())
-    .map(t => ({ t, u: heroes().find(u => u.type === t) || null }));
+  /* dicari sekali untuk semua nomor, karena dipanggil tiap gambar */
+  const h = heroes(),
+    l = Object.keys(S.roster)
+      .slice(0, heroMax())
+      .map(t => ({ t, u: h.find(u => u.type === t) || null }));
   for (const u of kini.units) if (l.length < heroMax() && u.free === 2 && U[u.type].hero && !u.foe && !u.duel) l.push({ t: u.type, u });
   return l;
 };

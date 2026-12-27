@@ -17,7 +17,7 @@ import { foes, heroes, zap } from './hero';
 import { berjalan } from './barisan';
 import { balai, milik, tentara } from './malam';
 import { penguasa } from './bangunan';
-import { bagi, beban, beda, hero, hidup, ikut, isi as isiRegu, kirim, orang, pulangkan, sementara, sudut, tempat } from './pasukan';
+import { ARAHK, bagi, beban, beda, hero, hidup, ikut, isi as isiRegu, kirim, orang, pulangkan, sementara, sudut, tempat } from './pasukan';
 
 /* sejauh apa regu keliling dari Balai. Peta yang lebih lega punya angkanya sendiri */
 const JAUH = () => MAPS[kini.MAPK].jauh || 55;
@@ -48,8 +48,14 @@ const jagaPemain = (f, m, h, P, J, B, A, nganggur, sibuk, bela) => {
   const k = sementara(m, f),
     w = A?.length ? beban(f, m, h, A) : null;
   pulangkan(f, P, k, w, B.length);
-  const C = J.filter(u => !u.ps || u.bt).sort((a, b) => +hero(b) - +hero(a) || U[a.type].rg - U[b.type].rg || +a.id.slice(1) - +b.id.slice(1)),
-    ke = b => w.reduce((q, _, i) => (beda(sudut(h, A[i][0], A[i][1]), sudut(h, b.x, b.z)) < beda(sudut(h, A[q][0], A[q][1]), sudut(h, b.x, b.z)) ? i : q), 0),
+  const C = J.filter(u => !u.ps || u.bt).sort(
+      (a, b) => +hero(b) - +hero(a) || U[a.type].rg - U[b.type].rg || +a.id.slice(1) - +b.id.slice(1)
+    ),
+    ke = b =>
+      w.reduce(
+        (q, _, i) => (beda(sudut(h, A[i][0], A[i][1]), sudut(h, b.x, b.z)) < beda(sudut(h, A[q][0], A[q][1]), sudut(h, b.x, b.z)) ? i : q),
+        0
+      ),
     n = m.n + (m.f === 'm' ? 0 : 1);
   if (w) {
     /* wave diumumkan dan cadangannya kurang: semua pos yang sepi mengirim separuh penjaganya */
@@ -58,7 +64,12 @@ const jagaPemain = (f, m, h, P, J, B, A, nganggur, sibuk, bela) => {
       const a = A[w.indexOf(Math.max(...w))];
       if (C.length < w.reduce((x, y) => x + y, 0) * 0.6) while (kirim(f, P, k, h, A, w, a[0], a[1]));
     }
-    if (!P.bg) bagi(C.filter(u => u.type !== 'airship'), A, w);
+    if (!P.bg)
+      bagi(
+        C.filter(u => u.type !== 'airship'),
+        A,
+        w
+      );
   } else for (const u of C) u.ka = null;
   if (B.length) {
     /* pasukan lain yang sedang diam ikut datang: yang ditempatkan pemain, pengikut hero yang heronya tidak sedang menjalankan perintah, dan regu keliling yang dekat.
@@ -67,10 +78,7 @@ const jagaPemain = (f, m, h, P, J, B, A, nganggur, sibuk, bela) => {
       T = kini.units.filter(u => milik(f)(u) && tentara(u) && !u.camp && !u.ship && !u.duel && !u.hid && u.type !== 'airship'),
       X = T.filter(
         u =>
-          !ada.has(u) &&
-          !u.todo?.length &&
-          (nganggur(u) || (u.task.t === 'fol' && u.lead)) &&
-          !(hidup(u) && (u.lead.tg || sibuk(u.lead)))
+          !ada.has(u) && !u.todo?.length && (nganggur(u) || (u.task.t === 'fol' && u.lead)) && !(hidup(u) && (u.lead.tg || sibuk(u.lead)))
       ),
       sudah = new Set(k.kr.keys());
     for (const b of B) {
@@ -172,11 +180,7 @@ const stepRegu = (f, m) => {
     /* yang dilawan u untuk membela b: penyerang terakhirnya. Kalau ia sudah mati, terbang, atau tidak bisa dicapai, lawan lain yang terdekat di sekitar b */
     lawan = (u, b) => {
       let L = D.get(b);
-      if (!L)
-        D.set(
-          b,
-          (L = foes(b.x, b.z, 10, b).filter(e => e.k === 'unit' && (e.raid != null || e.task?.t === 'atk')))
-        );
+      if (!L) D.set(b, (L = foes(b.x, b.z, 10, b).filter(e => e.k === 'unit' && (e.raid != null || e.task?.t === 'atk'))));
       let q = bisa(u, b.last) ? b.last : null;
       for (const e of L) if (bisa(u, e) && (!q || away(e, u.x, u.z) < away(q, u.x, u.z))) q = e;
       return q;
@@ -194,31 +198,51 @@ const stepRegu = (f, m) => {
     };
   if (kita) jagaPemain(f, m, h, P, J, B, A, nganggur, sibuk, bela);
   else
-  for (const u of J) {
-    if (!nganggur(u)) {
-      if (u.task.reg) u.task.reg = 0;
-      continue;
+    for (const u of J) {
+      if (!nganggur(u)) {
+        if (u.task.reg) u.task.reg = 0;
+        continue;
+      }
+      const b = B.length ? B.reduce((a, o) => (away(o, u.x, u.z) < away(a, u.x, u.z) ? o : a)) : null;
+      if (b && away(b, u.x, u.z) < 45 && bela(u, b)) continue;
+      if (away(h, u.x, u.z) > 13) {
+        jauh.push(u);
+        continue;
+      }
+      /* berjalan santai di sekitar tempatnya */
+      if (u.task || (u.jt = (u.jt ?? Math.random() * 6) - 1) > 0) continue;
+      u.jt = 4 + Math.random() * 6;
+      const p = pos(h, A, +u.id.slice(1)),
+        q = freeNear(p[0] + (Math.random() - 0.5) * 8, p[1] + (Math.random() - 0.5) * 8);
+      if (!q || !m || U[u.type].air) continue;
+      kini.reach1 = 600;
+      move(u, q[0], q[1], [q[0] + 0.5, q[1] + 0.5]);
+      kini.reach1 = 1e9;
+      if (u.task) u.task.pt = 1;
     }
-    const b = B.length ? B.reduce((a, o) => (away(o, u.x, u.z) < away(a, u.x, u.z) ? o : a)) : null;
-    if (b && away(b, u.x, u.z) < 45 && bela(u, b)) continue;
-    if (away(h, u.x, u.z) > 13) {
-      jauh.push(u);
-      continue;
-    }
-    /* berjalan santai di sekitar tempatnya */
-    if (u.task || (u.jt = (u.jt ?? Math.random() * 6) - 1) > 0) continue;
-    u.jt = 4 + Math.random() * 6;
-    const p = pos(h, A, +u.id.slice(1)),
-      q = freeNear(p[0] + (Math.random() - 0.5) * 8, p[1] + (Math.random() - 0.5) * 8);
-    if (!q || !m || U[u.type].air) continue;
-    kini.reach1 = 600;
-    move(u, q[0], q[1], [q[0] + 0.5, q[1] + 0.5]);
-    kini.reach1 = 1e9;
-    if (u.task) u.task.pt = 1;
-  }
   if (jauh.length) pulang(jauh, h, A);
-  /* regu keliling. s = tujuannya, bl = tujuan yang gagal dan kapan boleh dicoba lagi, j = tempat yang terakhir didatangi */
-  const R = ((m.rg ??= {})[f] ??= { rehat: 0, s: null, bl: {}, j: [] });
+  /* hero yang diberi tugas keliling berjalan sendiri dengan regunya. Yang lain keliling bersama-sama */
+  const Z = kita ? K.filter(u => hero(u) && P.rgu?.[u.type]?.[1] === -1) : [],
+    X = (m.rg ??= {}),
+    G = [f, ...Z.map(u => f + ':' + u.type)],
+    lain = k => G.filter(o => o !== k && X[o]?.s).map(o => X[o].s);
+  if (kita) for (const k in X) if (k.startsWith(f + ':') && !G.includes(k)) delete X[k];
+  keliling(f, m, h, Z.length ? K.filter(u => !Z.includes(u)) : K, G[0], { lain: lain(G[0]) });
+  Z.forEach((u, i) => {
+    const a = ARAHK[P.rgu[u.type][2] || 0];
+    keliling(f, m, h, [u], G[i + 1], {
+      lain: lain(G[i + 1]),
+      T: [u, ...ikut(u)],
+      a: a ?? (Z.length > 1 ? (i / Z.length) * 6.2832 - 3.1416 : null),
+      pasti: a != null
+    });
+  });
+};
+/* satu regu keliling K dengan catatannya di m.rg[k]. s = tujuannya, bl = tujuan yang gagal dan kapan boleh dicoba lagi, j = tempat yang terakhir didatangi.
+   o: lain = tujuan regu lain, yang dihindari supaya tidak bertabrakan. T = semua orangnya untuk menilai kekuatannya. a = sudut daerahnya dari Balai, dan pasti = tidak boleh keluar dari daerah itu */
+const keliling = (f, m, h, K, k, W: any) => {
+  const R = ((m.rg ??= {})[k] ??= { rehat: 0, s: null, bl: {}, j: [] }),
+    nganggur = u => !u.task || u.task.pt;
   if (!K.length) {
     R.s = null;
     R.rehat = 0;
@@ -294,7 +318,7 @@ const stepRegu = (f, m) => {
       }
     }
   } else if (K.some(u => u.task?.t === 'atk')) return;
-  if (!R.s) R.s = tujuan(f, m, h, K, R, isi, cx, cz);
+  if (!R.s) R.s = tujuan(f, m, h, K, R, isi, cx, cz, W);
   if (!R.s) {
     const l = diam.filter(u => away(h, u.x, u.z) > 13);
     if (l.length) pulang(l, h, null);
@@ -318,8 +342,10 @@ const stepRegu = (f, m) => {
   }
 };
 /* memilih tujuan regu K: sarang yang sanggup dilawan, peti, dan hero tertawan. Kalau tidak ada, menjelajah ke tempat yang belum lama didatangi */
-const tujuan = (f, m, h, K, R, isi, cx, cz) => {
-  const P = nanti.might(K),
+const tujuan = (f, m, h, K, R, isi, cx, cz, W) => {
+  const P = nanti.might(W.T || K),
+    /* di luar daerahnya, atau dekat tujuan regu lain */ luar = (x, z) => W.a != null && beda(sudut(h, x, z), W.a) > (W.pasti ? 1 : 1.2),
+    tolak = (x, z) => (W.pasti && luar(x, z)) || W.lain.some(o => Math.hypot(o.x - x, o.z - z) < 18),
     l = [],
     darat = K.find(u => !U[u.type].air),
     sampai = (x, z, adj) => !darat || tersambung(darat.x, darat.z, [Math.floor(x), Math.floor(z), Math.floor(x), Math.floor(z)], adj, f),
@@ -327,7 +353,7 @@ const tujuan = (f, m, h, K, R, isi, cx, cz) => {
     jalan = (x, z) => (Math.hypot(x - h.x, z - h.z) + Math.hypot(x - cx, z - cz)) / 3,
     sempat = (x, z) => jalan(x, z) + 25 < m.t - S.time,
     /* bekas tempat yang baru didatangi dinilai lebih jauh, supaya tidak berputar di situ-situ saja */
-    bekas = (x, z) => (R.j.some(p => Math.hypot(p[0] - x, p[1] - z) < 15) ? 20 : 0),
+    bekas = (x, z) => (R.j.some(p => Math.hypot(p[0] - x, p[1] - z) < 15) ? 20 : 0) + (luar(x, z) ? 40 : 0),
     jarak = (x, z) => Math.hypot(x - cx, z - cz),
     tawanan = m.tw.filter(a => !a[4]),
     ms = purse(f).ms,
@@ -354,19 +380,25 @@ const tujuan = (f, m, h, K, R, isi, cx, cz) => {
   l.sort((a, b) => a.v - b.v);
   let o = l.find(o => {
     const b = R.bl[`${Math.floor(o.x)},${Math.floor(o.z)}`];
-    return !(b && S.time < b[0]) && sempat(o.x, o.z) && sampai(o.x, o.z, o.p ? 0 : 2);
+    return !(b && S.time < b[0]) && !tolak(o.x, o.z) && sempat(o.x, o.z) && sampai(o.x, o.z, o.p ? 0 : 2);
   });
   for (let i = 0; i < 14; i++) {
     if (o && !o.w) break;
-    const a = Math.random() * 6.283,
+    const a = W.a != null ? W.a + (Math.random() - 0.5) * 2 : Math.random() * 6.283,
       d = 18 + Math.random() * (JAUH() - 18),
       q = freeNear(h.x + Math.cos(a) * d, h.z + Math.sin(a) * d);
     if (!q) continue;
     const [x, z] = [q[0] + 0.5, q[1] + 0.5];
-    if (Math.hypot(x - h.x, z - h.z) < 14 || jarak(x, z) < 10 || !sempat(x, z) || seram.some(p => Math.hypot(p[0] - x, p[1] - z) < 14))
+    if (
+      tolak(x, z) ||
+      Math.hypot(x - h.x, z - h.z) < 14 ||
+      jarak(x, z) < 10 ||
+      !sempat(x, z) ||
+      seram.some(p => Math.hypot(p[0] - x, p[1] - z) < 14)
+    )
       continue;
     /* makin jauh dari bekas tempat yang didatangi makin baik */
-    const v = -Math.min(40, ...R.j.map(p => Math.hypot(p[0] - x, p[1] - z)));
+    const v = -Math.min(40, ...R.j.map(p => Math.hypot(p[0] - x, p[1] - z))) + (luar(x, z) ? 40 : 0);
     if (o && o.v <= v) continue;
     if (sampai(x, z, 1)) o = { x, z, w: 1, v };
   }

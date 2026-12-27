@@ -27,12 +27,13 @@ const MLM = {
   api: n => 15 + 5 * n,
   hadiah: n => 60 + 30 * n
 };
-/* ===== TINGKAT KESULITAN ===== v = tambahan isi wave untuk kota pemain. Wave kota bot tidak berubah */
+/* ===== TINGKAT KESULITAN ===== v = tambahan isi wave untuk kota pemain, r = tambahannya lagi tiap malam mulai malam ke-5. Wave kota bot tidak berubah */
 const SULIT: Record<number, any> = {
   1: { n: 'Santai', d: 'Monsternya 35% lebih sedikit', v: -0.35 },
   2: { n: 'Normal', d: 'Seimbang untuk yang sudah paham', v: 0 },
-  3: { n: 'Sulit', d: 'Monsternya 35% lebih banyak', v: 0.35 }
-};
+  3: { n: 'Sulit', d: 'Monsternya 35% lebih banyak', v: 0.35, r: 0 }
+},
+  sulitX = (sl, n) => 1 + (SULIT[sl]?.v || 0) + (SULIT[sl]?.r || 0) * Math.max(0, n - 4);
 /* ===== PEDAGANG ===== datang tiap dua hari sampai senja. w = harganya dalam kayu, s = persediaannya di malam ke-n */
 const DAGANG: any[] = [
   { k: 'gold', n: 'emas', i: 'mine', w: 200, v: 110, s: n => 4 + Math.floor(n / 2) },
@@ -262,4 +263,4 @@ const TB = [null, null, [150, 60, 20, 1], [350, 120, 50, 2]],
 const TL = [null, null, { g: 150, w: 50, c: 20, lv: 1, dmg: 1.6, rg: 0.5 }, { g: 300, w: 100, c: 45, lv: 2, dmg: 2.4, rg: 1 }];
 
 const rankT = t => RK[U[t].rk];
-export { BAKAT, BERKAH, BLV, DAGANG, JENIS, KAPAK, MISI, MLM, POIN, RUNTUH, SULIT, TB, TBH, TEMPA, TL, UANG, acak, bakatT, rankT, susun };
+export { BAKAT, BERKAH, BLV, DAGANG, JENIS, KAPAK, MISI, MLM, POIN, RUNTUH, SULIT, TB, TBH, TEMPA, TL, UANG, acak, bakatT, rankT, sulitX, susun };

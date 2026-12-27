@@ -1,13 +1,14 @@
 // Memainkan mode Bertahan Malam dengan pemain tiruan yang bermain biasa saja, lalu mencatat keadaan tiap fajar.
 // AUDIT=1 memeriksa kejanggalan tiap 2 detik (unit macet, pekerja menganggur, tambang kepenuhan, sasaran sekutu, angka rusak) dan ikut beraliansi.
 // SL=1, 2, atau 3 memilih tingkat Santai, Normal, atau Sulit. Kerajaannya mulai sendiri-sendiri seperti di layar mulai.
+// SV dan SR mengganti v dan r tingkat itu (lihat SULIT di data/malam.ts), untuk mencari angkanya.
 // GAMBAR=0 mematikan gambar WebGL. Hitungan permainannya sama, tetapi jauh lebih cepat di komputer tanpa kartu grafis.
 // Pakai: node malam.mjs <html> <benih> <malam> [gaya: biasa|pasif|santai|rajin] [detik nyata paling lama] [banyak bot]
 import {buka} from './peramban.mjs';const[,,file,benih=1,malam=10,gaya='biasa',batas=100,bot=11]=process.argv,{halaman,tutup}=await buka({jam:true});
 try{const p=await halaman(file,...(process.env.GAMBAR==='0'?['desktop',"for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{}"]:[]));await p.ev(`(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());rts.leaveHome();__benih(${benih});
  rts.nanti.hasilMalam=m=>{(window.H??=[]).push([m?'MENANG':'KALAH',Math.round(rts.S.time)])};
  rts.load(null,{map:'${process.env.PETA||'besar'}',slot:0,bots:Array.from({length:${bot}},(_,i)=>[i+1,1+(i+1)%3,null,null,null,null,0,0,null,0,i+1,'Bot'+(i+2),'']),me:[0,0,'Kamu'],mode:'malam',hero:'knight',sl:${process.env.SL||2}});
- window.L=[];window.C={hadir:0};const G='${gaya}';let nf='s',ln=0;
+ ${process.env.SV?`Object.assign(rts.SULIT[${process.env.SL||2}],{v:${process.env.SV},r:${process.env.SR||0}});`:''}window.L=[];window.C={hadir:0};const G='${gaya}';let nf='s',ln=0;
  const uji=(t,h)=>{for(let q=3;q<22;q++)for(let a=-q;a<=q;a++)for(const[i,j]of[[h.i+a,h.j+q],[h.i+a,h.j-q],[h.i+q,h.j+a],[h.i-q,h.j+a]])if(rts.canPlace(t,i,j))return[i,j]};
  window.taruh=(t,di)=>{const h=di||rts.blds.find(b=>!b.foe&&b.type==='hall'&&b.done);if(!h)return;const c=uji(t,h);if(!c)return 0;const w=rts.kerja.pilihKru(2,h.x,h.z);if(!w.length)return 0;const n=rts.blds.length;rts.select(w);rts.startPlace(t);if(!rts.place)return 0;rts.place.i=c[0];rts.place.j=c[1];rts.place.ok=true;rts.doPlace();return rts.blds.length>n};
  window.main=()=>{const m=rts.mlm,S=rts.S,B=t=>rts.blds.filter(b=>!b.foe&&b.type===t).length,h=rts.blds.find(b=>!b.foe&&b.type==='hall'&&b.done);if(!m||!h)return;

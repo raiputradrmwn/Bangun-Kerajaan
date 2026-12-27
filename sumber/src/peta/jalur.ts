@@ -87,7 +87,42 @@ const push = (n, k) => {
     }
     return o;
   };
+/* true = tujuannya pasti tidak terjangkau dari petak s, walaupun semua tembok dianggap terbuka. Ditelusuri dari tujuannya, jadi kantong kecil di antara pohon langsung ketahuan tanpa menyisir seluruh peta.
+   Kantong yang lebih luas dari KANTONG petak dianggap terjangkau, dan pencarian biasa yang memutuskan */
+const KANTONG = 6000,
+  buntuDari = (s, r, adj) => {
+    const N = kini.N,
+      q = [];
+    stamp++;
+    const tambah = n => {
+      if (seen[n] === stamp || !lewat(n)) return;
+      seen[n] = stamp;
+      q.push(n);
+    };
+    for (let j = Math.max(0, r[1] - adj); j <= Math.min(N - 1, r[3] + adj); j++)
+      for (let i = Math.max(0, r[0] - adj); i <= Math.min(N - 1, r[2] + adj); i++) {
+        const n = idx(i, j);
+        if (n === s) return false;
+        if (!kini.occ[n]) tambah(n);
+      }
+    for (let k = 0; k < q.length; k++) {
+      const n = q[k],
+        i = n % N;
+      if (n === s || k > KANTONG) return false;
+      if (i + 1 < N) tambah(n + 1);
+      if (i > 0) tambah(n - 1);
+      if (n + N < N * N) tambah(n + N);
+      if (n >= N) tambah(n - N);
+      /* petak asalnya boleh tertutup, jadi menyentuh sisinya sudah cukup */
+      if (n + 1 === s || n - 1 === s || n + N === s || n - N === s) return false;
+    }
+    return true;
+  };
 const search: (...a: any[]) => any = (sx, sz, r, adj, taken?) => {
+  if (sisi === -2) {
+    const s = idx(clamp(Math.floor(sx), 0, kini.N - 1), clamp(Math.floor(sz), 0, kini.N - 1));
+    if (buntuDari(s, r, adj)) return { pts: [[(s % kini.N) + 0.5, Math.floor(s / kini.N) + 0.5]], ok: false, end: s };
+  }
   stamp++;
   L = 0;
   const [x0, z0, x1, z1] = r;

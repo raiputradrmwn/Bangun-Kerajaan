@@ -1,6 +1,6 @@
 /* Pembagian pasukan pemain di mode Bertahan Malam: regu yang dibawa hero, Pos Jaga, dan arah wave. Bot tetap memakai cara lama di regu.ts.
    Yang disimpan di tiap pihak: bg = cara membagi (0 otomatis, 1 rata, 2 kumpul), kp = tempat kumpul [x, z], pj = Pos Jaga [[nomor, x, z, jumlah penjaga, jenis bangunan atau 0]],
-   rgu = {jenis hero: [jumlah pasukan yang dibawa atau null, nomor posnya]}.
+   rgu = {jenis hero: [jumlah pasukan yang dibawa atau null, tugasnya, arah kelilingnya]}. Tugasnya: nomor pos, -1 = keliling sendiri, -2 = jaga kota, 0 = ikut pilihan untuk semua pasukan. Arahnya: lihat ARAHK.
    Di tiap unit: ps = nomor posnya, bt = sedang membantu di luar posnya, ka = arah wave yang dijaganya, kt = kapan arahnya terakhir berganti */
 import { kini, nanti } from '../inti/kini';
 import { B } from '../data/bangunan';
@@ -34,9 +34,7 @@ const hidup = u => u.lead && !u.lead.dead,
   isiPos = (f, id) => kini.units.filter(u => u.ps === id && milik(f)(u) && !u.dead);
 /* jarak dekat dan jauh berselang-seling, yang terdekat dari x, z dulu */
 const campur = (l, x, z) => {
-  const q = [0, 1].map(k =>
-      l.filter(u => jauhkah(u) === k).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))
-    ),
+  const q = [0, 1].map(k => l.filter(u => jauhkah(u) === k).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))),
     o = [];
   while (q[0].length || q[1].length) for (const a of q) if (a.length) o.push(a.shift());
   return o;
@@ -52,7 +50,8 @@ const isi = (f, P, T) => {
     H = T.filter(hero);
   for (const h of H) {
     const r = R[h.type];
-    h.ps = r?.[1] && ada.has(r[1]) && !hidup(h) && h.tg ? r[1] : 0;
+    if (h.tg && !hidup(h) && r?.[1] < 0) h.tg = r[1] === -1 ? 'k' : 'j';
+    h.ps = r?.[1] > 0 && ada.has(r[1]) && !hidup(h) && h.tg ? r[1] : 0;
     /* hero yang bangkit lagi dicari regunya */
     for (const u of T) if (u.lead?.dead && u.lead.type === h.type && u.tg) tie(u, h);
   }
@@ -211,11 +210,7 @@ const kirim = (f, P, k, h, A, w, x, z) => {
       p =>
         (k.jd[p[0]] || 0) <= S.time &&
         !lawanDi(p[1], p[2], 14, f).length &&
-        !(
-          A &&
-          Math.hypot(p[1] - h.x, p[2] - h.z) > 5 &&
-          A.some((a, i) => w[i] && beda(sudut(h, a[0], a[1]), sudut(h, p[1], p[2])) < 0.8)
-        )
+        !(A && Math.hypot(p[1] - h.x, p[2] - h.z) > 5 && A.some((a, i) => w[i] && beda(sudut(h, a[0], a[1]), sudut(h, p[1], p[2])) < 0.8))
     )
     .sort((p, q) => Math.hypot(p[1] - x, p[2] - z) - Math.hypot(q[1] - x, q[2] - z));
   for (const p of Q) {
@@ -261,23 +256,36 @@ const aturRegu = a => {
   const r = S.rgu?.[t],
     n = r?.[0] ?? (h ? ikut(h).length : 0),
     v = a.endsWith('+') ? (LANGKAH.find(x => x > n) ?? SEMUA) : ([...LANGKAH].reverse().find(x => x < n) ?? 0);
-  kukuh(t, [v, r?.[1] || 0]);
+  kukuh(t, [v, r?.[1] || 0, r?.[2] || 0]);
   segera();
 };
-/* hero t menetap di pos berikutnya, sesudah yang terakhir kembali ikut wave */
-const tempatHero = t => {
-  if (!U[t]?.hero) return;
-  const l = [0, ...(S.pj || []).map(p => p[0])],
+/* arah keliling yang bisa dipilih: 0 = bebas, lalu sudutnya dari Balai */
+const ARAHK = [null, -1.5708, 0, 1.5708, 3.1416];
+/* a = jenis hero, titik, lalu tugasnya: j = jaga kota, k dan nomor arah = keliling sendiri, atau nomor pos */
+const tempatHero = a => {
+  const [t, v = ''] = a.split('.'),
     r = S.rgu?.[t],
-    v = l[(l.indexOf(r?.[1] || 0) + 1) % l.length],
-    h = kini.units.find(u => !u.foe && u.type === t && !u.dead);
-  kukuh(t, [r?.[0] ?? null, v]);
-  if (h && v) {
+    h = kini.units.find(u => !u.foe && !u.duel && u.type === t && !u.dead);
+  if (!U[t]?.hero) return;
+  const k = v === 'j' ? -2 : v[0] === 'k' ? -1 : +v;
+  if (!k || (k > 0 && !(S.pj || []).some(p => p[0] === k))) return;
+  kukuh(t, [r?.[0] ?? null, k, k === -1 ? +v[1] || 0 : r?.[2] || 0]);
+  if (h) {
     h.lead = null;
-    h.tg ||= 'j';
-    if (h.task) idle(h);
+    h.tg = k === -1 ? 'k' : 'j';
+    h.jt = 0;
+    if (h.task || h.path) idle(h);
   }
   segera();
+};
+/* tugas hero t: 'j', 'k', nomor pos, atau kosong kalau ia menunggu perintah langsung dari pemain */
+const tugasHero = h => {
+  const v = S.rgu?.[h.type]?.[1] || 0;
+  return v > 0 && (S.pj || []).some(p => p[0] === v) ? v : h.tg || '';
+};
+/* pilihan untuk semua pasukan menggantikan tugas tiap hero di us */
+const lepasTugas = us => {
+  for (const { type: t } of us) if (S.rgu?.[t]) kukuh(t, [S.rgu[t][0], 0, 0]);
 };
 const taruhPos = (x, z, t: any = 0) => {
   const l = S.pj || [];
@@ -328,7 +336,7 @@ const segera = () => {
 /* perintah ikut dari pemain mengubah jumlah regunya, supaya yang baru ikut tidak langsung dilepas */
 nanti.reguIkut = h => {
   const r = S.rgu?.[h.type];
-  if (kini.mlm && r?.[0] != null && !h.foe) kukuh(h.type, [Math.max(r[0], ikut(h).length), r[1]]);
+  if (kini.mlm && r?.[0] != null && !h.foe) kukuh(h.type, [Math.max(r[0], ikut(h).length), r[1], r[2] || 0]);
 };
 nanti.taruhPasukan = (f, k, x, z) => {
   if (!kini.mlm || isBot(f) || SIDES[f]?.out) return;
@@ -362,6 +370,7 @@ const ringkas = () => {
 };
 
 export {
+  ARAHK,
   SEMUA,
   aturPos,
   aturRegu,
@@ -374,6 +383,7 @@ export {
   ikut,
   isi,
   kirim,
+  lepasTugas,
   namaPos,
   orang,
   posBangunan,
@@ -385,5 +395,6 @@ export {
   taruhKumpul,
   taruhPos,
   tempat,
-  tempatHero
+  tempatHero,
+  tugasHero
 };

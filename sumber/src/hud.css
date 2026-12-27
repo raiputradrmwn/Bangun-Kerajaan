@@ -778,6 +778,13 @@
   border: 7px solid var(--hud);
   border-image: var(--bk) 56 fill;
 }
+/* tab Pasukan tidak boleh menutupi peta: lebihnya digulir */
+.kr > section:has(.hrs, .rgs) {
+  max-height: min(46vh, 380px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
 #info .kr section button {
   min-height: 32px;
   padding: 0 12px;
@@ -852,6 +859,69 @@
   min-width: 34px;
   padding: 0;
   font-size: 18px;
+}
+/* kartu tugas tiap hero */
+.hrs {
+  display: grid;
+  gap: 4px;
+  width: min(430px, 100%);
+}
+.hr {
+  display: grid;
+  grid-template-columns: 32px 1fr auto 104px;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #160c0666;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+.hr > img {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.nh {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+.nh :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#info .hr .tg1 {
+  padding: 0 6px;
+}
+#info .hr .tg1[aria-expanded='true'] {
+  border-color: #5b3510;
+  background: linear-gradient(#f7ebcb, #d9bd85);
+  color: #2b1608;
+}
+.nh small {
+  font-size: 13px;
+  opacity: 0.8;
+}
+.hr .mau {
+  margin: 0;
+}
+.hr .mau b {
+  min-width: 26px;
+  text-align: center;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.hr .tgs {
+  grid-column: 1 / -1;
+}
+.sg.tgs {
+  display: flex;
+  flex-wrap: wrap;
+}
+#info .sg.tgs button {
+  flex: 1 1 auto;
+  padding: 0 8px;
 }
 .kt {
   display: grid;

@@ -339,6 +339,25 @@ Di HP contoh bangunannya diam di tengah layar, dan sekali ketuk tanah langsung m
 
 Alat baru: `geserjari.mjs` (sentuhan buatan di HP tegak, kecil, dan miring, dua mode, dan tikus di laptop).
 
+## 31. Tugas tiap hero, dan hentakan di kota besar (27 Desember 2026)
+
+**Tugas hero.** Tab Pasukan sekarang dua halaman, Hero dan Semua pasukan, dan tingginya paling banyak 46% layar. Tiap hero satu baris: letaknya, jumlah pasukan yang dibawa, dan tugasnya. Tekan tugasnya untuk memilih:
+- **Jaga kota**: di kota, ikut melawan wave
+- **Keliling**: berjalan sendiri dengan regunya di siang hari, pulang sebelum malam. Tiap hero punya daerahnya sendiri, dan tujuannya paling dekat 18 petak dari tujuan hero lain. Arahnya bisa dipilih: Bebas, Utara, Timur, Selatan, Barat
+- **Pos Jaga**: menetap di sana siang dan malam
+
+Tersimpan di save. Pilihan untuk semua pasukan menggantikan tugas tiap hero. VNET jadi 9.
+
+**Hentakan.** Kalau tujuan sebuah unit terkurung pohon dan ada tembok di peta, pencarian jalannya menyisir seluruh Peta benua (430 ribu petak, 75 sampai 160 milidetik) untuk hasil yang pasti buntu. Sekarang ditelusuri dari tujuannya dulu, jadi kantong kecil langsung ketahuan. Jalan permainannya sama persis selama 300 detik (`samahasil.mjs`).
+
+| Dari simpanan malam ke-4 dengan 12 kerajaan | Sebelum | Sesudah |
+|---|---|---|
+| Hentakan di atas 30 ms, Zen, 5 menit | 12 | 0 |
+| Hitungan terlama, Zen | 164 ms | 29 ms |
+| Hentakan di atas 30 ms, Chrome, 12 menit | 42 | 2 |
+
+Alat baru: `tugashero.mjs`, `zen.mjs` (mesin Firefox), `puncak.mjs` (langkah terlama dan penyebabnya), `berat.mjs` (fungsi terberat), `tumpuk.mjs` (apakah ada yang menumpuk).
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

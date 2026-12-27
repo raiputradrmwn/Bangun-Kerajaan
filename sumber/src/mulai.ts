@@ -16,7 +16,7 @@ import * as K from './main/pekerjaan';
 import * as G from './main/regu';
 import * as PS from './main/pasukan';
 import * as TP from './main/tempa';
-import { TEMPA } from './data/malam';
+import { SULIT, TEMPA } from './data/malam';
 import { search, tersambung, untuk } from './peta/jalur';
 import { nearTree, nextTree, popCap, popUsed, turn } from './main/sumberdaya';
 import { AU, SND } from './suara/suara';
@@ -185,6 +185,7 @@ const start = d => {
   requestAnimationFrame(frame);
 };
 window.rts = {
+  SULIT,
   dagang,
   siapPeta,
   kini,

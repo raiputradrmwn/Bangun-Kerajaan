@@ -31,11 +31,13 @@ import {
   caraBagi,
   hero,
   ikut,
+  lepasTugas,
   namaPos,
   posBangunan,
   posDi,
   ringkas,
-  tempatHero
+  tempatHero,
+  tugasHero
 } from '../main/pasukan';
 import { posTambang, naikMenara, naikTembok, beliKapak, tempa } from '../main/tempa';
 import { cancelPlace, startPlace } from '../main/perintah';
@@ -143,7 +145,12 @@ const TAK = ['Semua jaga', 'Separuh keliling', 'Semua keliling'];
 const pasukanBlok = () => {
   const P = pasukan();
   if (!P.length) return '<p>Belum ada pasukan. Latih di Barak.</p>';
-  return `<div class="kh"><b>Tugas ${P.length} pasukan</b></div><div><span class="sg" role="group" aria-label="Tugas pasukan">${TAK.map(
+  const { H } = ringkas(),
+    atas = H.length
+      ? `<span class="sg" role="group" aria-label="Halaman">${['Hero', 'Semua pasukan'].map((n, i) => `<button data-a="hal:${i}" aria-pressed="${hal === i}">${n}</button>`).join('')}</span>`
+      : '';
+  if (H.length && !hal) return atas + heroBlok(H);
+  return `${atas}<div class="kh"><b>Tugas ${P.length} pasukan</b></div><div><span class="sg" role="group" aria-label="Tugas pasukan">${TAK.map(
     (n, i) =>
       `<button data-a="tak:${i}" aria-pressed="${(S.tak ?? 0) === i}" title="${['Semua pasukan menjaga kota', 'Hero dan separuh pasukan berburu monster dan mengambil peti di siang hari, sisanya menjaga kota', 'Semua pasukan berburu di siang hari dan pulang sebelum malam'][i]}">${n}</button>`
   ).join(
@@ -162,23 +169,58 @@ const jml = n => (n >= SEMUA ? 'Semua' : n),
   penuhT = (n, mau) => (mau != null && mau < SEMUA && mau !== n ? `${n}/${mau}` : mau >= SEMUA ? `Semua (${n})` : n);
 /* cara membagi pasukan saat wave, regu tiap hero, isi tiap pos, dan sisanya */
 const bagiBlok = () => {
-  const { H, P, C } = ringkas(),
+  const { P, C } = ringkas(),
     c = S.bg || 0;
   return `<div class="kh"><b>Saat wave datang</b></div><div><span class="sg" role="group" aria-label="Cara membagi pasukan">${BAGI.map(
     ([n, d], i) => `<button data-a="bg:${i}" aria-pressed="${c === i}" title="${d}">${n}</button>`
+  ).join('')}</span></div><p>${BAGI[c][1]}</p><div class="rgs">${P.map(({ p, n }) =>
+    baris(namaPos(p), 'pj:' + p[0], penuhT(n, p[3]), langkah(`pj:${p[0]}x`, '×', 'Hapus ' + namaPos(p)))
   ).join(
     ''
-  )}</span></div><p>${BAGI[c][1]}</p><div class="rgs">${H.map(({ h, n, mau, ps }) => baris(U[h.type].n + (ps ? ' menetap, membawa' : ' membawa'), 'rg:' + h.type, penuhT(n, mau))).join('')}${P.map(
-    ({ p, n }) =>
-      baris(namaPos(p), 'pj:' + p[0], penuhT(n, p[3]), langkah(`pj:${p[0]}x`, '×', 'Hapus ' + namaPos(p)))
-  ).join('')}<div class="rg"><span>Cadangan</span><span class="mau"><b>${C}</b></span></div></div><div class="row"><button data-a="tp:P" aria-pressed="${kini.tdk === 'P'}" title="Tekan tempatnya di peta. Paling banyak 60% pasukan menetap di pos">${kini.tdk === 'P' ? 'Tekan tempatnya di peta' : 'Taruh Pos Jaga'}</button>${c === 2 ? `<button data-a="tp:K" aria-pressed="${kini.tdk === 'K'}">${kini.tdk === 'K' ? 'Tekan tempatnya di peta' : 'Pilih tempat kumpul'}</button>` : ''}</div>`;
+  )}<div class="rg"><span>Cadangan</span><span class="mau"><b>${C}</b></span></div></div><div class="row"><button data-a="tp:P" aria-pressed="${kini.tdk === 'P'}" title="Tekan tempatnya di peta. Paling banyak 60% pasukan menetap di pos">${kini.tdk === 'P' ? 'Tekan tempatnya di peta' : 'Taruh Pos Jaga'}</button>${c === 2 ? `<button data-a="tp:K" aria-pressed="${kini.tdk === 'K'}">${kini.tdk === 'K' ? 'Tekan tempatnya di peta' : 'Pilih tempat kumpul'}</button>` : ''}</div>`;
 };
-/* di kartu hero: jumlah pasukan yang dibawa dan tempatnya. Di kartu Barak dan Menara: menjadikannya pos */
-const reguHero = h => {
-    const r = S.rgu?.[h.type],
-      p = (S.pj || []).find(p => p[0] === r?.[1]);
-    return `<span class="mau rgh">Regu ${langkah(`rg:${h.type}-`, '−', 'Kurangi regu')}<b>${penuhT(ikut(h).length, r?.[0])}</b>${langkah(`rg:${h.type}+`, '+', 'Tambah regu')}</span>${S.pj?.length ? `<button data-a="hps:${h.type}" aria-pressed="${!!p}" title="Tekan untuk mengganti tempat hero ini">${p ? 'Menetap: ' + namaPos(p) : 'Ikut wave'}</button>` : ''}`;
+/* pilihan tugas satu hero, dipakai di tab Pasukan dan di kartunya */
+const tugasH = h => {
+    const t = tugasHero(h),
+      r = S.rgu?.[h.type],
+      tb = (v, n, on, d) => `<button data-a="hps:${h.type}.${v}" aria-pressed="${on}" title="${d}">${n}</button>`;
+    return `<span class="sg tgs" role="group" aria-label="Tugas ${U[h.type].n}">${tb('j', 'Jaga kota', t === 'j', 'Berjaga di kota dan ikut melawan wave')}${tb('k' + (r?.[2] || 0), 'Keliling', t === 'k', 'Siang berburu monster, mengambil peti, dan menjelajah dengan regunya. Pulang sebelum malam')}${(
+      S.pj || []
+    )
+      .map(p => tb(p[0], namaPos(p), t === p[0], 'Menetap di sini dengan regunya, siang dan malam'))
+      .join('')}</span>${
+      t === 'k' && r?.[1] === -1
+        ? `<span class="sg tgs ar" role="group" aria-label="Arah keliling ${U[h.type].n}">${['Bebas', 'Utara', 'Timur', 'Selatan', 'Barat'].map((n, i) => tb('k' + i, n, (r[2] || 0) === i, i ? 'Hanya keliling di sebelah ' + n.toLowerCase() : 'Daerahnya dibagi otomatis dengan hero lain')).join('')}</span>`
+        : ''
+    }`;
   },
+  diMana = h => {
+    const b = kini.blds.find(o => o.type === 'hall' && !o.foe && o.done),
+      d = b ? Math.hypot(h.x - b.x, h.z - b.z) : 0;
+    return (
+      (tugasHero(h) ? '' : 'Menunggu perintahmu, ') +
+      (d < 15
+        ? 'di kota'
+        : `${Math.round(d / 5) * 5} petak di ${ARAHN[Math.round((Math.atan2(h.z - b.z, h.x - b.x) / Math.PI) * 4 + 8) % 8]}`)
+    );
+  },
+  ARAHN = ['timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut', 'utara', 'timur laut'];
+/* tab Pasukan punya dua halaman: hal 0 = hero, 1 = semua pasukan. buka = jenis hero yang pilihannya sedang terbuka */
+let hal = 0,
+  buka = '';
+const tugasN = h => {
+  const t = tugasHero(h);
+  return t === 'j' ? 'Jaga kota' : t === 'k' ? 'Keliling' : t ? namaPos((S.pj || []).find(p => p[0] === t)) : 'Menunggu';
+};
+/* satu baris untuk tiap hero: letaknya, jumlah pasukan yang dibawa, dan tugasnya. Pilihan tugas hanya terbuka di hero yang ditekan */
+const heroBlok = H =>
+  `<div class="hrs">${H.map(
+    ({ h, n, mau }) =>
+      `<div class="hr"><img src="${wajah(h.type)}" alt=""><span class="nh"><b>${U[h.type].n}</b><small>${diMana(h)}</small></span><span class="mau" title="Pasukan yang dibawa">${langkah(`rg:${h.type}-`, '−', 'Kurangi pasukan yang dibawa ' + U[h.type].n)}<b>${penuhT(n, mau)}</b>${langkah(`rg:${h.type}+`, '+', 'Tambah pasukan yang dibawa ' + U[h.type].n)}</span><button class="tg1" data-a="hbk:${h.type}" aria-expanded="${buka === h.type}" title="Ganti tugas ${U[h.type].n}">${tugasN(h)}</button>${buka === h.type ? tugasH(h) : ''}</div>`
+  ).join('')}</div>`;
+/* di kartu hero: jumlah pasukan yang dibawa dan tugasnya. Di kartu Barak dan Menara: menjadikannya pos */
+const reguHero = h =>
+    `<span class="mau rgh">Bawa ${langkah(`rg:${h.type}-`, '−', 'Kurangi pasukan yang dibawa')}<b>${penuhT(ikut(h).length, S.rgu?.[h.type]?.[0])}</b>${langkah(`rg:${h.type}+`, '+', 'Tambah pasukan yang dibawa')}</span>${tugasH(h)}`,
   posH = b => {
     if (!kini.mlm || (b.type !== 'rax' && b.type !== 'tower')) return '';
     const p = posDi(b);
@@ -337,14 +379,16 @@ const kruH = us => {
 };
 const reguH = us => {
   const l = us.filter(tentara);
-  return kini.mlm && l.length
-    ? [
-        ['j', 'Jaga', 'Berkeliling di kota dan mendatangi bangunan yang diserang'],
-        ['k', 'Keliling', 'Siang berburu monster, mengambil peti, dan menjelajah, pulang sebelum malam']
-      ]
-        .map(([k, n, d]) => `<button data-a="regu:${k}" aria-pressed="${l.every(u => u.tg === k)}" title="${d}">${n}</button>`)
-        .join('') + (us.length === 1 && hero(us[0]) ? reguHero(us[0]) : '')
-    : '';
+  return kini.mlm && us.length === 1 && l.length && hero(l[0])
+    ? reguHero(l[0])
+    : kini.mlm && l.length
+      ? [
+          ['j', 'Jaga', 'Berkeliling di kota dan mendatangi bangunan yang diserang'],
+          ['k', 'Keliling', 'Siang berburu monster, mengambil peti, dan menjelajah, pulang sebelum malam']
+        ]
+          .map(([k, n, d]) => `<button data-a="regu:${k}" aria-pressed="${l.every(u => u.tg === k)}" title="${d}">${n}</button>`)
+          .join('')
+      : '';
 };
 /* tambang yang dipilih */
 const tambangM = m => {
@@ -667,9 +711,11 @@ $('ajak').addEventListener('click', e => {
 /* ===== TOMBOL ===== */
 let nl = 0;
 /* yang hanya mengubah layar ini, tidak dikirim ke pembuat room */
-const LOKAL = ['tab', 'td', 'tp', 'misi', 'catat', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke', 'daftar'];
+const LOKAL = ['tab', 'hal', 'hbk', 'td', 'tp', 'misi', 'catat', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke', 'daftar'];
 const actM = (k, v, e, a) => {
   if (k === 'tab') tab = tab === v ? '' : v;
+  else if (k === 'hal') hal = +v;
+  else if (k === 'hbk') buka = buka === v ? '' : v;
   else if (k === 'td') kini.tdk = kini.tdk === v ? '' : v;
   else if (k === 'tp') kini.tdk = kini.tdk === v ? '' : v;
   else if (k === 'catat') mem.set('catatan', (lepit = lepit ? 0 : 1));
@@ -715,7 +761,29 @@ const actM = (k, v, e, a) => {
   } else if (
     guest() &&
     !LOKAL.includes(k) &&
-    ['mau', 'oto', 'lind', 'geser', 'tak', 'pos', 'tb', 'kapak', 'tempa', 'tl', 'beri2', 'regu', 'jurus', 'bk', 'dg', 'hb', 'bg', 'rg', 'pj', 'pjb', 'hps'].includes(k)
+    [
+      'mau',
+      'oto',
+      'lind',
+      'geser',
+      'tak',
+      'pos',
+      'tb',
+      'kapak',
+      'tempa',
+      'tl',
+      'beri2',
+      'regu',
+      'jurus',
+      'bk',
+      'dg',
+      'hb',
+      'bg',
+      'rg',
+      'pj',
+      'pjb',
+      'hps'
+    ].includes(k)
   )
     nanti.cmdOut('a', k === 'pos' ? 'pos:' + e?.n : a, 0, e ? undefined : []);
   else if (k === 'mau') S.mau = Math.max(0, Math.min(crewCap(), Math.min(S.mau, crewCap()) + +v));
@@ -729,6 +797,7 @@ const actM = (k, v, e, a) => {
   else if (k === 'geser') geser(0, v[0], v[1] === '+' ? 1 : -1);
   else if (k === 'tak') {
     S.tak = +v;
+    lepasTugas(pasukan());
     const l = pasukan().sort((a, b) => +!!U[b.type].hero - +!!U[a.type].hero || +a.id.slice(1) - +b.id.slice(1)),
       n = [0, Math.ceil(l.length / 2), l.length][S.tak];
     tugaskan(l.slice(0, n), 'k');
@@ -740,12 +809,11 @@ const actM = (k, v, e, a) => {
   else if (k === 'kapak') beliKapak();
   else if (k === 'tempa') tempa(e, v);
   else if (k === 'tl') naikMenara(e);
-  else if (k === 'regu')
-    tugaskan(
-      kini.sel.filter(u => u.k === 'unit' && !u.foe),
-      v
-    );
-  else if (k === 'bg') caraBagi(+v);
+  else if (k === 'regu') {
+    const l = kini.sel.filter(u => u.k === 'unit' && !u.foe);
+    lepasTugas(l);
+    tugaskan(l, v);
+  } else if (k === 'bg') caraBagi(+v);
   else if (k === 'rg') aturRegu(v);
   else if (k === 'pj') aturPos(v);
   else if (k === 'pjb') posBangunan(e);

@@ -6,7 +6,7 @@ import { DASAR } from '../data/hero';
 import { kini, nanti } from '../inti/kini';
 import { U, dec } from '../data/unit';
 import { ITEM } from '../data/item';
-import { BERKAH, JENIS, MLM, SULIT, UANG, susun } from '../data/malam';
+import { BERKAH, JENIS, MLM, SULIT, UANG, sulitX, susun } from '../data/malam';
 import { S, SIDES, berkah, guest, isBot, mates, purse } from '../inti/kerajaan';
 import { LAIRS } from '../peta/peta';
 import { FLY, highOf, hpOf, listing, maxHp, raze, wound } from '../tempur/hp';
@@ -117,7 +117,7 @@ const rencana = (f = 0) => {
         m.sd + (f || kini.SLOT + 2) * 31,
         /* di permainan bersama heronya lebih banyak, jadi yang dihitung rata-rata tiap pemain */ bot
           ? MLM.bot(n) - 1
-          : (1 + MLM.bebas((m.f === 'm' ? (m.xs ?? m.x) : m.x) / Math.max(1, pihak().length))) * (1 + (SULIT[m.sl]?.v || 0)) - 1,
+          : (1 + MLM.bebas((m.f === 'm' ? (m.xs ?? m.x) : m.x) / Math.max(1, pihak().length))) * sulitX(m.sl, n) - 1,
         bot ? MLM.botMaks : MLM.maks
       )
     };
