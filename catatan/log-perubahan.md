@@ -362,6 +362,18 @@ Alat baru: `tugashero.mjs`, `zen.mjs` (mesin Firefox), `puncak.mjs` (langkah ter
 
 Di samping jam. Jarumnya ikut kamera, U = utara = atas peta mini, sama dengan arah Keliling hero. Ditekan = kamera kembali menghadap utara. Di HP hanya jarum dan huruf U. Alat baru: `kompas.mjs` (arah jarum dibandingkan dengan utara di layar, enam ukuran layar).
 
+## 33. Tingkat kesulitan yang benar-benar terasa (27 Desember 2026)
+
+Jumlah monster dibatasi 60 per wave. Sisa kekuatannya menguatkan monster, tetapi rumusnya mentok di dua kali, jadi Sulit tidak lebih susah dari Normal. Sekarang sisanya dibagi rata ke monster yang muat, paling banyak empat kali. Wave kota bot tidak berubah. VNET jadi 10.
+
+Peluang menang pemain tiruan gaya "biasa", 12 kerajaan, 10 malam:
+
+| Tingkat | Sebelum | Sesudah | v | r |
+|---|---|---|---|---|
+| Santai | 6 dari 6 | 3 dari 3 | -0,35 | 0 |
+| Normal | 6 dari 6 | 5 dari 8, yang kalah jatuh di malam ke-9 dan ke-10 | 0 | 0,18 |
+| Sulit | 6 dari 6 | 0 dari 8, jatuh di malam ke-8 sampai ke-10 | 0,35 | 0,25 |
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

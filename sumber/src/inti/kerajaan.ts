@@ -50,7 +50,7 @@ const BOT = {
 kini.voice = 0;
 kini.demo = false; /* demo = pemandangan di belakang layar awal, bukan permainan. NET = sambungan main dengan teman: role 'host' = menghitung permainan untuk semua, 'guest' = hanya menampilkan dan mengirim perintah, '' = main sendiri. proxy = pihak teman yang perintahnya sedang dijalankan host */
 /* VNET = nomor aturan main bersama. Naikkan kalau data yang dikirim atau aturannya berubah: halaman yang nomornya berbeda tidak bisa satu room, supaya jenis bangunan dan itemnya tidak tertukar */
-const VNET = 9;
+const VNET = 10;
 const NET: any = {
     role: '',
     proxy: 0,

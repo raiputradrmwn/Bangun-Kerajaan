@@ -29,10 +29,10 @@ const MLM = {
 };
 /* ===== TINGKAT KESULITAN ===== v = tambahan isi wave untuk kota pemain, r = tambahannya lagi tiap malam mulai malam ke-5. Wave kota bot tidak berubah */
 const SULIT: Record<number, any> = {
-  1: { n: 'Santai', d: 'Monsternya 35% lebih sedikit', v: -0.35 },
-  2: { n: 'Normal', d: 'Seimbang untuk yang sudah paham', v: 0 },
-  3: { n: 'Sulit', d: 'Monsternya 35% lebih banyak', v: 0.35, r: 0 }
-},
+    1: { n: 'Santai', d: 'Monsternya 35% lebih sedikit', v: -0.35 },
+    2: { n: 'Normal', d: 'Makin malam makin berat, bisa kalah', v: 0, r: 0.18 },
+    3: { n: 'Sulit', d: 'Hampir mustahil dimenangkan', v: 0.35, r: 0.25 }
+  },
   sulitX = (sl, n) => 1 + (SULIT[sl]?.v || 0) + (SULIT[sl]?.r || 0) * Math.max(0, n - 4);
 /* ===== PEDAGANG ===== datang tiap dua hari sampai senja. w = harganya dalam kayu, s = persediaannya di malam ke-n */
 const DAGANG: any[] = [
@@ -218,8 +218,9 @@ const susun = (n: number, sd: number, tambah = 0, maks = MLM.maks) => {
     L.push(t);
     p -= POIN[U[t].rk];
   }
-  /* yang tidak muat menjadi monster yang lebih kuat */
-  const wk = (1 + Math.max(0, p) / isi) * (1 + 0.11 * Math.max(0, n - 4)),
+  /* yang tidak muat menjadi monster yang lebih kuat: kekuatan seluruh wave dibagi rata ke yang muat. Paling banyak empat kali, supaya tidak ada malam yang mendadak mustahil. Wave kota bot memakai hitungan lama yang paling banyak dua kali */
+  const sisa = Math.max(0, p),
+    wk = (maks < MLM.maks ? 1 + sisa / isi : Math.min(4, isi / (isi - sisa))) * (1 + 0.11 * Math.max(0, n - 4)),
     a = Math.floor(r() * 8),
     m = n >= 15 ? 4 : n >= 8 ? 3 : n >= 3 ? 2 : 1,
     d = [0, 4, 2, 6].slice(0, m).map(x => (a + x + (x === 4 ? Math.floor(r() * 3) - 1 : 0) + 8) % 8);
@@ -263,4 +264,26 @@ const TB = [null, null, [150, 60, 20, 1], [350, 120, 50, 2]],
 const TL = [null, null, { g: 150, w: 50, c: 20, lv: 1, dmg: 1.6, rg: 0.5 }, { g: 300, w: 100, c: 45, lv: 2, dmg: 2.4, rg: 1 }];
 
 const rankT = t => RK[U[t].rk];
-export { BAKAT, BERKAH, BLV, DAGANG, JENIS, KAPAK, MISI, MLM, POIN, RUNTUH, SULIT, TB, TBH, TEMPA, TL, UANG, acak, bakatT, rankT, sulitX, susun };
+export {
+  BAKAT,
+  BERKAH,
+  BLV,
+  DAGANG,
+  JENIS,
+  KAPAK,
+  MISI,
+  MLM,
+  POIN,
+  RUNTUH,
+  SULIT,
+  TB,
+  TBH,
+  TEMPA,
+  TL,
+  UANG,
+  acak,
+  bakatT,
+  rankT,
+  sulitX,
+  susun
+};
