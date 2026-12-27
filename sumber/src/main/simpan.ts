@@ -154,10 +154,10 @@ const save = () => {
       /* penjaga: nomor kampnya dan tempat jaganya */ u.camp ? [bs.indexOf(u.camp), ...u.hm] : 0,
       /* tidak menyerang sebelum diperintah */ u.tn ? 1 : 0,
       /* mode Bertahan Malam: tugas pekerja, diperintah langsung, tugas pasukan, boss, jurus besar */ kini.mlm
-        ? [u.pr || 0, u.pin || 0, u.tg || 0, u.bos || 0, u.jb || 0]
+        ? [u.pr || 0, u.pin || 0, u.tg || 0, u.bos || 0, u.jb || 0, u.ps || 0]
         : 0
     ]),
-    ...(kini.mlm ? { mlm: { ...kini.mlm, rg: undefined }, ph: simpanPihak(S), pb: kini.bots.map(simpanPihak) } : {})
+    ...(kini.mlm ? { mlm: { ...kini.mlm, rg: undefined, pk: undefined }, ph: simpanPihak(S), pb: kini.bots.map(simpanPihak) } : {})
   };
 };
 nanti.save = save;
@@ -355,7 +355,7 @@ const renew = b => [b[0], b[1], null, null, null, null, 0, 0, null, ...b.slice(9
           k = a[5];
         if (a[8]?.[4]) enlist(u, a[8][4]);
         if (a[11]) u.tn = true;
-        if (a[12]) [u.pr, u.pin, u.tg, u.bos, u.jb] = a[12];
+        if (a[12]) [u.pr, u.pin, u.tg, u.bos, u.jb, u.ps] = a[12];
         if (a[10] && kini.blds[a[10][0]]?.kind === 'camp') Object.assign(u, { camp: kini.blds[a[10][0]], hm: a[10].slice(1) });
         if (a[8]?.[7] > 0) u.wk = a[8][7];
         /* angka HP item bisa berubah di versi baru */ if (u.dmg >= maxHp(u)) u.dmg = maxHp(u) - 1;

@@ -14,6 +14,7 @@ import { setMap } from './gambar/panggung';
 import * as M from './main/malam';
 import * as K from './main/pekerjaan';
 import * as G from './main/regu';
+import * as PS from './main/pasukan';
 import * as TP from './main/tempa';
 import { TEMPA } from './data/malam';
 import { search, tersambung, untuk } from './peta/jalur';
@@ -192,6 +193,7 @@ window.rts = {
   malam: M,
   kerja: K,
   regu: G,
+  pasukan: PS,
   tempa: TP,
   TEMPA,
   nanti,

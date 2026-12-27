@@ -7,6 +7,7 @@ import { HX, KIN, KINS, LEND, SKILL, SK_LV, XPR, skLv } from '../data/hero';
 import { CLS, GOODS, ITEM, PLUS_MAX, TR, naik } from '../data/item';
 import { TUNE } from '../data/aturan';
 import { NET, S, TC, guest, heroMax, mates, purse, sideN, tune } from '../inti/kerajaan';
+import { paintPos } from '../gambar/posJaga';
 import { ICON, wajah, RAPAT } from '../gambar/adegan';
 import { mid } from '../peta/jalur';
 import { crewCap, crewUsed, left, popCap, popUsed } from '../main/sumberdaya';
@@ -93,6 +94,7 @@ import {
   paintAjak,
   paintBerkah,
   paintMisi,
+  posH,
   reguH,
   sekutuH,
   smithH,
@@ -602,6 +604,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   /* memilih sesuatu menutup panel yang terbuka, kecuali kartu bangunan untuk pekerja */
   if (kini.mlm && kini.sel.length && !kini.sel.some(u => u.type === 'worker' && !u.foe)) tutupTab();
   paintMisi();
+  paintPos();
   const e = kini.sel[0],
     us = kini.sel.filter(o => o.k === 'unit');
   let h = '',
@@ -709,7 +712,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
                                         ? 'Pilih satu upgrade, setelah itu tidak bisa diganti.'
                                         : d.d
                   }</p>`
-      }</div>`;
+      }${posH(e)}</div>`;
       const L = Object.keys(U).filter(t => U[t].from === e.type && !U[t].hero),
         hl = hallLv();
       cm = L.map((t, i) =>

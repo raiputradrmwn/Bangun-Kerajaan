@@ -282,6 +282,24 @@ const drawMini = () => {
         mc.strokeStyle = { s: '#ff6a4d', t: '#ffd23f', k: '#7fc4ff' }[k];
         mc.stroke();
       }
+    /* Pos Jaga, dan tempat kumpul kalau dipakai */
+    for (const [x, z, w] of [...(S.pj || []).map(p => [p[1], p[2], '#7fc4ff']), ...(S.bg === 2 && S.kp ? [[...S.kp, '#ffd23f']] : [])] as [
+      number,
+      number,
+      string
+    ][]) {
+      mc.fillStyle = w;
+      mc.strokeStyle = '#1a0f08';
+      mc.lineWidth = 2;
+      mc.beginPath();
+      mc.moveTo(x * s, z * s - 9);
+      mc.lineTo(x * s + 7, z * s);
+      mc.lineTo(x * s, z * s + 9);
+      mc.lineTo(x * s - 7, z * s);
+      mc.closePath();
+      mc.fill();
+      mc.stroke();
+    }
     const h = kini.blds.find(b => b.type === 'hall' && !b.foe);
     if (h && m.A?.[0])
       for (const [x, z] of m.A[0]) {

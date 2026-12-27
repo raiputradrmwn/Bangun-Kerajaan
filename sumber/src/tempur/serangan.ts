@@ -71,9 +71,11 @@ const stepWards = dt => {
 /* home = tempat unit yang maju sendiri, bukan karena perintah: setelah selesai atau terlalu jauh, ia kembali ke sana */
 /* terus = tujuan jalan yang dilanjutkan sesudah bertempur, untuk yang tadi sedang berjalan lalu dihadang */
 const attack = (u, e, home?) => {
-  const terus = home ? u.task?.terus : undefined;
+  /* dipanggil lagi di jalan pulang: tempatnya tetap yang semula */ if (home && u.task?.pos) home = u.task.pos;
+  const terus = home ? u.task?.terus : undefined,
+    /* bangunan yang sedang dibela, tetap berlaku waktu pindah sasaran */ bela = home ? u.task?.bela : undefined;
   leave(u);
-  u.task = { t: 'atk', e, on: false, n: 0, home, terus };
+  u.task = { t: 'atk', e, on: false, n: 0, home, terus, bela };
 };
 nanti.attack = attack;
 
@@ -212,6 +214,7 @@ const truce = (u, e) =>
 /* shun = sasaran yang tidak bisa dicapai u, dilewati sampai detik shunT */
 /* mineOf = tambang yang dijaga monster u. Siapa pun dalam GUARD petak dari tengah tambang itu diserang, walaupun belum masuk jarak pandangnya */
 const GUARD = 6,
+  /* sejauh apa lawan dikejar dari bangunan yang dibela */ BELA = 16,
   mineOf = u => (u.den != null && !u.duel ? kini.mines[LAIRS[u.den]?.[3]] : null),
   /* C = kamp yang dijaga u: sasarannya siapa pun di area pemulihan kamp itu, di mana pun penjaganya sedang berkeliling */ seek = (
     u,
@@ -465,10 +468,16 @@ const stepFight = (u, dt) => {
       } else if (k.terus && !L) {
         move(u, ...k.terus.map(Math.floor), k.terus);
         Object.assign(u.task, { am: 1, to: k.terus });
-      } else if (far > 1 && !L) move(u, Math.floor(h[0]), Math.floor(h[1]), h);
-      else idle(u);
+      } else if (far > 1 && !L) {
+        move(u, Math.floor(h[0]), Math.floor(h[1]), h);
+        /* mode malam: yang pulang sendiri boleh dipanggil membela bangunan di jalan */ if ((k.bela || (kini.mlm && u.foe !== 1 && !k.man)) && u.task) Object.assign(u.task, { pt: 1, pos: h });
+      } else idle(u);
     };
-  if (far > (W ? ROAM - 0.3 : u.camp ? MW.camp.leash : eyes(u) + 6)) {
+  /* yang membela bangunan boleh jauh dari tempatnya, asalkan lawannya masih di dekat bangunan itu */
+  if (
+    far > (W ? ROAM - 0.3 : u.camp ? MW.camp.leash : eyes(u) + 6) &&
+    !(k.bela && (e.dead || away(k.bela, e.x, e.z) <= BELA))
+  ) {
     back(1);
     return true;
   }
@@ -496,7 +505,7 @@ const stepFight = (u, dt) => {
     }
   }
   /* yang maju sendiri mendahulukan lawan yang bisa menyerang, lalu yang jelas lebih dekat. Yang sudah memukul baru pindah kalau bedanya jauh */
-  if (!W && !w.pri && h && !k.man && !lock && !u.duel && (u.sk = (u.sk || 0) - dt) <= 0) {
+  if (!W && !w.pri && h && (!k.man || k.bela) && !lock && !u.duel && (u.sk = (u.sk || 0) - dt) <= 0) {
     u.sk = 0.4;
     const n = seek(u, eyes(u)),
       D = o => away(o, u.x, u.z) + sesak(u, o);

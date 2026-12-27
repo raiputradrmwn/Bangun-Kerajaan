@@ -103,6 +103,8 @@ const follow = (us, h) => {
     u.ft = 0;
     idle(u);
   }
+  if (kini.mlm) for (const u of l) u.ps = 0;
+  nanti.reguIkut(h);
   toast(`${l.length > 1 ? l.length + ' unit' : nameOf(l[0])} mengikuti ${nameOf(h)}.`);
 };
 const followNo = i => {
@@ -144,7 +146,7 @@ const stepFollow = (u, dt) => {
   const T = h.task?.t === 'atk' && !h.task.e.dead ? h.task.e : null,
     d = Math.hypot(h.x - u.x, h.z - u.z);
   if (k?.t === 'atk') {
-    if ((marching(h) && d > 5) || (k.e.k === 'dum' && !T)) idle(u);
+    if ((marching(h) && d > 5 && !(k.bela && h.task?.pt)) || (k.e.k === 'dum' && !T)) idle(u);
     else {
       if (T && k.e !== T && d <= tune.see + 4 && !isBot(u.foe) && aims(u, T)) attack(u, T, [u.x, u.z]);
       return;
