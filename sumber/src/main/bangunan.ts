@@ -183,9 +183,15 @@ const GIFT = { lv: 2, t: 'airship' },
 /* petak i,j termasuk area membangun: dalam openR petak dari tepi salah satu bangunan pihak f yang sudah jadi (widens), jadi areanya meluas seiring kotanya. Bangunan yang sudah berdiri tidak terpengaruh */
 const openR = b => (b.type === 'hall' ? tune.areaB : tune.areaX),
   widens = (b, f = 0) => b.done && !b.duel && !b.pg && !b.kc && (b.foe || 0) === f,
-  covered = (i, j, f = 0, me = null) => kini.blds.some(b => b !== me && widens(b, f) && away(b, i + 0.5, j + 0.5) <= openR(b) + 1e-6);
+  covered = (i, j, f = 0, me = null, D = kini.blds) => D.some(b => b !== me && widens(b, f) && away(b, i + 0.5, j + 0.5) <= openR(b) + 1e-6);
+/* bangunan yang bisa memengaruhi whyNot di dalam R petak dari x, z. Tembok dan gerbang tidak pernah berpengaruh */
+const sekitarnya = (x, z, R) => {
+  const r = R + 8 + Math.max(tune.areaB, tune.areaX, tune.gapT, tune.gapH, tune.gapTB, tune.gapHall, tune.gapB);
+  return kini.blds.filter(b => !b.pg && Math.abs(b.x - x) < r && Math.abs(b.z - z) < r);
+};
 /* alasan bangunan jenis t tidak bisa ditaruh di i,j. Kosong berarti bisa. me = bangunan yang sedang dipindahkan: petaknya sendiri dianggap kosong, dan areanya sendiri tidak dihitung supaya kotanya tidak bisa berjalan menjauh sedikit demi sedikit */
-const whyNot = (t, i, j, f?, me = null) => {
+/* D = bangunan yang mungkin berpengaruh di situ (lihat sekitarnya), supaya bot yang mencoba ratusan petak tidak memeriksa semua bangunan di peta tiap kali */
+const whyNot = (t, i, j, f?, me = null, D = kini.blds) => {
     const s = B[t].s;
     if (me && me.i === i && me.j === j) return 'Bangunannya sudah di sini. Pilih tempat lain.';
     for (let b = 0; b < s; b++)
@@ -220,14 +226,14 @@ const whyNot = (t, i, j, f?, me = null) => {
     if (!B[t].any)
       for (let b = 0; b < s; b++)
         for (let a = 0; a < s; a++)
-          if (!covered(i + a, j + b, f, me))
+          if (!covered(i + a, j + b, f, me, D))
             return kini.blds.some(b => b !== me && widens(b, f))
               ? `Di luar area membangun. ${B[t].n} harus di dalam garis kuning.`
               : `${B[t].n} butuh bangunan lain yang sudah jadi di dekatnya. Bangun Balai Utama dulu.`;
-    const q = penguasa(i + s / 2, j + s / 2, f || 0);
+    const q = penguasa(i + s / 2, j + s / 2, f || 0, D);
     if (q >= 0) return `Ini wilayah ${sideN(q) || 'kerajaan lain'}. Rebut dulu dengan menghancurkan bangunannya.`;
     const far = Math.max(tune.gapT, tune.gapH, tune.gapTB, tune.gapHall, tune.gapB),
-      o = kini.blds.find(o => {
+      o = D.find(o => {
         if (o.duel || o === me || o.pg) return false;
         const g = gapTo(o, i, j, s);
         return g < far && g < gapMin(t, o);
@@ -331,6 +337,7 @@ export {
   penguasa,
   putSc,
   setLv,
+  sekitarnya,
   setOcc,
   tally,
   tallyK,

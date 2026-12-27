@@ -88,9 +88,14 @@ const flood = (i, j, n) => {
 };
 /* tempat munculnya: tanah lapang yang jalannya tersambung ke kota di x, z, jauh dari pasukan, bangunan, dan sarang */
 /* a0 = arah yang diminta (0 sampai 7, lihat ARAH), kosong = arah mana saja */
-const raidSpot = (x, z, n, a0?) => {
+/* cariTitik berhenti (yield) sesudah tiap pencarian jalan, supaya bisa dikerjakan sedikit demi sedikit di beberapa langkah. raidSpot langsung sampai selesai */
+function* cariTitik(x, z, n, a0?) {
   const a = freeNear(x, z);
   if (!a) return null;
+  /* yang terlalu jauh dari kota tidak mungkin berpengaruh */
+  const dekat = [];
+  for (const l of [kini.units, kini.blds])
+    for (const u of l) if (u.foe !== 1 && !u.duel && Math.abs(u.x - x) < 90 && Math.abs(u.z - z) < 90) dekat.push(u);
   for (const [lo, hi, g, l] of kini.N > 100
     ? [
         [36, 46, 20, 9],
@@ -108,7 +113,7 @@ const raidSpot = (x, z, n, a0?) => {
       if (
         !inn(i, j) ||
         !free(i, j) ||
-        [...kini.units, ...kini.blds].some(u => u.foe !== 1 && !u.duel && Math.hypot(u.x - i, u.z - j) < g) ||
+        dekat.some(u => Math.hypot(u.x - i, u.z - j) < g) ||
         (l && LAIRS.some(([, p, q], k) => kini.lairs[k].on && Math.hypot(p - i, q - j) < l))
       )
         continue;
@@ -122,9 +127,17 @@ const raidSpot = (x, z, n, a0?) => {
       let s = 0;
       for (let k = 1; k < p.pts.length; k++) s += Math.hypot(p.pts[k][0] - p.pts[k - 1][0], p.pts[k][1] - p.pts[k - 1][1]);
       if (p.ok && s < d * 1.8) return C;
+      yield;
     }
   return null;
+}
+const habiskan = g => {
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
 };
+const raidSpot = (x, z, n, a0?) => habiskan(cariTitik(x, z, n, a0));
 const homeOf = f => {
   const l = kini.blds.filter(b => (b.foe || 0) === f && !b.duel && !b.pg);
   return l.find(b => b.type === 'hall' && b.done) || l[0] || kini.units.find(u => (u.foe || 0) === f && !u.duel && !u.ship);
@@ -369,6 +382,8 @@ export {
   raidR,
   raidSoon,
   raidSpot,
+  cariTitik,
+  habiskan,
   raidT,
   raiders,
   recast,

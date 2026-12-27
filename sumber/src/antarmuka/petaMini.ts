@@ -133,7 +133,7 @@ const SEEN = 110,
 nanti.SEEN = SEEN;
 
 /* wilayah tiap kerajaan: seluruh area bangunannya yang sudah jadi, diwarnai tipis dengan warna kerajaannya */
-const wilayah = s => {
+const wilayah = (mc, s) => {
   const P = new Map();
   for (const b of kini.blds)
     if (b.done && !b.duel && !b.pg && b.foe !== 1) {
@@ -155,7 +155,13 @@ const wilayah = s => {
   }
   mc.globalAlpha = 1;
 };
+/* tanah dan wilayahnya jarang berubah, jadi disimpan di kanvas sendiri: digambar ulang kalau tanahnya atau jumlah bangunannya berubah, dan paling lama tiap 16 gambar peta (sekitar 2 detik) */
+const alas = document.createElement('canvas'),
+  ac = alas.getContext('2d');
+let alasN = 0,
+  alasS = '';
 const drawMini = () => {
+  const baru = mbDirty || mbQ.length;
   if (mbDirty) drawBase();
   else if (mbQ.length) fixBase();
   const s = mini.width / kini.N,
@@ -163,11 +169,19 @@ const drawMini = () => {
     /* tanda tambang dan sarang mengecil di peta yang lebih luas, supaya tidak menutupi petanya */ kc = Math.min(1, 440 / kini.N),
     once = new Set();
   mc.clearRect(0, 0, mini.width, mini.height);
-  mc.imageSmoothingEnabled = kini.N > mini.width;
-  mc.drawImage(mb, 0, 0, mini.width, mini.height);
+  const sg = mini.width + ',' + mini.height + ',' + kini.N + ',' + kini.blds.length;
+  if (baru || sg !== alasS || --alasN <= 0) {
+    alasS = sg;
+    alasN = 16;
+    alas.width = mini.width;
+    alas.height = mini.height;
+    ac.imageSmoothingEnabled = kini.N > mini.width;
+    ac.drawImage(mb, 0, 0, mini.width, mini.height);
+    wilayah(ac, s);
+  }
+  mc.drawImage(alas, 0, 0);
   /* bingkai tambang memakai warna rank penjaganya yang terkuat, putih = tidak dijaga. Penjaganya sendiri tidak digambar lagi */
   const keep = {};
-  wilayah(s);
   if (big) {
     for (const u of kini.units)
       if (u.den != null) {

@@ -185,4 +185,22 @@ const BAYANG = {
   )
 };
 
-export { ALAM, BAYANG };
+/* pohon yang dilihat dari jauh sekali: dua lapis saja, tingginya dan warnanya sama */
+const JAUH = {
+  pine: mk(
+    [
+      [rok(0.84, 1.5, 6), POHON.cemara[0], [0, 0.42, 0], nol, satu, 'jarum'],
+      [rok(0.54, 1.4, 5, 0.6), POHON.cemara[1], [0, 1.22, 0], nol, satu, 'jarum']
+    ],
+    0.55
+  ),
+  oak: mk(
+    [
+      [rok(0.92, 0.9, 7, 0.2, kubah), POHON.rindang[0], [0, 0.86, 0], nol, satu, 'daun'],
+      [rok(0.74, 0.9, 6, 0.8, kubah), POHON.rindang[1], [0, 1.26, 0], nol, satu, 'daun']
+    ],
+    0.55
+  )
+};
+
+export { ALAM, BAYANG, JAUH };

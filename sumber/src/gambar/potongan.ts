@@ -1,7 +1,7 @@
 /* Membagi peta menjadi potongan persegi, supaya yang di luar layar tidak ikut digambar. */
 import * as T from 'three';
 import { MATI } from './model';
-import { cam, scene } from './adegan';
+import { cam, eye, scene } from './adegan';
 import { R } from './render';
 
 /* CH = sisi potongan tanah, laut, dan pohon. Tanaman kecil memakai potongan satu setengah kali lebih lebar, karena jenisnya banyak dan tiap jenis menjadi satu perintah gambar */
@@ -38,6 +38,15 @@ export const shell = (g, k, s = CH) => {
   return o;
 };
 /* o memakai geometri g hanya saat bayangannya digambar. Daftar gambarnya sudah disusun sebelum itu, jadi yang terlihat di layar tetap bentuk aslinya */
+/* lihat.jauh = kamera di atas 120 petak: pohon memakai bentuk o.sederhana tanpa bayangan (tanah di bawahnya memang sudah gelap), dan tanaman kecil tidak digambar. Kembali lagi di bawah 116, supaya tidak bolak-balik di batasnya */
+export const lihat = { jauh: false, ganti: [] as ((v: boolean) => void)[] };
+export const aturJauh = () => {
+  const v = eye.d > (lihat.jauh ? 116 : 120);
+  if (v === lihat.jauh) return;
+  lihat.jauh = v;
+  for (const f of lihat.ganti) f(v);
+  pakai = null;
+};
 let berbayang: any[] = [];
 export const bayangan = (o, g) => {
   o.bayang = g;
@@ -72,7 +81,12 @@ export const pilihDekat = (G: any) => {
     bola.radius += TEPI;
     return F.intersectsSphere(bola);
   });
-  berbayang = G.children.filter(o => o.bayang);
+  for (const o of G.children)
+    if (o.sederhana) {
+      o.geometry = lihat.jauh ? o.sederhana : o.asli;
+      o.castShadow = !lihat.jauh;
+    }
+  berbayang = lihat.jauh ? [] : G.children.filter(o => o.bayang);
 };
 const gambarBayangan = R.shadowMap.render;
 R.shadowMap.render = (...a) => {

@@ -2,7 +2,7 @@
    kosongH dan bangunH = isi panel saat tidak ada yang dipilih. actM = tombol-tombolnya, true kalau tombolnya sudah ditangani */
 import { asal } from '../data/hero';
 import { kini, nanti } from '../inti/kini';
-import { $, fmt } from '../inti/dasar';
+import { $, fmt, tulis } from '../inti/dasar';
 import { B, TW } from '../data/bangunan';
 import { U, dec } from '../data/unit';
 import { ITEM } from '../data/item';
@@ -408,8 +408,8 @@ const jamH = clock => {
   if ($('v-main').textContent !== tot) $('v-main').textContent = tot;
   if (jm === s && $('v-fase').textContent === k) return;
   jm = s;
-  $('v-fase').textContent = k;
-  $('v-time').textContent = clock(t);
+  tulis($('v-fase'), k);
+  tulis($('v-time'), clock(t));
   $('v-raid').innerHTML = r;
   $('v-raid').hidden = !r;
   $('v-raid').classList.toggle('now', m.f === 'm');

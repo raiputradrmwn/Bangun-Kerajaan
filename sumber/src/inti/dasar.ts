@@ -5,4 +5,16 @@ const $: (id: string) => any = id => document.getElementById(id),
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
   touchy = matchMedia('(pointer:coarse)').matches;
 
-export { $, calm, fmt, touchy };
+/* menulis ke halaman hanya kalau isinya berubah. Chrome melewati tulisan yang sama dengan sendirinya, Firefox tidak: panelnya disusun ulang walau tidak ada yang berubah */
+const tulis = (el, t) => {
+    t = String(t);
+    if (el.textContent !== t) el.textContent = t;
+  },
+  gaya = (el, k, v) => {
+    const g = (el.gy ??= {});
+    if (g[k] === v) return;
+    g[k] = v;
+    el.style.setProperty(k, v);
+  };
+
+export { $, calm, fmt, gaya, touchy, tulis };
