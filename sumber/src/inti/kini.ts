@@ -159,6 +159,7 @@ export const nanti = {
   select: undefined as any,
   /* antarmuka/masukan */
   K: undefined as any,
+  geserTepi: undefined as any,
   /* antarmuka/petaMini */
   SEEN: undefined as any,
   miniBase: undefined as any,

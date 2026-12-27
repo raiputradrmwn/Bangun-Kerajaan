@@ -82,6 +82,7 @@ const aim = dt => {
     v = eye.td * 0.95 * dt;
   pan(r * v, f * v);
   eye.tyaw += ((nanti.K.has('q') ? 1 : 0) - (nanti.K.has('e') ? 1 : 0)) * dt * 1.6;
+  nanti.geserTepi?.(dt);
   eye.x += (eye.tx - eye.x) * k;
   eye.z += (eye.tz - eye.z) * k;
   eye.d += (eye.td - eye.d) * k;

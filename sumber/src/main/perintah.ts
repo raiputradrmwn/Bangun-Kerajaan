@@ -415,7 +415,8 @@ const startPlace = (t, me = null) => {
     kini.ghost.renderOrder = 4;
     scene.add(kini.ghost);
     zoneAt();
-    movePlace(kini.mx, kini.my);
+    kini.place.jari = touchy;
+    touchy ? movePlace(kini.W / 2, kini.H / 2) : movePlace(kini.mx, kini.my);
     return;
   }
   const no = me ? relWhy(me) : maxed(t) ? fullB(t) : '',
@@ -435,11 +436,12 @@ const startPlace = (t, me = null) => {
   pad.visible = true;
   pad.scale.set(B[t].s, 1, B[t].s);
   const red = zoneAt();
-  /* di layar sentuh contohnya muncul di tengah layar, supaya arahnya terlihat sebelum diketuk */
-  touchy ? movePlace(kini.W / 2, kini.H / 2) : movePlace(kini.mx, kini.my);
+  /* jari = dipakai lewat sentuhan: contohnya digeser dengan jari dulu, lalu dibangun lewat tombol. Munculnya di tengah layar, di tempat kosong yang terdekat. Yang dipindahkan mulai dari tempatnya sendiri */
+  kini.place.jari = touchy;
+  touchy ? awalJari() : movePlace(kini.mx, kini.my);
   if (t === 'wall') {
     toast(
-      `${touchy ? 'Ketuk titik awal tembok, lalu titik akhirnya' : 'Tarik garis tembok, atau klik titik awal lalu titik akhirnya'}. Sisakan jalan, atau pasang Gerbang.`,
+      `${touchy ? 'Ketuk titik awal tembok, geser ke titik akhirnya, lalu tekan Bangun' : 'Tarik garis tembok, atau klik titik awal lalu titik akhirnya'}. Sisakan jalan, atau pasang Gerbang.`,
       5
     );
     return;
@@ -447,7 +449,7 @@ const startPlace = (t, me = null) => {
   toast(
     !kini.zones.length && t === 'hall'
       ? `${B[t].n} hanya bisa dibangun di dekat tambang. Geser layar ke tambang emas dulu.`
-      : `${touchy ? 'Ketuk' : 'Klik'} tanah untuk ${me ? 'memilih tempat baru' : 'menaruh'} ${B[t].n}${B[t].air ? ' di tepi air, di dalam garis kuning' : B[t].any ? (dugOut() ? '' : ' di dalam garis kuning di sekitar tambang') : ' di dalam garis kuning'}.${red ? ` Petak merah terlalu dekat ${t === 'hall' ? 'tambang atau ' : ''}bangunan lain.` : ''}${bisaPutar(t) && !B[t].air && !touchy ? ' R untuk memutar.' : ''}${touchy ? '' : ' Esc untuk batal.'}`,
+      : `${touchy ? `Geser ${B[t].n} dengan jari ke tempat yang kamu mau` : `Klik tanah untuk ${me ? 'memilih tempat baru' : 'menaruh'} ${B[t].n}`}${B[t].air ? ' di tepi air, di dalam garis kuning' : B[t].any ? (dugOut() ? '' : ' di dalam garis kuning di sekitar tambang') : ' di dalam garis kuning'}.${red ? ` Petak merah terlalu dekat ${t === 'hall' ? 'tambang atau ' : ''}bangunan lain.` : ''}${bisaPutar(t) && !B[t].air && !touchy ? ' R untuk memutar.' : ''}${touchy ? '' : ' Esc untuk batal.'}`,
     5
   );
 };
@@ -594,9 +596,10 @@ const movePlace = (x, y) => {
     if (!kini.place) return;
     const g = nanti.ground(x, y),
       s = B[kini.place.t]?.s || 1;
-    if (!g) return;
-    const i = Math.round(g[0] - s / 2),
-      j = Math.round(g[1] - s / 2);
+    if (g) letakPlace(Math.round(g[0] - s / 2), Math.round(g[1] - s / 2));
+  },
+  letakPlace = (i, j) => {
+    const s = B[kini.place.t]?.s || 1;
     /* masih di petak yang sama: tidak perlu dihitung lagi */ if (i === kini.place.i && j === kini.place.j && kini.ghost.position.y) return;
     kini.place.i = i;
     kini.place.j = j;
@@ -624,8 +627,38 @@ const movePlace = (x, y) => {
     kini.place.ok = canPlace(kini.place.t, kini.place.i, kini.place.j, 0, kini.place.me);
     pad.material.color.copy(col(kini.place.ok ? '#8ee06a' : '#ff4a2e'));
   };
+/* letak pertama contohnya di layar sentuh */
+const awalJari = () => {
+  const { t, me } = kini.place;
+  if (me) {
+    const [x, y] = nanti.scr(me.x, 0, me.z);
+    if (x > 30 && y > 90 && x < kini.W - 30 && y < kini.H - 150) {
+      letakPlace(me.i, me.j);
+      return;
+    }
+  }
+  movePlace(kini.W / 2, kini.H / 2);
+  if (t === 'wall' || kini.place.ok) return;
+  const { i, j } = kini.place;
+  let d = 1e9,
+    c = null;
+  for (let b = -9; b <= 9; b++)
+    for (let a = -9; a <= 9; a++) {
+      const q = Math.hypot(a, b);
+      if (q >= d || !canPlace(t, i + a, j + b, 0, me)) continue;
+      const [x, y] = nanti.scr(i + a + B[t].s / 2, 0, j + b + B[t].s / 2);
+      if (x < 40 || y < 120 || x > kini.W - 40 || y > kini.H - 190) continue;
+      d = q;
+      c = [i + a, j + b];
+    }
+  if (c) letakPlace(c[0], c[1]);
+};
 const doPlace = () => {
   const me = kini.place.me;
+  if (me && kini.place.i === me.i && kini.place.j === me.j && (kini.place.r || 0) === (me.rot || 0)) {
+    toast(`${B[me.type].n} masih di tempat yang sama. Geser dulu ke tempat baru.`);
+    return;
+  }
   let ws = kini.sel.filter(u => u.type === 'worker' && u.k === 'unit' && !u.foe);
   /* mode Bertahan Malam: pekerjanya dipilihkan */ if (kini.mlm && !me && !ws.length)
     ws = nanti.pilihKru(kini.place.t === 'wall' || kini.place.t === 'lahan' ? 3 : 1, kini.place.i, kini.place.j);
@@ -782,6 +815,7 @@ export {
   hurts,
   jadikanGerbang,
   mend,
+  letakPlace,
   movePlace,
   order,
   ownN,

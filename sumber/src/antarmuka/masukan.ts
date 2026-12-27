@@ -9,7 +9,8 @@ import { highOf } from '../tempur/hp';
 import { bound } from '../tempur/serangan';
 import { rides } from '../main/kapal';
 import { shipNo, followNo, pickHero } from '../main/ikut';
-import { cancelPlace, doPlace, movePlace, order } from '../main/perintah';
+import { B } from '../data/bangunan';
+import { cancelPlace, doPlace, letakPlace, movePlace, order } from '../main/perintah';
 import { ground, pan, pick, scr, select } from './kamera';
 
 const K = new Set(),
@@ -20,6 +21,40 @@ let drag = null,
 const tch = new Map();
 let pinch = 0,
   moved = false;
+/* contoh bangunan yang sedang digeser dengan jari: [jarak x, jarak z] dari jari ke tengahnya di tanah, dan letak jarinya di layar */
+let geser: { dx: number; dz: number; x: number; y: number } | null = null;
+/* jarinya mulai di atas contohnya? Diukur di layar dari kaki sampai atapnya, paling sempit 44 px supaya mudah dipegang */
+const pegang = (x, y) => {
+  const p = kini.place,
+    g = p && ground(x, y);
+  if (!g) return null;
+  const s = B[p.t]?.s || 2 * nanti.LR,
+    { x: X, z: Z } = kini.ghost.position,
+    [a, b] = scr(X, 0, Z),
+    [c, d] = scr(X, B[p.t] ? s * 0.8 : 0, Z),
+    [e, f] = scr(X + s / 2, 0, Z + s / 2),
+    k = clamp(((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1), 0, 1);
+  return Math.hypot(x - a - k * (c - a), y - b - k * (d - b)) <= Math.max(44, Math.hypot(e - a, f - b)) ? { dx: X - g[0], dz: Z - g[1], x, y } : null;
+};
+const geserKe = () => {
+  const g = geser && kini.place && ground(geser.x, geser.y),
+    s = B[kini.place?.t]?.s || 1;
+  if (g) letakPlace(Math.round(g[0] + geser.dx - s / 2), Math.round(g[1] + geser.dz - s / 2));
+};
+/* contohnya digeser sampai dekat tepi layar: petanya ikut bergeser */
+nanti.geserTepi = dt => {
+  if (!geser || !moved) return;
+  if (!kini.place) {
+    geser = null;
+    return;
+  }
+  const w = Math.min(60, kini.W * 0.14),
+    h = Math.min(110, kini.H * 0.16),
+    r = geser.x < w ? -1 : geser.x > kini.W - w ? 1 : 0,
+    f = geser.y < h ? 1 : geser.y > kini.H - h ? -1 : 0;
+  if (r || f) pan(r * eye.d * 0.5 * dt, f * eye.d * 0.5 * dt);
+  geserKe();
+};
 const pos: (e: any) => [number, number] = e => {
   const r = ov.getBoundingClientRect();
   return [e.clientX - r.left, e.clientY - r.top];
@@ -30,6 +65,15 @@ const tap = (x, y, add, touch) => {
     return;
   }
   if (kini.place) {
+    /* sentuhan hanya memindahkan contohnya. Membangunnya lewat tombol di panel. Titik awal tembok belum memakai biaya, jadi langsung jadi */
+    if (touch) {
+      const mulai = kini.place.t === 'wall' && !kini.place.a;
+      kini.place.jari = true;
+      if (!pegang(x, y) || mulai) movePlace(x, y);
+      if (mulai) doPlace();
+      nanti.ui(true);
+      return;
+    }
     movePlace(x, y);
     doPlace();
     return;
@@ -83,8 +127,12 @@ ov.addEventListener('pointerdown', e => {
   kini.hx = e.pointerType !== 'touch';
   if (!kini.hx) {
     tch.set(e.pointerId, [x, y]);
-    if (tch.size === 1) moved = false;
+    if (tch.size === 1) {
+      moved = false;
+      geser = pegang(x, y);
+    }
     if (tch.size === 2) {
+      geser = null;
       const [a, b] = [...tch.values()];
       pinch = Math.hypot(a[0] - b[0], a[1] - b[1]);
       moved = true;
@@ -120,6 +168,12 @@ ov.addEventListener('pointermove', e => {
     if (tch.size === 1) {
       if (moved || Math.hypot(x - o[0], y - o[1]) > 9) {
         moved = true;
+        if (geser) {
+          geser.x = x;
+          geser.y = y;
+          geserKe();
+          return;
+        }
         const k = (eye.d * 0.0013 * 900) / kini.H;
         pan(-(x - o[0]) * k, (y - o[1]) * k * 1.25);
         tch.set(e.pointerId, [x, y]);
@@ -147,6 +201,13 @@ const up = e => {
   if (e.pointerType === 'touch') {
     const one = tch.size === 1;
     tch.delete(e.pointerId);
+    if (geser) {
+      geser = null;
+      if (moved && kini.place) {
+        kini.place.jari = true;
+        nanti.ui(true);
+      }
+    }
     if (one && !moved && e.type === 'pointerup') {
       kini.mx = x;
       kini.my = y;

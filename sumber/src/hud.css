@@ -2649,3 +2649,13 @@
     bottom: calc(var(--kaki, 60px) + var(--m) + 24px);
   }
 }
+
+/* menaruh bangunan dengan jari: tombolnya setinggi ujung jari */
+#info .row.jari > button {
+  min-height: 44px;
+}
+#info .row.jari > button[data-a='taruh'] {
+  flex: 2 1 0;
+  justify-content: center;
+  text-align: center;
+}
