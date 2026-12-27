@@ -71,6 +71,7 @@ import {
   cancelBld,
   cancelPlace,
   crewOf,
+  doPlace,
   hurts,
   jadikanGerbang,
   mend,
@@ -558,20 +559,23 @@ const tambangT = m => {
 };
 /* selama memilih tempat, panelnya berisi petunjuk dan satu tombol untuk selesai. Di layar sentuh kartu-kartunya disembunyikan dulu, supaya tanahnya terlihat luas */
 const taruhH = () => {
+  const jari = kini.place.jari;
   if (kini.place.t === 'lahan')
-    return `<img src="${ICON.oak}" alt=""><div><h2>Buka lahan</h2><p>${touchy ? 'Ketuk' : 'Klik'} hutan yang mau dikosongkan. Semua pohon di dalam lingkaran ditebang</p><div class="row"><button class="ld id" data-a="lahan">Batal</button></div></div>`;
+    return `<img src="${ICON.oak}" alt=""><div><h2>Buka lahan</h2><p>${jari ? 'Geser lingkarannya ke' : 'Klik'} hutan yang mau dikosongkan. Semua pohon di dalam lingkaran ditebang</p><div class="row${jari ? ' jari' : ''}">${jari ? '<button class="ld id" data-a="taruh">Tebang</button>' : ''}<button class="ld${jari ? '' : ' id'}" data-a="lahan">Batal</button></div></div>`;
   const { t, me, a } = kini.place,
     w = t === 'wall',
-    kt = touchy ? 'Ketuk' : 'Klik';
+    kt = jari ? 'Ketuk' : 'Klik',
+    /* tembok yang titik akhirnya masih di titik awal dan sudah terisi: menekan tombolnya memulai dari tempat lain */
+    ulang = w && a && a[0] === kini.place.i && a[1] === kini.place.j && !kini.place.ok;
   return `<img src="${ICON[t]}" alt=""><div><h2>${me ? 'Pindahkan' : 'Taruh'} ${B[t].n}</h2><p>${
     w
       ? a
-        ? `${kt} titik akhirnya. Garis berikutnya menyambung dari situ. ${kt} titik yang sama untuk mulai di tempat lain`
+        ? `${jari ? 'Geser ke' : 'Klik'} titik akhirnya${jari ? ', lalu tekan Bangun' : ''}. Garis berikutnya menyambung dari situ${jari ? '' : '. Klik titik yang sama untuk mulai di tempat lain'}`
         : `${kt} titik awalnya. ${tally('wall')} dari ${most('wall')} terpakai`
       : t === 'gate'
-        ? `${kt} temboknya, atau tanah kosong 2 x 2 petak`
-        : `${kt} tanah di dalam garis kuning`
-  }</p><div class="row">${bisaPutar(t) && !B[t].air ? `<button class="ld" data-a="putar" title="Putar bangunannya seperempat putaran (R)">Putar${touchy ? '' : ' <kbd>R</kbd>'}</button>` : ''}<button class="ld id" data-a="${me ? 'rel' : 'b:' + t}">${w ? 'Selesai' : 'Batal'}</button></div></div>`;
+        ? `${jari ? 'Geser ke' : 'Klik'} temboknya, atau tanah kosong 2 x 2 petak`
+        : `${jari ? 'Geser dengan jari ke tempat di' : 'Klik tanah di'} dalam garis kuning${jari ? `, lalu tekan ${me ? 'Pindahkan' : 'Bangun'}` : ''}`
+  }</p><div class="row${jari ? ' jari' : ''}">${jari ? `<button class="ld id" data-a="taruh">${w && !a ? 'Mulai di sini' : ulang ? 'Mulai di tempat lain' : me ? 'Pindahkan' : 'Bangun'}</button>` : ''}${bisaPutar(t) && !B[t].air ? `<button class="ld" data-a="putar" title="Putar bangunannya seperempat putaran (R)">Putar${touchy ? '' : ' <kbd>R</kbd>'}</button>` : ''}<button class="ld${jari ? '' : ' id'}" data-a="${me ? 'rel' : 'b:' + t}">${w ? 'Selesai' : 'Batal'}</button></div></div>`;
 };
 const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   if (NET.proxy || kini.demo) return;
@@ -1067,6 +1071,11 @@ const act = a => {
   if (k === 'go') {
     const b = kini.blds.find(o => o.id === v);
     if (b) goTo(...mid(b));
+    return;
+  }
+  if (k === 'taruh') {
+    if (kini.place) doPlace();
+    ui(true);
     return;
   }
   if (k === 'putar') {

@@ -327,6 +327,18 @@ Alat baru: `arah.mjs` (wave dari 1 sampai 3 arah) dan `regu.mjs` (regu, pos, her
 - **Bingkai panel** belum bisa dibuktikan beres. Firefox dan WebKit tidak ada di server, jadi 0e08580 dan 0c3f694 belum dibandingkan di sana.
 - `peluang.sh` bisa memakai `PAR=2` untuk 2 permainan sekaligus, dan bisa dilanjutkan kalau berhenti di tengah. `GAMBAR=0` di `malam.mjs` mematikan gambar WebGL supaya cepat di komputer tanpa kartu grafis.
 
+## 30. Menaruh bangunan dengan jari (27 Desember 2026)
+
+Di HP contoh bangunannya diam di tengah layar, dan sekali ketuk tanah langsung membangun. Sekarang:
+
+- Tahan contohnya lalu geser. Di luar contohnya, satu jari tetap menggeser peta dan dua jari tetap zoom. Kalau digeser sampai tepi layar, petanya ikut bergeser.
+- Ketuk tanah hanya memindahkan contohnya. Membangunnya lewat tombol Bangun di panel (Pindahkan untuk memindahkan, Tebang untuk buka lahan).
+- Tembok: ketuk titik awal, geser ke titik akhirnya, lalu tekan Bangun.
+- Contohnya muncul di tempat kosong terdekat dari tengah layar. Memindahkan bangunan ke tempat yang sama tidak lagi membayar.
+- Tombolnya setinggi 44 px. Tikus tetap seperti dulu: sekali klik langsung membangun.
+
+Alat baru: `geserjari.mjs` (sentuhan buatan di HP tegak, kecil, dan miring, dua mode, dan tikus di laptop).
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error
