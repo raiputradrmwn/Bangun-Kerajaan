@@ -358,6 +358,10 @@ Tersimpan di save. Pilihan untuk semua pasukan menggantikan tugas tiap hero. VNE
 
 Alat baru: `tugashero.mjs`, `zen.mjs` (mesin Firefox), `puncak.mjs` (langkah terlama dan penyebabnya), `berat.mjs` (fungsi terberat), `tumpuk.mjs` (apakah ada yang menumpuk).
 
+## 32. Kompas (27 Desember 2026)
+
+Di samping jam. Jarumnya ikut kamera, U = utara = atas peta mini, sama dengan arah Keliling hero. Ditekan = kamera kembali menghadap utara. Di HP hanya jarum dan huruf U. Alat baru: `kompas.mjs` (arah jarum dibandingkan dengan utara di layar, enam ukuran layar).
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

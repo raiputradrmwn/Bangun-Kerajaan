@@ -75,6 +75,12 @@ const pick = (x, y, fat?) => {
   }
   return null;
 };
+/* kompas di samping jam: utara = atas peta mini. Ditekan = kamera berputar ke utara lewat arah yang terdekat */
+const kompas = document.getElementById('kompas');
+let arahK = NaN;
+kompas.onclick = () => {
+  eye.tyaw = Math.round(eye.tyaw / (2 * Math.PI)) * 2 * Math.PI;
+};
 const aim = dt => {
   const k = calm ? 1 : Math.min(1, dt * 10);
   const f = (nanti.K.has('w') || nanti.K.has('arrowup') ? 1 : 0) - (nanti.K.has('s') || nanti.K.has('arrowdown') ? 1 : 0),
@@ -91,6 +97,7 @@ const aim = dt => {
     c = Math.cos(p) * eye.d;
   cam.position.set(eye.x + Math.sin(eye.yaw) * c, Math.sin(p) * eye.d, eye.z + Math.cos(eye.yaw) * c);
   cam.lookAt(eye.x, 0, eye.z);
+  if (eye.yaw !== arahK) kompas.style.setProperty('--a', (arahK = eye.yaw).toFixed(3) + 'rad');
   cam.updateMatrixWorld();
   if (kini.place?.me && !kini.blds.includes(kini.place.me)) cancelPlace();
   if (kini.place && (Math.max(Math.abs(eye.tx - kini.place.cx), Math.abs(eye.tz - kini.place.cz)) > 17 || kini.place.n !== ownN())) {
