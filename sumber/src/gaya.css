@@ -1128,6 +1128,30 @@ body:not(.play):not(.home) .pub {
   border-radius: 6px;
   cursor: pointer;
 }
+#w-ang {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--leaf);
+}
+/* angka kelancaran, dinyalakan di Setting. contain: perubahan tulisannya tidak menyusun ulang panel lain */
+#lancar {
+  position: absolute;
+  z-index: 4;
+  right: 8px;
+  bottom: calc(var(--kaki, 0px) + 44px);
+  width: 230px;
+  contain: content;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #22140ccc;
+  color: #fff;
+  font-size: 13px;
+  line-height: 17px;
+  pointer-events: none;
+}
+#lancar[hidden] {
+  display: none;
+}
 #w-gfx:focus-visible {
   outline: 3px solid var(--sky);
   outline-offset: 2px;

@@ -2,7 +2,7 @@
    kosongH dan bangunH = isi panel saat tidak ada yang dipilih. actM = tombol-tombolnya, true kalau tombolnya sudah ditangani */
 import { asal } from '../data/hero';
 import { kini, nanti } from '../inti/kini';
-import { $, fmt } from '../inti/dasar';
+import { $, fmt, tulis } from '../inti/dasar';
 import { B, TW } from '../data/bangunan';
 import { U, dec } from '../data/unit';
 import { ITEM } from '../data/item';
@@ -24,6 +24,19 @@ import { bakatBaru, pilihBakat } from '../main/hero';
 import { TANDA, dagang, hadiahMisi, misiT, tanda } from '../main/siang';
 import { SEKUTU, anggota, perintahSekutu, tolakAjak } from '../main/sekutu';
 import { JURUS, jurus, siap, tugaskan } from '../main/regu';
+import {
+  SEMUA,
+  aturPos,
+  aturRegu,
+  caraBagi,
+  hero,
+  ikut,
+  namaPos,
+  posBangunan,
+  posDi,
+  ringkas,
+  tempatHero
+} from '../main/pasukan';
 import { posTambang, naikMenara, naikTembok, beliKapak, tempa } from '../main/tempa';
 import { cancelPlace, startPlace } from '../main/perintah';
 import { goTo, select } from './kamera';
@@ -135,8 +148,42 @@ const pasukanBlok = () => {
       `<button data-a="tak:${i}" aria-pressed="${(S.tak ?? 0) === i}" title="${['Semua pasukan menjaga kota', 'Hero dan separuh pasukan berburu monster dan mengambil peti di siang hari, sisanya menjaga kota', 'Semua pasukan berburu di siang hari dan pulang sebelum malam'][i]}">${n}</button>`
   ).join(
     ''
-  )}</span></div><p>${['Semuanya berkeliling di kota dan mendatangi bangunan yang diserang.', 'Hero dan separuh pasukan berburu di siang hari. Sisanya menjaga kota.', 'Semuanya berburu di siang hari dan pulang sebelum malam.'][S.tak ?? 0]}</p>`;
+  )}</span></div><p>${['Semuanya berkeliling di kota dan mendatangi bangunan yang diserang.', 'Hero dan separuh pasukan berburu di siang hari. Sisanya menjaga kota.', 'Semuanya berburu di siang hari dan pulang sebelum malam.'][S.tak ?? 0]}</p>${bagiBlok()}`;
 };
+const BAGI = [
+  ['Bagi otomatis', 'Pasukan dibagi ke semua arah wave menurut banyaknya monster.'],
+  ['Sebar rata', 'Pasukan berjaga merata di sekeliling kota.'],
+  ['Kumpul', 'Pasukan menunggu di satu tempat pilihanmu.']
+];
+const jml = n => (n >= SEMUA ? 'Semua' : n),
+  /* satu baris: nama, lalu kurang, jumlah, tambah */
+  baris = (n, a, isi, x = '') =>
+    `<div class="rg"><span>${n}</span><span class="mau">${langkah(a + '-', '−', 'Kurangi ' + n)}<b>${isi}</b>${langkah(a + '+', '+', 'Tambah ' + n)}${x}</span></div>`,
+  penuhT = (n, mau) => (mau != null && mau < SEMUA && mau !== n ? `${n}/${mau}` : mau >= SEMUA ? `Semua (${n})` : n);
+/* cara membagi pasukan saat wave, regu tiap hero, isi tiap pos, dan sisanya */
+const bagiBlok = () => {
+  const { H, P, C } = ringkas(),
+    c = S.bg || 0;
+  return `<div class="kh"><b>Saat wave datang</b></div><div><span class="sg" role="group" aria-label="Cara membagi pasukan">${BAGI.map(
+    ([n, d], i) => `<button data-a="bg:${i}" aria-pressed="${c === i}" title="${d}">${n}</button>`
+  ).join(
+    ''
+  )}</span></div><p>${BAGI[c][1]}</p><div class="rgs">${H.map(({ h, n, mau, ps }) => baris(U[h.type].n + (ps ? ' menetap, membawa' : ' membawa'), 'rg:' + h.type, penuhT(n, mau))).join('')}${P.map(
+    ({ p, n }) =>
+      baris(namaPos(p), 'pj:' + p[0], penuhT(n, p[3]), langkah(`pj:${p[0]}x`, '×', 'Hapus ' + namaPos(p)))
+  ).join('')}<div class="rg"><span>Cadangan</span><span class="mau"><b>${C}</b></span></div></div><div class="row"><button data-a="tp:P" aria-pressed="${kini.tdk === 'P'}" title="Tekan tempatnya di peta. Paling banyak 60% pasukan menetap di pos">${kini.tdk === 'P' ? 'Tekan tempatnya di peta' : 'Taruh Pos Jaga'}</button>${c === 2 ? `<button data-a="tp:K" aria-pressed="${kini.tdk === 'K'}">${kini.tdk === 'K' ? 'Tekan tempatnya di peta' : 'Pilih tempat kumpul'}</button>` : ''}</div>`;
+};
+/* di kartu hero: jumlah pasukan yang dibawa dan tempatnya. Di kartu Barak dan Menara: menjadikannya pos */
+const reguHero = h => {
+    const r = S.rgu?.[h.type],
+      p = (S.pj || []).find(p => p[0] === r?.[1]);
+    return `<span class="mau rgh">Regu ${langkah(`rg:${h.type}-`, '−', 'Kurangi regu')}<b>${penuhT(ikut(h).length, r?.[0])}</b>${langkah(`rg:${h.type}+`, '+', 'Tambah regu')}</span>${S.pj?.length ? `<button data-a="hps:${h.type}" aria-pressed="${!!p}" title="Tekan untuk mengganti tempat hero ini">${p ? 'Menetap: ' + namaPos(p) : 'Ikut wave'}</button>` : ''}`;
+  },
+  posH = b => {
+    if (!kini.mlm || (b.type !== 'rax' && b.type !== 'tower')) return '';
+    const p = posDi(b);
+    return `<div class="row">${p ? `<span class="mau rgh">Penjaga ${langkah(`pj:${p[0]}-`, '−', 'Kurangi penjaga')}<b>${p[3]}</b>${langkah(`pj:${p[0]}+`, '+', 'Tambah penjaga')}</span>` : ''}<button data-a="pjb" aria-pressed="${!!p}" title="Sebagian pasukan menetap di sini">${p ? 'Hapus Pos Jaga' : 'Jadikan Pos Jaga'}</button></div>`;
+  };
 const tb = (k, g, n, x = '') => `<button data-a="tab:${k}" aria-pressed="${tab === k}"><span class="md">${g}</span>${n}${x}</button>`,
   gb = t => `<img src="${wajah(t)}" alt="">`,
   sv = k => `<svg class="i" aria-hidden="true"><use href="#s-${k}"/></svg>`;
@@ -179,6 +226,14 @@ nanti.taruhTanda = p => {
   const k = kini.tdk;
   if (!k) return false;
   kini.tdk = '';
+  if (k === 'P' || k === 'K') {
+    if (p) {
+      if (guest()) nanti.cmdOut('pj', k, [p[0], p[1]], []);
+      else nanti.taruhPasukan(0, k, p[0], p[1]);
+    }
+    nanti.ui(true);
+    return true;
+  }
   tab = '';
   if (p) {
     if (guest()) nanti.cmdOut('td', k, [p[0], p[1]], []);
@@ -288,7 +343,7 @@ const reguH = us => {
         ['k', 'Keliling', 'Siang berburu monster, mengambil peti, dan menjelajah, pulang sebelum malam']
       ]
         .map(([k, n, d]) => `<button data-a="regu:${k}" aria-pressed="${l.every(u => u.tg === k)}" title="${d}">${n}</button>`)
-        .join('')
+        .join('') + (us.length === 1 && hero(us[0]) ? reguHero(us[0]) : '')
     : '';
 };
 /* tambang yang dipilih */
@@ -408,8 +463,8 @@ const jamH = clock => {
   if ($('v-main').textContent !== tot) $('v-main').textContent = tot;
   if (jm === s && $('v-fase').textContent === k) return;
   jm = s;
-  $('v-fase').textContent = k;
-  $('v-time').textContent = clock(t);
+  tulis($('v-fase'), k);
+  tulis($('v-time'), clock(t));
   $('v-raid').innerHTML = r;
   $('v-raid').hidden = !r;
   $('v-raid').classList.toggle('now', m.f === 'm');
@@ -612,10 +667,11 @@ $('ajak').addEventListener('click', e => {
 /* ===== TOMBOL ===== */
 let nl = 0;
 /* yang hanya mengubah layar ini, tidak dikirim ke pembuat room */
-const LOKAL = ['tab', 'td', 'misi', 'catat', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke', 'daftar'];
+const LOKAL = ['tab', 'td', 'tp', 'misi', 'catat', 'b', 'lahan', 'lihat', 'cari', 'tawan', 'ke', 'daftar'];
 const actM = (k, v, e, a) => {
   if (k === 'tab') tab = tab === v ? '' : v;
   else if (k === 'td') kini.tdk = kini.tdk === v ? '' : v;
+  else if (k === 'tp') kini.tdk = kini.tdk === v ? '' : v;
   else if (k === 'catat') mem.set('catatan', (lepit = lepit ? 0 : 1));
   else if (k === 'misi') {
     const o = S.ms,
@@ -659,7 +715,7 @@ const actM = (k, v, e, a) => {
   } else if (
     guest() &&
     !LOKAL.includes(k) &&
-    ['mau', 'oto', 'lind', 'geser', 'tak', 'pos', 'tb', 'kapak', 'tempa', 'tl', 'beri2', 'regu', 'jurus', 'bk', 'dg', 'hb'].includes(k)
+    ['mau', 'oto', 'lind', 'geser', 'tak', 'pos', 'tb', 'kapak', 'tempa', 'tl', 'beri2', 'regu', 'jurus', 'bk', 'dg', 'hb', 'bg', 'rg', 'pj', 'pjb', 'hps'].includes(k)
   )
     nanti.cmdOut('a', k === 'pos' ? 'pos:' + e?.n : a, 0, e ? undefined : []);
   else if (k === 'mau') S.mau = Math.max(0, Math.min(crewCap(), Math.min(S.mau, crewCap()) + +v));
@@ -689,6 +745,11 @@ const actM = (k, v, e, a) => {
       kini.sel.filter(u => u.k === 'unit' && !u.foe),
       v
     );
+  else if (k === 'bg') caraBagi(+v);
+  else if (k === 'rg') aturRegu(v);
+  else if (k === 'pj') aturPos(v);
+  else if (k === 'pjb') posBangunan(e);
+  else if (k === 'hps') tempatHero(v);
   else if (k === 'beri2')
     nanti.beriTugas(
       kini.sel.filter(u => u.type === 'worker' && !u.foe),
@@ -715,6 +776,7 @@ export {
   paintAjak,
   paintBerkah,
   paintMisi,
+  posH,
   reguH,
   sekutuH,
   smithH,

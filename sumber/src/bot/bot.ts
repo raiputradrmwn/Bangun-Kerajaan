@@ -19,7 +19,7 @@ import { guards } from '../main/monster';
 import { datangHero } from '../main/malam';
 import { raidSoon } from '../main/raid';
 import { perish } from '../main/langkahUnit';
-import { dugOut, gapTo, hallR, maxed, setOcc, tuan, upLv, whyNot } from '../main/bangunan';
+import { dugOut, gapTo, hallR, maxed, sekitarnya, setOcc, tuan, upLv, whyNot } from '../main/bangunan';
 import { addBld, equip, pry, research } from '../main/toko';
 import { train } from '../main/perintah';
 
@@ -154,6 +154,7 @@ const siteFor = (b, t, m) => {
     M = kini.mines[b.slot],
     [ox, oz] = b.o,
     same = L.filter(o => o.type === t),
+    D = sekitarnya(...(c as [number, number]), R),
     P = [];
   const k = same.length,
     a = [0, 0.9, -0.9, 1.8, -1.8, 2.6, -2.6][k % 7],
@@ -167,7 +168,7 @@ const siteFor = (b, t, m) => {
       const x = i + s / 2,
         z = j + s / 2,
         d = Math.hypot(x - c[0], z - c[1]);
-      if ((!m && h && M.gold > 0 && seg(x, z, ...c, M.i + 2, M.j + 2) < s / 2 + 2.4) || whyNot(t, i, j, b.foe)) continue;
+      if ((!m && h && M.gold > 0 && seg(x, z, ...c, M.i + 2, M.j + 2) < s / 2 + 2.4) || whyNot(t, i, j, b.foe, null, D)) continue;
       let v;
       if (m) v = gapTo(m, i, j, s) * 2 + Math.hypot(x - b.c[0], z - b.c[1]) * 0.05;
       else if (t === 'hall') v = d;

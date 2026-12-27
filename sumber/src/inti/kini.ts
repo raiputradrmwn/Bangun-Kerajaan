@@ -169,6 +169,8 @@ export const nanti = {
   lipatPanel: undefined as any,
   tutupTab: undefined as any,
   taruhTanda: undefined as any,
+  taruhPasukan: null as any,
+  reguIkut: null as any,
   pintas: undefined as any,
   act: undefined as any,
   hallGo: undefined as any,

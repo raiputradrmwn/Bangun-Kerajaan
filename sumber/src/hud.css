@@ -823,6 +823,36 @@
   opacity: 0.35;
   cursor: default;
 }
+.rgs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 2px 14px;
+}
+.rg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+}
+.rg .mau {
+  margin: 0;
+  flex: none;
+}
+.rg b,
+.rgh b {
+  min-width: 26px;
+  text-align: center;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+#info .row .rgh {
+  margin: 0;
+}
+#info .row .rgh .st1 {
+  min-width: 34px;
+  padding: 0;
+  font-size: 18px;
+}
 .kt {
   display: grid;
   grid-template-columns: repeat(5, minmax(88px, 1fr));

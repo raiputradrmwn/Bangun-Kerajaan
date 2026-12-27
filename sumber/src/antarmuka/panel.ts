@@ -1,12 +1,13 @@
 /* Panel saat bermain. */
 import { kini, nanti } from '../inti/kini';
-import { $, fmt, touchy } from '../inti/dasar';
+import { $, fmt, gaya, touchy, tulis } from '../inti/dasar';
 import { B, HL, LINE, LVL, MW, PACE, SHOP, TW, UPS, UW, gunOf, gunT, hitT, homePop, kindOf, nextLv } from '../data/bangunan';
 import { RK, TIER, U, dec, per } from '../data/unit';
 import { HX, KIN, KINS, LEND, SKILL, SK_LV, XPR, skLv } from '../data/hero';
 import { CLS, GOODS, ITEM, PLUS_MAX, TR, naik } from '../data/item';
 import { TUNE } from '../data/aturan';
 import { NET, S, TC, guest, heroMax, mates, purse, sideN, tune } from '../inti/kerajaan';
+import { paintPos } from '../gambar/posJaga';
 import { ICON, wajah, RAPAT } from '../gambar/adegan';
 import { mid } from '../peta/jalur';
 import { crewCap, crewUsed, left, popCap, popUsed } from '../main/sumberdaya';
@@ -93,6 +94,7 @@ import {
   paintAjak,
   paintBerkah,
   paintMisi,
+  posH,
   reguH,
   sekutuH,
   smithH,
@@ -178,8 +180,8 @@ const usBars = us => {
       }
     const u = b.querySelector('u'),
       r = m ? a / m : 0;
-    u.style.width = 100 * r + '%';
-    u.style.background = nanti.hpCol(r);
+    gaya(u, 'width', 100 * r + '%');
+    gaya(u, 'background', nanti.hpCol(r));
   }
 };
 /* tombol hero bernomor di pinggir layar. Bar HP diperbarui terpisah supaya tombolnya tidak dibuat ulang saat sedang ditekan */
@@ -198,9 +200,9 @@ const heroBar: (() => void) & { h?: string } = () => {
   if (heroBar.h !== h) put(el, (heroBar.h = h));
   l.forEach(({ u }, i) => {
     const v = u ? hpOf(u) / maxHp(u) : 0,
-      b = el.children[i].style;
-    b.setProperty('--v', (100 * v).toFixed(1));
-    b.setProperty('--c', nanti.hpCol(v));
+      b = el.children[i];
+    gaya(b, '--v', (100 * v).toFixed(1));
+    gaya(b, '--c', nanti.hpCol(v));
   });
   jurusH(l, el);
 };
@@ -574,18 +576,18 @@ const taruhH = () => {
 const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   if (NET.proxy || kini.demo) return;
   const rp = RAPAT() ? v => (v < 1e4 ? fmt(v) : dec(Math.floor(v / 100) / 10) + 'rb') : fmt;
-  $('v-gold').textContent = rp(S.gold);
-  $('v-wood').textContent = rp(S.wood);
+  tulis($('v-gold'), rp(S.gold));
+  tulis($('v-wood'), rp(S.wood));
   if ($('r-coal').hidden === !!kini.mlm) $('r-coal').hidden = !kini.mlm;
   if ($('r-food').hidden === !!kini.mlm) $('r-food').hidden = !kini.mlm;
   if (kini.mlm) {
-    $('v-coal').textContent = rp(S.coal);
-    $('v-food').textContent = rp(Math.floor(S.makan || 0));
+    tulis($('v-coal'), rp(S.coal));
+    tulis($('v-food'), rp(Math.floor(S.makan || 0)));
   }
-  $('v-crew').textContent = crewUsed() + '/' + crewCap();
+  tulis($('v-crew'), crewUsed() + '/' + crewCap());
   const pu = popUsed(),
     pc = popCap();
-  $('v-pop').textContent = pu + '/' + pc;
+  tulis($('v-pop'), pu + '/' + pc);
   /* pasukan yang sudah ada tidak dibubarkan kalau Rumahnya roboh, jadi angkanya bisa lewat batas: beri tahu sebabnya */
   if ($('r-pop').classList.toggle('lewat', pu > pc) !== kini.popL) {
     kini.popL = pu > pc;
@@ -602,6 +604,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   /* memilih sesuatu menutup panel yang terbuka, kecuali kartu bangunan untuk pekerja */
   if (kini.mlm && kini.sel.length && !kini.sel.some(u => u.type === 'worker' && !u.foe)) tutupTab();
   paintMisi();
+  paintPos();
   const e = kini.sel[0],
     us = kini.sel.filter(o => o.k === 'unit');
   let h = '',
@@ -709,7 +712,7 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
                                         ? 'Pilih satu upgrade, setelah itu tidak bisa diganti.'
                                         : d.d
                   }</p>`
-      }</div>`;
+      }${posH(e)}</div>`;
       const L = Object.keys(U).filter(t => U[t].from === e.type && !U[t].hero),
         hl = hallLv();
       cm = L.map((t, i) =>
@@ -936,9 +939,9 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
   if ($('hb') && e) {
     const v = hpOf(e),
       M = maxHp(e);
-    $('hb').style.width = (100 * v) / M + '%';
-    $('hb').style.background = nanti.hpCol(v / M);
-    $('hn').textContent = fmt(v) + ' / ' + fmt(M) + (wd ? '' : ' HP');
+    gaya($('hb'), 'width', (100 * v) / M + '%');
+    gaya($('hb'), 'background', nanti.hpCol(v / M));
+    tulis($('hn'), fmt(v) + ' / ' + fmt(M) + (wd ? '' : ' HP'));
   }
   const fk = $('fm') || $('fc');
   if (fk) {
@@ -977,14 +980,14 @@ const ui: ((force?: any) => void) & { h?: string } = (force?) => {
       if (b) {
         const j = b.done && b.up == null,
           r = j ? hpOf(b) / maxHp(b) : b.done ? busy(b) || 0 : b.prog;
-        u.style.width = 100 * r + '%';
-        u.style.background = j ? nanti.hpCol(r) : 'var(--sun)';
+        gaya(u, 'width', 100 * r + '%');
+        gaya(u, 'background', j ? nanti.hpCol(r) : 'var(--sun)');
       }
     }
-  if ($('dl') && e?.k === 'item') $('dl').textContent = clock(Math.ceil(dropLeft(e)));
-  if ($('qs') && e?.q?.length) $('qs').textContent = Math.max(0, Math.ceil(priceOf(e.q[0].type).time - e.q[0].t - 1e-6)) + ' detik lagi';
+  if ($('dl') && e?.k === 'item') tulis($('dl'), clock(Math.ceil(dropLeft(e))));
+  if ($('qs') && e?.q?.length) tulis($('qs'), Math.max(0, Math.ceil(priceOf(e.q[0].type).time - e.q[0].t - 1e-6)) + ' detik lagi');
   const g = $('pg');
-  if (g && e) g.style.width = 100 * (busy(e) || 0) + '%';
+  if (g && e) gaya(g, 'width', 100 * (busy(e) || 0) + '%');
 };
 nanti.ui = ui;
 
@@ -1204,7 +1207,7 @@ const drawSides: (() => void) & { h?: string; r?: string } = () => {
     $('cakram').style.setProperty('--p', '100');
   }
   if (kini.mlm) jamH(clock);
-  else $('v-time').textContent = clock(S.out ? S.end || S.time : S.time);
+  else tulis($('v-time'), clock(S.out ? S.end || S.time : S.time));
   if ($('v-fase').textContent !== 'Bertahan' && !kini.mlm) $('v-fase').textContent = 'Bertahan';
   /* hitung mundur wave berikutnya, atau sisa monster yang sedang menyerang */ if (!kini.mlm) {
     const n = raiders(0).length,

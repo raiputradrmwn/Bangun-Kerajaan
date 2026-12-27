@@ -3,15 +3,23 @@ import * as T from 'three';
 import { kini } from '../inti/kini';
 import { hash, hgt, noise, rng } from '../peta/peta';
 import { GEO } from './model';
-import { CH, inst, parts, shell } from './potongan';
+import { CH, inst, lihat, parts, shell } from './potongan';
 
 /* di kualitas gambar ringan, tanaman kecil tidak digambar */
 const KECIL = ['tuft', 'ilalang', 'bungaPutih', 'bungaKuning', 'bungaUngu'],
-  kecil = [];
+  kecil: any[] = [];
 let hias = true;
+const tampak = m => (m.visible = !lihat.jauh && (hias || !m.kecil));
 export const hiasan = v => {
   hias = v;
-  for (const m of kecil) m.visible = v;
+  kecil.forEach(tampak);
+};
+lihat.ganti.push(() => kecil.forEach(tampak));
+/* peta yang dibuang tidak boleh tetap tersimpan di sini */
+export const buangTanaman = g => {
+  let n = 0;
+  for (const m of kecil) if (m.peta !== g) kecil[n++] = m;
+  kecil.length = n;
 };
 const D = new T.Object3D(),
   KOSONG = new T.Matrix4().makeScale(0, 0, 0);
@@ -75,10 +83,10 @@ export const tanam = (w, G, P: Float32Array, B: Float32Array, W: number, A: numb
     const sisi = CH * (['rock', 'semak', 'ilalang'].includes(k) ? 3 : 1.5);
     for (const [q, l] of parts(L[k], sisi)) {
       const m = inst(shell(GEO[k], q, sisi), l.length, k === 'rock', G);
-      if (KECIL.includes(k)) {
-        m.visible = hias;
-        kecil.push(m);
-      }
+      m.kecil = KECIL.includes(k);
+      m.peta = G;
+      kecil.push(m);
+      tampak(m);
       l.forEach((e, i) => {
         D.position.set(e.x, e.y, e.z);
         D.rotation.set(0, e.a, 0);

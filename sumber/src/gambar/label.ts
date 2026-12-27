@@ -35,24 +35,55 @@ const ukurSK = () => {
 };
 ukurSK();
 addEventListener('resize', ukurSK);
-const label = (x, y, t, k = '#fff', s = 15, bg?) => {
-  oc.font = `800 ${s * SK}px "Alegreya Sans",sans-serif`;
-  oc.textAlign = 'center';
-  oc.textBaseline = 'middle';
+/* Tiap tulisan digambar sekali ke kanvas kecilnya sendiri, lalu kanvas itu yang ditempel tiap gambar. Menulis huruf bergaris tepi puluhan kali per gambar berat, dan beratnya berbeda-beda di tiap browser. Menempel gambar murah di semuanya */
+const CAP = 256,
+  capL = new Map<string, any>();
+let capS = '';
+const cap = (t, k, s, bg) => {
+  /* ukuran layar atau ketajamannya berubah: semuanya digambar ulang */
+  const u = SK + ',' + kini.DP;
+  if (u !== capS || capL.size >= CAP) capL.clear();
+  capS = u;
+  const id = t + '|' + k + s + bg;
+  let o = capL.get(id);
+  if (o) return o;
+  const c = document.createElement('canvas'),
+    g = c.getContext('2d'),
+    font = `800 ${s * SK}px "Alegreya Sans",sans-serif`;
+  g.font = font;
+  c.width = Math.ceil((g.measureText(t).width + (bg ? 16 : 8) * SK) * kini.DP);
+  c.height = Math.ceil((bg ? 24 : s * 1.5 + 6) * SK * kini.DP);
+  /* mengubah ukuran kanvas mengembalikan semua pengaturannya */
+  const w = c.width / kini.DP,
+    h = c.height / kini.DP;
+  g.setTransform(kini.DP, 0, 0, kini.DP, 0, 0);
+  g.font = font;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
   if (bg) {
-    const w = oc.measureText(t).width + 16 * SK;
-    oc.fillStyle = bg;
-    oc.beginPath();
-    oc.rect(x - w / 2, y - 12 * SK, w, 24 * SK);
-    oc.fill();
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
   } else {
-    oc.lineWidth = 4 * SK;
-    oc.lineJoin = 'round';
-    oc.strokeStyle = '#3b2417';
-    oc.strokeText(t, x, y);
+    g.lineWidth = 4 * SK;
+    g.lineJoin = 'round';
+    g.strokeStyle = '#3b2417';
+    g.strokeText(t, w / 2, h / 2);
   }
-  oc.fillStyle = k;
-  oc.fillText(t, x, y + 1);
+  g.fillStyle = k;
+  g.fillText(t, w / 2, h / 2 + 1);
+  capL.set(id, (o = { c, w, h }));
+  return o;
+};
+/* tulisan yang digambar sebelum hurufnya selesai dimuat memakai huruf cadangan */
+document.fonts?.addEventListener?.('loadingdone', () => capL.clear());
+const label = (x, y, t, k = '#fff', s = 15, bg?) => {
+  const o = cap(t, k, s, bg),
+    /* tepat di titik layar, supaya hurufnya tajam */ p = v => Math.round(v * kini.DP) / kini.DP;
+  oc.drawImage(o.c, p(x - o.w / 2), p(y - o.h / 2), o.w, o.h);
+};
+let kursorL = '';
+const kursor = v => {
+  if (v !== kursorL) ov.style.cursor = kursorL = v;
 };
 const milikT = m => {
   const t = tuan(m),
@@ -206,7 +237,7 @@ const overlay = dt => {
     oc.strokeRect(drag.x, drag.y, kini.mx - drag.x, kini.my - drag.y);
   } else if (kini.hx && !kini.place) {
     kini.hover = pick(kini.mx, kini.my);
-    ov.style.cursor = kini.hover ? 'pointer' : 'default';
+    kursor(kini.hover ? 'pointer' : 'default');
     if (kini.hover) {
       const t =
         kini.hover.k === 'tree'
@@ -220,11 +251,10 @@ const overlay = dt => {
                 ', ' +
                 fmt(hpOf(kini.hover)) +
                 ' HP';
-      oc.font = `800 ${15 * SK}px "Alegreya Sans",sans-serif`;
-      const w = oc.measureText(t).width / 2 + 10;
+      const w = cap(t, '#3b2417', 15, '#fdf0d5').w / 2 + 2;
       label(clamp(kini.mx, w, kini.W - w), kini.my - 24, t, '#3b2417', 15, '#fdf0d5');
     }
-  } else ov.style.cursor = kini.place ? 'none' : 'default';
+  } else kursor(kini.place ? 'none' : 'default');
 };
 
 export { hpCol, overlay };

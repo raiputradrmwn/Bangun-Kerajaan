@@ -23,7 +23,7 @@ import { addUnit, idle, jobOf, leave, resume } from './unit';
 import { away, enlist } from '../tempur/serangan';
 import { heroes } from './hero';
 import { lay } from './item';
-import { ARAH, homeOf, raidSpot, vanish } from './raid';
+import { ARAH, cariTitik, habiskan, homeOf, raidSpot, vanish } from './raid';
 import { TANDA, majuMisi, pagiSiang, soreSiang, stepSiang } from './siang';
 
 const M = () => kini.mlm,
@@ -63,7 +63,7 @@ const baru = (o: any = {}) => ({
 /* makanan dari Sawah, peti, dan berburu: tiap detik memulihkan pulih bagian HP yang terluka di mana pun, dengan harga biaya makanan per orang */
 const MAKAN = { awal: 60, pulih: 0.02, biaya: 0.25 };
 /* isi pihak P di awal permainan. h = simpanannya */
-const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl', 'makan', 'tbn', 'dg', 'ms'],
+const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerja', 'oto', 'mau', 'tak', 'kl', 'makan', 'tbn', 'dg', 'ms', 'bg', 'kp', 'pj', 'rgu'],
   isiPihak = (P, h?) => {
     Object.assign(
       P,
@@ -83,7 +83,11 @@ const HARTA = ['coal', 'berkah', 'pilih', 'kapak', 'tb', 'api', 'lindung', 'kerj
         makan: MAKAN.awal,
         tbn: 0,
         dg: 0,
-        ms: 0
+        ms: 0,
+        bg: 0,
+        kp: 0,
+        pj: 0,
+        rgu: 0
       },
       h || {}
     );
@@ -130,37 +134,63 @@ const isiT = L => {
   for (const t of L) c[t] = (c[t] || 0) + 1;
   return listing(Object.entries(c).map(([t, n]) => `${n} ${U[t].n}`));
 };
-/* 30 detik sebelum malam: tempat datangnya dipilih, jadi arah yang diumumkan selalu benar */
-const siapkan = () => {
+/* 30 detik sebelum malam: tempat datangnya dipilih, jadi arah yang diumumkan selalu benar. Berhenti (yield) sesudah tiap pencarian jalan, karena menghitung semua kerajaan sekaligus membuat gambarnya tersendat */
+function* siapkan() {
   const m = M();
-  m.A = {};
   for (const f of semua()) {
+    if (m.A?.[f]) continue;
     const w = rencana(f),
       h = homeOf(f),
-      l = (m.A[f] = []);
-    if (!h) continue;
+      l = [];
+    if (!h) {
+      (m.A ??= {})[f] = l;
+      continue;
+    }
     const [x, z] = mid(h);
     for (const a of w.d) {
       let C = null;
-      for (const b of [a, (a + 1) % 8, (a + 7) % 8, (a + 2) % 8, (a + 6) % 8]) if ((C = raidSpot(x, z, 9, b))) break;
-      C ??= raidSpot(x, z, 9);
+      for (const b of [a, (a + 1) % 8, (a + 7) % 8, (a + 2) % 8, (a + 6) % 8]) {
+          C = yield* cariTitik(x, z, 9, b);
+          yield;
+          if (C) break;
+        }
+      C ??= yield* cariTitik(x, z, 9);
       if (!C) continue;
       const [i, j] = C[0],
         q = Math.round((Math.atan2(j - z, i - x) / Math.PI) * 4 + 8) % 8;
       l.push([i, j, q]);
     }
+    (m.A ??= {})[f] = l;
     const j = JENIS[w.k];
     tellTo(
       f,
-      `Malam ${m.n + 1} datang ${MLM.siap} detik lagi${l.length ? ' dari ' + arahT(f) : ''}.${j.d ? ` ${j.n}: ${j.d[0].toLowerCase() + j.d.slice(1)}.` : ''}`,
+      `Malam ${m.n + 1} datang ${Math.max(1, Math.ceil(m.t - S.time))} detik lagi${l.length ? ' dari ' + arahT(f) : ''}.${j.d ? ` ${j.n}: ${j.d[0].toLowerCase() + j.d.slice(1)}.` : ''}`,
       8
     );
+    yield;
   }
+}
+/* siap = siapkan yang sedang berjalan untuk siang siapM. Satu bagian dikerjakan tiap langkah. Save di tengahnya aman: yang belum ada di m.A dihitung sesudah dimuat */
+let jalanSiap = null,
+  siapM = null,
+  siapN = -1;
+const cicilSiap = () => {
+  const m = M();
+  if (m.f !== 's' || m.t - S.time > MLM.siap) return;
+  if (siapM !== m || siapN !== m.n || !jalanSiap) {
+    if (m.A && semua().every(f => m.A[f])) return;
+    siapM = m;
+    siapN = m.n;
+    jalanSiap = siapkan();
+  }
+  if (jalanSiap.next().done) jalanSiap = null;
 };
 const KELUAR = 24;
 const senja = () => {
   const m = M();
-  if (!m.A) siapkan();
+  jalanSiap = null;
+  if (!m.A || !semua().every(f => m.A[f])) habiskan(siapkan());
+  m.A ??= {};
   soreSiang();
   m.xs = m.x;
   m.n++;
@@ -606,6 +636,7 @@ const stepMalam = dt => {
   if (!m || kini.demo || guest()) return;
   stepDuri(dt);
   while (m.q.length && m.q[0][0] <= S.time) keluar(m.q.shift());
+  cicilSiap();
   if ((jam -= dt) > 0) return;
   jam = 0.25;
   const badai = m.f === 'm' && rencana().k === 'badai';
@@ -613,7 +644,6 @@ const stepMalam = dt => {
   duri = kini.blds.filter(b => b.type === 'duri' && b.done);
   const F = pihak();
   if (m.f === 's') {
-    if (!m.A && m.t - S.time <= MLM.siap) siapkan();
     if (S.time >= m.t) senja();
     /* matahari membakar monster yang tersisa */
     for (const u of kini.units.filter(u => u.raid != null)) {

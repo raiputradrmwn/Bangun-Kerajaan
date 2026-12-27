@@ -106,12 +106,18 @@ const stepLairs = dt => {
   if ((kini.lq -= dt) > 1e-6) return;
   kini.lq += 0.5;
   /* dengan 12 kota, tidurnya sarang cukup diperiksa tiap detik */ if (!kini.mlm || (genap = !genap)) doze();
-  const on = new Set(kini.units.filter(u => u.den != null).map(u => u.den));
+  /* on = sarang yang masih ada isinya, sibuk = yang isinya ada yang sedang mengerjakan sesuatu */ const on = new Set(),
+    sibuk = new Set();
+  for (const u of kini.units)
+    if (u.den != null) {
+      on.add(u.den);
+      if (u.task) sibuk.add(u.den);
+    }
   kini.lairs.forEach((l, i) => {
     if (on.has(i)) {
       l.on = true;
       if (l.zz) return;
-      if (kini.units.every(u => u.den !== i || !u.task) && (l.pw = (l.pw ?? Math.random() * 3) - 0.5) <= 0) beat(l, i);
+      if (!sibuk.has(i) && (l.pw = (l.pw ?? Math.random() * 3) - 0.5) <= 0) beat(l, i);
     } else if (l.on) {
       l.on = false;
       l.t = again(i);
@@ -166,19 +172,33 @@ const riot = new Map(),
 const NAP = 45,
   NAPB = 22;
 kini.nap = true;
+const PX: number[] = [],
+  PZ: number[] = [],
+  PR: number[] = [];
 const doze = () => {
-    const P = [...kini.units, ...kini.blds].filter(u => u.foe !== 1 && !u.hid),
-      busy = new Set(kini.units.filter(u => u.den != null && (u.dmg > 0 || (u.task && !u.task.pt))).map(u => u.den));
+    /* PX, PZ, PR = letak semua unit dan bangunan selain monster, dan jarak yang membangunkan sarang di sekitarnya */
+    let n = 0;
+    const busy = new Set();
+    for (const l of [kini.units, kini.blds])
+      for (const u of l) {
+        if (u.foe === 1 || u.hid) continue;
+        PX[n] = u.x;
+        PZ[n] = u.z;
+        PR[n++] = isBot(u.foe) ? NAPB : NAP;
+      }
+    PX.length = PZ.length = PR.length = n;
+    for (const u of kini.units) if (u.den != null && (u.dmg > 0 || (u.task && !u.task.pt))) busy.add(u.den);
+    const adaDekat = (x, z) => {
+      for (let i = 0; i < n; i++) if (Math.abs(PX[i] - x) < PR[i] && Math.abs(PZ[i] - z) < PR[i]) return true;
+      return false;
+    };
     kini.lairs.forEach((l, i) => {
       const [, x, z] = LAIRS[i];
       l.zz =
         kini.nap &&
         !busy.has(i) &&
         (Math.abs(x - eye.x) > nanti.SEEN || Math.abs(z - eye.z) > nanti.SEEN) &&
-        !P.some(p => {
-          const r = isBot(p.foe) ? NAPB : NAP;
-          return Math.abs(p.x - x) < r && Math.abs(p.z - z) < r;
-        });
+        !adaDekat(x, z);
     });
   },
   asleep = u => u.den != null && kini.lairs[u.den]?.zz;

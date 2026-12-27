@@ -1,7 +1,8 @@
 // Mode Bertahan Malam bersama teman, tanpa internet: Peer tiruan, pesannya diantar lewat node di komputer ini saja. PeerJS asli tetap diblokir.
 // Pakai: node temanmalam.mjs <html tuan room> [html teman]
+// BK_TANPA_GAMBAR=1: perintah gambar WebGL dilewati, untuk komputer tanpa kartu grafis yang terlalu lambat mengantar pesan. Aturan main dan kirimannya tetap asli, hanya fotonya kosong.
 import {buka,sleep} from './peramban.mjs';const[A,B=A]=process.argv.slice(2);
-const TIRU=`window.__out=[];(()=>{const mk=()=>{const L={};return{on(t,f){(L[t]??=[]).push(f);return this},__f(t,...a){for(const f of L[t]||[])f(...a)}}};const P={},K={};
+const TIRU=`${process.env.BK_TANPA_GAMBAR?"for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{};":''}window.__out=[];(()=>{const mk=()=>{const L={};return{on(t,f){(L[t]??=[]).push(f);return this},__f(t,...a){for(const f of L[t]||[])f(...a)}}};const P={},K={};
 class Peer{constructor(id){Object.assign(this,mk());this.id=id;this.open=false;P.me=this;setTimeout(()=>{this.open=true;this.__f('open',id)},20)}
 connect(to,o){const c=__conn('c'+Math.random().toString(36).slice(2),o.metadata);__out.push(['sambung',c.id,o.metadata]);return c}destroy(){this.destroyed=true}reconnect(){}}
 const __conn=(id,m)=>{const c=mk();Object.assign(c,{id,metadata:m,open:false,dataChannel:{bufferedAmount:0},send(s){__out.push(['data',id,s])},close(){if(!c.open)return;c.open=false;__out.push(['tutup',id]);c.__f('close')}});K[id]=c;return c};
@@ -27,6 +28,10 @@ try{const[h,g]=await Promise.all([halaman(A,'desktop',TIRU),halaman(B,'hp',TIRU)
   await S(h,`(()=>{const P=rts.purse(__f);P.gold=P.wood=9999;P.coal=500})()`);
   await S(g,`document.querySelector('[data-a="tab:k"]')?.click();document.querySelector('[data-a="mau:-1"]')?.click();document.querySelector('[data-a="geser:w+"]')?.click();document.querySelector('[data-a="tak:2"]')?.click();1`);await sleep(1200);
   lap('perintah teman sampai (mau, oto, tak)',await S(h,`JSON.stringify([rts.purse(__f).mau,rts.purse(__f).oto,rts.purse(__f).tak])`)+' milik tuan '+await S(h,`JSON.stringify([rts.S.mau,rts.S.oto,rts.S.tak])`));
+  if(await S(h,`!!rts.pasukan`)){await S(g,`(()=>{const h=rts.blds.find(b=>!b.foe&&b.type==='hall'),k=rts.units.find(u=>!u.foe&&rts.U[u.type].hero);window.__h=k.type;rts.cmdOut('pj','P',[h.x+7,h.z+7],[]);rts.select([]);rts.ui(true);if(!document.querySelector('[data-a^="bg:"]'))document.querySelector('[data-a="tab:p"]')?.click();document.querySelector('[data-a="bg:1"]')?.click();document.querySelector('[data-a="rg:'+__h+'+"]')?.click()})()`);await sleep(1500);
+   await S(g,`rts.ui(true);document.querySelector('[data-a="pj:1+"]')?.click();1`);await tunggu(h,`rts.purse(__f).pj?.[0]?.[3]===6`);await tunggu(g,`rts.S.pj?.[0]?.[3]===6`);const q='bg pj rgu'.split(' ');
+   const x=await S(h,`JSON.stringify(${JSON.stringify(q)}.map(k=>rts.purse(__f)[k]))`),y=await S(g,`JSON.stringify(${JSON.stringify(q)}.map(k=>rts.S[k]))`),z=await S(h,`JSON.stringify(${JSON.stringify(q)}.map(k=>rts.S[k]))`),r=JSON.parse(x);
+   lap('regu dan Pos Jaga teman: '+(r[0]===1&&r[1]?.[0]?.[3]===6&&Object.values(r[2]||{})[0]?.[0]===4&&x===y&&z!==x?'LOLOS':'GAGAL'),'di tuan '+x+' di teman '+y+' milik tuan '+z)}
   await S(g,`(()=>{const h=rts.blds.find(b=>!b.foe&&b.type==='hall');for(const t of ['rax','sawah'])for(let q=4,ok=0;q<20&&!ok;q++)for(let a=-q;a<=q&&!ok;a++)for(const[i,j]of[[h.i+a,h.j+q],[h.i+q,h.j+a],[h.i-q,h.j+a]])if(rts.canPlace(t,i,j)){rts.cmdOut('p',t,[i,j],rts.units.filter(u=>!u.foe&&u.type==='worker').slice(t==='rax'?0:2,t==='rax'?2:4));ok=1;break}
    const t=rts.trees.filter(t=>!t.dead).sort((a,b)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z))[3];rts.cmdOut('p','lahan',[t.x,t.z],rts.units.filter(u=>!u.foe&&u.type==='worker').slice(5,7))})()`);
   await sleep(1500);lap('bangunan teman di tuan',await S(h,`rts.blds.filter(b=>b.foe===__f).map(b=>b.type).join()+' buka lahan '+rts.units.filter(u=>u.foe===__f&&u.task?.lh).length`));

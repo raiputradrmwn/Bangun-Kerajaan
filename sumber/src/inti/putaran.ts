@@ -4,7 +4,7 @@ import { NET, S, guest } from './kerajaan';
 import { clamp } from '../peta/peta';
 import { R } from '../gambar/render';
 import { cam, scene } from '../gambar/adegan';
-import { pilihDekat } from '../gambar/potongan';
+import { aturJauh, pilihDekat } from '../gambar/potongan';
 import { susun } from '../gambar/pasukan';
 import { stepMus } from '../suara/musik';
 import { aim } from '../antarmuka/kamera';
@@ -23,19 +23,23 @@ import { watchG } from '../gambar/mutu';
 let owe = 0;
 let HZ = 1 / 30;
 kini.msStep = 0;
-const play = real => {
-  owe += real;
+/* jatah = berapa milidetik boleh dipakai menghitung di satu gambar. Kalau komputernya sempat tertahan, sisanya dikejar sedikit demi sedikit di gambar berikutnya (paling banyak satu detik), supaya satu jeda tidak menjadi jeda yang lebih panjang */
+const JATAH = 12;
+const play = (real, jatah) => {
+  const mulai = performance.now();
+  owe = jatah < 1e9 ? Math.min(1, owe + real) : owe + real;
   while (owe >= HZ - 1e-6) {
     owe = Math.max(0, owe - HZ);
-    if (owe < HZ)
-      for (const u of kini.units) {
-        u.lx = u.x;
-        u.lz = u.z;
-        u.lw = u.w;
-      }
+    for (const u of kini.units) {
+      u.lx = u.x;
+      u.lz = u.z;
+      u.lw = u.w;
+    }
     const a = performance.now();
     step(HZ);
-    kini.msStep += (performance.now() - a - kini.msStep) * 0.04;
+    const b = performance.now();
+    kini.msStep += (b - a - kini.msStep) * 0.04;
+    if (b - mulai > jatah) break;
   }
   HZ = kini.msStep > 7 ? 0.05 : kini.msStep < 4 ? 1 / 30 : HZ;
 };
@@ -78,9 +82,9 @@ const unmix = () => {
       u.kx = null;
     }
 };
-const sim = real => {
+const sim = (real, jatah = 1e9) => {
   if (guest() && NET.on) puppet(real);
-  else if (kini.demo || (!S.pause && (NET.role || !modal()))) play(real);
+  else if (kini.demo || (!S.pause && (NET.role || !modal()))) play(real, jatah);
   if (NET.role && (NET.acc += real) >= 0.19) {
     /* sisanya dibawa ke detak berikutnya, supaya tetap 5 kali per detik */ NET.acc = clamp(NET.acc - 0.2, -0.01, 0.1);
     NET.role === 'host' ? hostTick() : guestTick();
@@ -95,9 +99,10 @@ const frame = t => {
   const real = Math.min(1, (t - kini.lt) / 1000 || 0),
     dt = Math.min(0.1, real);
   kini.lt = t;
-  sim(Math.max(0, real));
+  sim(Math.max(0, real), JATAH);
   aim(dt);
   if (kini.demo) demoCam();
+  aturJauh();
   mix();
   visuals(real);
   susun();

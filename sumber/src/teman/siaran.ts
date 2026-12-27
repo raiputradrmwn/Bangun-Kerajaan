@@ -100,6 +100,11 @@ const okM = a => {
       tl: /^$/,
       beri2: /^[gwsc]$/,
       regu: /^[jk]$/,
+      bg: /^[012]$/,
+      rg: /^[a-z0-9]{2,12}[+-]$/,
+      pj: /^\d{1,3}[+x-]$/,
+      pjb: /^$/,
+      hps: /^[a-z0-9]{2,12}$/,
       jurus: /^$/,
       pos: /^\d{1,4}$/,
       dg: /^[0-3]$/,
@@ -182,6 +187,10 @@ const runCmd = (f, c) => {
   }
   asSide(f, () => {
     const [, k, ids, a, b] = c;
+    /* menaruh Pos Jaga atau tempat kumpul pasukan */ if (k === 'pj') {
+      if (Array.isArray(b) && b.length === 2 && b.every(Number.isFinite)) nanti.taruhPasukan(0, a, b[0], b[1]);
+      return;
+    }
     if (!Array.isArray(ids)) return;
     const own = new Set(ids.slice(0, 260)),
       is = o => !o.foe && own.has(idN(o));
@@ -276,7 +285,7 @@ const recU = u => [
   /* sedang memancarkan Hawa Panas */ u.hwt > 0 ? 1 : 0,
   /* Serang otomatis dimatikan */ u.tn ? 1 : 0,
   /* mode Bertahan Malam: tugas pekerja, diperintah langsung, tugas pasukan, boss, jurus besar, Penjaga */
-  ...(kini.mlm ? [[u.pr || 0, u.pin || 0, u.tg || 0, u.bos || 0, r2(u.jb || 0, 1), u.jg || 0]] : [])
+  ...(kini.mlm ? [[u.pr || 0, u.pin || 0, u.tg || 0, u.bos || 0, r2(u.jb || 0, 1), u.jg || 0, u.ps || 0]] : [])
 ];
 const recB = (b, me) => [
   1,
@@ -850,7 +859,7 @@ const RECV = [
       tn: tn === 1,
       rw: [+ld || 0, +sh || 0, k, typeof den === 'string' ? +den.slice(1) || 0 : 0]
     });
-    if (kini.mlm && Array.isArray(mm)) [u.pr, u.pin, u.tg, u.bos, u.jb, u.jg] = mm;
+    if (kini.mlm && Array.isArray(mm)) [u.pr, u.pin, u.tg, u.bos, u.jb, u.jg, u.ps] = mm;
     bindU(u);
   },
   /* bangunan */ ([, n, ty, f0, i, j, pr, dm, lv, up, res, kind, q, ra, gq, tl, hd]) => {

@@ -5,23 +5,33 @@ import { U } from '../data/unit';
 import { MLM } from '../data/malam';
 import { S, owner, popMax, purse, sideN, tune } from '../inti/kerajaan';
 import { clamp, free, idx, inn } from '../peta/peta';
-import { DIR, mid } from '../peta/jalur';
+import { DIR, N2, mid } from '../peta/jalur';
 
 /* ===== SUMBER DAYA ===== */
 const left = t => Math.max(0, tune.treeWood - t.cut);
+/* larik tetap untuk nearTree, dipakai ulang. Petak n sudah terjangkau kalau dekatV[n] === dekatNo */
+const dekatV = new Uint32Array(N2),
+  dekatD = new Int32Array(N2),
+  dekatQ = new Int32Array(N2);
+let dekatNo = 0;
 const nearTree = (x, z, max = 40) => {
-  const cnt = new Map();
+  const cnt = new Map(),
+    N = kini.N,
+    q = dekatQ,
+    no = ++dekatNo;
   for (const u of kini.units) if (u.task?.t === 'wood' && u.task.tree) cnt.set(u.task.tree, (cnt.get(u.task.tree) || 0) + 1);
-  const s = idx(clamp(Math.floor(x), 0, kini.N - 1), clamp(Math.floor(z), 0, kini.N - 1)),
-    q = [s],
-    d = new Map([[s, 0]]);
+  const s = idx(clamp(Math.floor(x), 0, N - 1), clamp(Math.floor(z), 0, N - 1));
   let fb = null,
-    fd = 0;
-  for (let h = 0; h < q.length; h++) {
+    fd = 0,
+    k = 1;
+  q[0] = s;
+  dekatV[s] = no;
+  dekatD[s] = 0;
+  for (let h = 0; h < k; h++) {
     const n = q[h],
-      i = n % kini.N,
-      j = (n - i) / kini.N,
-      e = d.get(n);
+      i = n % N,
+      j = (n - i) / N,
+      e = dekatD[n];
     if (e > max || (fb && e > fd + 4)) break;
     for (const [a, b] of DIR) {
       const X = i + a,
@@ -36,9 +46,10 @@ const nearTree = (x, z, max = 40) => {
           fb = o;
           fd = e;
         }
-      } else if (!(a && b) && !d.has(m) && free(X, Y)) {
-        d.set(m, e + 1);
-        q.push(m);
+      } else if (!(a && b) && dekatV[m] !== no && free(X, Y)) {
+        dekatV[m] = no;
+        dekatD[m] = e + 1;
+        q[k++] = m;
       }
     }
   }
@@ -72,54 +83,106 @@ const depot = (u, k, lewat = []) =>
   );
 /* free: 2 = contoh hero dari tabel Data, tidak memakan populasi dan tidak dihitung sebagai hero terpilih */
 const popOf = u => (u.free === 2 || u.foe === 1 || u.camp || u.jg || (kini.mlm && U[u.type].hero) ? 0 : U[u.type].pop);
-/* spread = jarak jalan kaki dari petak-petak l ke sekitarnya (5 = satu petak lurus, 7 = serong), paling jauh max petak, berhenti begitu semua petak di want sudah terjangkau.
-   nextTree = pohon berikutnya setelah pohon di (x,z) habis: dipilih di antara pohon dalam 8 petak dari sana, yang paling dekat ke tempat setor lebih diutamakan karena jalan itu ditempuh berkali-kali. Pohon yang sudah ditebang pekerja lain dianggap 6 petak lebih jauh. Kalau tidak ada, cari yang terdekat (nearTree) */
-const spread = (l, max, want?) => {
-  const d = new Map(),
-    q = [],
-    add = (n, c) => {
-      if (c <= max * 5 && !(d.get(n) <= c)) {
-        d.set(n, c);
-        (q[c] ??= []).push(n);
-      }
-    };
-  let k = want?.size;
-  for (const n of l) add(n, 0);
-  for (let c = 0; c < q.length; c++)
-    for (const n of q[c] || []) {
-      if (d.get(n) !== c) continue;
-      if (want?.has(n) && !--k) return d;
-      const i = n % kini.N,
-        j = (n - i) / kini.N;
-      for (const [a, b] of DIR)
-        if (free(i + a, j + b) && !(a && b && (!free(i + a, j) || !free(i, j + b)))) add(idx(i + a, j + b), c + (a && b ? 7 : 5));
-    }
-  return d;
+/* Sebaran = jarak jalan kaki dari beberapa petak ke sekitarnya (5 = satu petak lurus, 7 = serong). d[n] berlaku kalau v[n] === no, dan sudah pasti kalau s[n] === no. urut = petak menurut urutan pertama terjangkau, q = antrean menurut jaraknya, c dan h = sampai mana antreannya diperiksa.
+   Lariknya dipakai ulang. Dulu memakai Map yang dibuat baru tiap kali, dan satu pencarian pohon bisa makan 20 sampai 80 ms */
+const buatSebaran = () => ({
+  d: new Int32Array(N2),
+  v: new Uint32Array(N2),
+  s: new Uint32Array(N2),
+  no: 0,
+  urut: [] as number[],
+  q: [] as number[][],
+  c: 0,
+  h: 0
+});
+type Sebaran = ReturnType<typeof buatSebaran>;
+const tambah = (o: Sebaran, n: number, c: number) => {
+  if (o.v[n] === o.no) {
+    if (o.d[n] <= c) return;
+  } else {
+    o.v[n] = o.no;
+    o.urut.push(n);
+  }
+  o.d[n] = c;
+  (o.q[c] ??= []).push(n);
 };
-const farT = { t: -1, b: null, d: null };
+const mulaiSebar = (o: Sebaran, l: number[]) => {
+  o.no++;
+  o.urut.length = o.c = o.h = 0;
+  for (const q of o.q) if (q) q.length = 0;
+  for (const n of l) tambah(o, n, 0);
+};
+/* melanjutkan sebaran o paling jauh max petak. mau = berhenti begitu semua petak di sebaran itu sudah pasti jaraknya, dan bisa dilanjutkan lagi nanti */
+const sebar = (o: Sebaran, max: number, mau?: Sebaran) => {
+  const N = kini.N,
+    dry = kini.dry,
+    occ = kini.occ,
+    batas = max * 5,
+    bisa = n => dry[n] === 1 && !occ[n];
+  let sisa = 0;
+  if (mau) {
+    for (const n of mau.urut) if (o.s[n] !== o.no && bisa(n)) sisa++;
+    if (!sisa) return;
+  }
+  for (; o.c < o.q.length; o.c++, o.h = 0) {
+    const c = o.c,
+      Q = o.q[c];
+    if (!Q) continue;
+    while (o.h < Q.length) {
+      const n = Q[o.h++];
+      if (o.d[n] !== c || o.s[n] === o.no) continue;
+      o.s[n] = o.no;
+      const i = n % N,
+        e = i + 1 < N && bisa(n + 1),
+        w = i > 0 && bisa(n - 1),
+        s = n + N < N * N && bisa(n + N),
+        u = n >= N && bisa(n - N);
+      /* urutannya sama dengan DIR */
+      if (c + 5 <= batas) {
+        if (e) tambah(o, n + 1, c + 5);
+        if (w) tambah(o, n - 1, c + 5);
+        if (s) tambah(o, n + N, c + 5);
+        if (u) tambah(o, n - N, c + 5);
+      }
+      if (c + 7 <= batas) {
+        if (e && s && bisa(n + N + 1)) tambah(o, n + N + 1, c + 7);
+        if (e && u && bisa(n - N + 1)) tambah(o, n - N + 1, c + 7);
+        if (w && s && bisa(n + N - 1)) tambah(o, n + N - 1, c + 7);
+        if (w && u && bisa(n - N - 1)) tambah(o, n - N - 1, c + 7);
+      }
+      if (mau && mau.v[n] === mau.no && !--sisa) return;
+    }
+  }
+};
+/* nextTree = pohon berikutnya setelah pohon di (x,z) habis: dipilih di antara pohon dalam 8 petak dari sana, yang paling dekat ke tempat setor lebih diutamakan karena jalan itu ditempuh berkali-kali. Pohon yang sudah ditebang pekerja lain dianggap 6 petak lebih jauh. Kalau tidak ada, cari yang terdekat (nearTree) */
+/* farT = sebaran dari tempat setor b pada detik t */
+const farT = { t: -1, b: null },
+  sekitar = buatSebaran(),
+  rumah = buatSebaran();
 const nextTree: (...a: any[]) => any = (x, z, foe?) => {
   const b = depot({ x, z, foe }, 'wood');
   if (!b) return nearTree(x, z);
-  const l = [],
-    cnt = new Map();
-  for (let j = b.j - 1; j <= b.j + b.s; j++) for (let i = b.i - 1; i <= b.i + b.s; i++) if (free(i, j)) l.push(idx(i, j));
+  const cnt = new Map();
   for (const u of kini.units) if (u.task?.t === 'wood' && u.task.tree) cnt.set(u.task.tree, (cnt.get(u.task.tree) || 0) + 1);
+  mulaiSebar(sekitar, [idx(clamp(Math.floor(x), 0, kini.N - 1), clamp(Math.floor(z), 0, kini.N - 1))]);
+  sebar(sekitar, 8);
   /* banyak pekerja yang mencari pohon pada saat yang sama memakai satu hitungan jarak ke tempat setor */
-  const near = spread([idx(clamp(Math.floor(x), 0, kini.N - 1), clamp(Math.floor(z), 0, kini.N - 1))], 8);
-  if (farT.t === S.time && farT.b === b) farT.d ??= spread(l, 120);
-  else {
+  if (farT.t !== S.time || farT.b !== b) {
     farT.t = S.time;
     farT.b = b;
-    farT.d = null;
+    const l = [];
+    for (let j = b.j - 1; j <= b.j + b.s; j++) for (let i = b.i - 1; i <= b.i + b.s; i++) if (free(i, j)) l.push(idx(i, j));
+    mulaiSebar(rumah, l);
   }
-  const home = farT.d || spread(l, 120, near);
+  sebar(rumah, 120, sekitar);
   let t = null,
     m = 1e9;
-  for (const [n, c] of near) {
-    const h = home.get(n),
+  for (const n of sekitar.urut) {
+    if (rumah.v[n] !== rumah.no) continue;
+    const c = sekitar.d[n],
+      h = rumah.d[n],
       i = n % kini.N,
       j = (n - i) / kini.N;
-    if (h == null) continue;
     for (const [a, b] of DIR) {
       const o = inn(i + a, j + b) ? kini.occ[idx(i + a, j + b)] : null;
       if (o?.k !== 'tree') continue;

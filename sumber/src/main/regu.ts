@@ -3,7 +3,7 @@
 import { asal } from '../data/hero';
 import { kini, nanti } from '../inti/kini';
 import { U } from '../data/unit';
-import { S, ally, berkah, purse } from '../inti/kerajaan';
+import { S, ally, berkah, isBot, purse } from '../inti/kerajaan';
 import { LAIRS, MAPS } from '../peta/peta';
 import { puff } from '../gambar/partikel';
 import { freeNear, tersambung } from '../peta/jalur';
@@ -17,6 +17,7 @@ import { foes, heroes, zap } from './hero';
 import { berjalan } from './barisan';
 import { balai, milik, tentara } from './malam';
 import { penguasa } from './bangunan';
+import { bagi, beban, beda, hero, hidup, ikut, isi as isiRegu, kirim, orang, pulangkan, sementara, sudut, tempat } from './pasukan';
 
 /* sejauh apa regu keliling dari Balai. Peta yang lebih lega punya angkanya sendiri */
 const JAUH = () => MAPS[kini.MAPK].jauh || 55;
@@ -42,6 +43,110 @@ const pulang = (l, h, A) => {
     if (q) berjalan(G[n], q[0] + 0.5, q[1] + 0.5, true);
   }
 };
+/* pasukan pemain f: cadangan C dibagi ke arah wave, penjaga pos tinggal di posnya, dan bangunan yang diserang (B) didatangi secukupnya */
+const jagaPemain = (f, m, h, P, J, B, A, nganggur, sibuk, bela) => {
+  const k = sementara(m, f),
+    w = A?.length ? beban(f, m, h, A) : null;
+  pulangkan(f, P, k, w, B.length);
+  const C = J.filter(u => !u.ps || u.bt).sort((a, b) => +hero(b) - +hero(a) || U[a.type].rg - U[b.type].rg || +a.id.slice(1) - +b.id.slice(1)),
+    ke = b => w.reduce((q, _, i) => (beda(sudut(h, A[i][0], A[i][1]), sudut(h, b.x, b.z)) < beda(sudut(h, A[q][0], A[q][1]), sudut(h, b.x, b.z)) ? i : q), 0),
+    n = m.n + (m.f === 'm' ? 0 : 1);
+  if (w) {
+    /* wave diumumkan dan cadangannya kurang: semua pos yang sepi mengirim separuh penjaganya */
+    if (k.um !== n) {
+      k.um = n;
+      const a = A[w.indexOf(Math.max(...w))];
+      if (C.length < w.reduce((x, y) => x + y, 0) * 0.6) while (kirim(f, P, k, h, A, w, a[0], a[1]));
+    }
+    if (!P.bg) bagi(C.filter(u => u.type !== 'airship'), A, w);
+  } else for (const u of C) u.ka = null;
+  if (B.length) {
+    /* pasukan lain yang sedang diam ikut datang: yang ditempatkan pemain, pengikut hero yang heronya tidak sedang menjalankan perintah, dan regu keliling yang dekat.
+       Yang sedang menjalankan perintah pemain tidak diganggu */
+    const ada = new Set(J),
+      T = kini.units.filter(u => milik(f)(u) && tentara(u) && !u.camp && !u.ship && !u.duel && !u.hid && u.type !== 'airship'),
+      X = T.filter(
+        u =>
+          !ada.has(u) &&
+          !u.todo?.length &&
+          (nganggur(u) || (u.task.t === 'fol' && u.lead)) &&
+          !(hidup(u) && (u.lead.tg || sibuk(u.lead)))
+      ),
+      sudah = new Set(k.kr.keys());
+    for (const b of B) {
+      const M = foes(b.x, b.z, 10, b).filter(e => e.k === 'unit' && (e.raid != null || e.task?.t === 'atk')),
+        /* sedikit lebih kuat dari penyerangnya, dan paling sedikit empat orang */ butuh = nanti.might(M) * 1.7,
+        kb = w ? ke(b) : -1;
+      let kuat = 0,
+        q = 0;
+      for (const u of T)
+        if (u.task?.t === 'atk' && (u.task.bela === b || away(b, u.task.e.x, u.task.e.z) < 10)) {
+          kuat += nanti.might([u]);
+          q++;
+        }
+      for (const u of J)
+        if (u.ps && !u.bt && nganggur(u)) {
+          const p = P.pj.find(a => a[0] === u.ps);
+          if (p && away(b, p[1], p[2]) <= 14 && bela(u, b)) {
+            kuat += nanti.might([u]);
+            q++;
+          }
+        }
+      const l = [];
+      for (const u of [...C, ...X]) {
+        if (!nganggur(u) && u.task.t !== 'fol') continue;
+        const d = away(b, u.x, u.z);
+        /* yang menjaga arah lain yang masih ramai dipanggil belakangan */
+        if (d < 45) l.push([d + (w && !P.bg && u.ka != null && u.ka !== kb && w[u.ka] ? 25 : 0), u]);
+      }
+      l.sort((x, y) => x[0] - y[0]);
+      for (const [, u] of l) {
+        if (kuat >= butuh && q >= 4) break;
+        if (!bela(u, b)) continue;
+        const r = hero(u) ? ikut(u) : [];
+        kuat += nanti.might([u, ...r]);
+        q += 1 + r.length;
+      }
+      /* tiga detik tetap kurang: pos yang sepi membantu */
+      if (kuat >= butuh * 0.7) continue;
+      sudah.delete(b);
+      if (!k.kr.has(b)) k.kr.set(b, S.time);
+      else if (S.time - k.kr.get(b) > 3) kirim(f, P, k, h, A, w || [], b.x, b.z);
+    }
+    for (const b of sudah) k.kr.delete(b);
+  } else k.kr.clear();
+  const G: Record<string, any[]> = {},
+    jauh = [];
+  C.forEach((u, i) => (u.no = i));
+  for (const u of J) {
+    if (!nganggur(u)) {
+      if (u.task.reg) u.task.reg = 0;
+      continue;
+    }
+    const [g, x, z] = tempat(u, u.no || 0, C.length, h, A, P) as [string, number, number];
+    if (g === 'h' ? away(h, u.x, u.z) > 13 : Math.hypot(u.x - x, u.z - z) > 6.5) {
+      if (g === 'h') jauh.push(u);
+      else (G[g] ??= [x, z]).push(u);
+      continue;
+    }
+    /* berjalan santai di sekitar tempatnya */
+    if (u.task || (u.jt = (u.jt ?? Math.random() * 6) - 1) > 0) continue;
+    u.jt = 4 + Math.random() * 6;
+    const s = g === 'h' ? 8 : 6,
+      q = freeNear(x + (Math.random() - 0.5) * s, z + (Math.random() - 0.5) * s);
+    if (!q || U[u.type].air) continue;
+    kini.reach1 = 600;
+    move(u, q[0], q[1], [q[0] + 0.5, q[1] + 0.5]);
+    kini.reach1 = 1e9;
+    if (u.task) u.task.pt = 1;
+  }
+  if (jauh.length) pulang(jauh, h, null);
+  for (const g in G) {
+    const [x, z, ...l] = G[g],
+      q = freeNear(x, z);
+    if (q) berjalan(l, q[0] + 0.5, q[1] + 0.5, true);
+  }
+};
 const stepRegu = (f, m) => {
   const h = balai(f)[0];
   for (const u of heroes(f)) if (!u.duel && !u.ship && siap(u) <= 0) otomatis(u);
@@ -50,26 +155,52 @@ const stepRegu = (f, m) => {
   for (const u of kini.units)
     if (u.tg === undefined && milik(f)(u) && !u.camp && tentara(u))
       u.tg = u.type !== 'airship' && (T => (T === 2 || (T === 1 && (U[u.type].hero || +u.id.slice(1) % 2)) ? 'k' : 'j'))(purse(f).tak || 0);
-  const L = kini.units.filter(u => milik(f)(u) && u.tg && !u.camp && !u.ship && !u.lead && tentara(u)),
+  const P = purse(f),
+    kita = !isBot(f);
+  if (kita) isiRegu(f, P, orang(f));
+  const L = kini.units.filter(u => milik(f)(u) && u.tg && !u.camp && !u.ship && !(kita ? hidup(u) : u.lead) && tentara(u)),
     A = m.A?.[f],
     malam = m.f === 'm' || m.t - S.time < 40,
     nganggur = u => !u.task || u.task.pt,
-    K = malam ? [] : L.filter(u => u.tg === 'k'),
-    J = malam ? L : L.filter(u => u.tg === 'j');
+    K = malam ? [] : L.filter(u => u.tg === 'k' && !u.ps),
+    J = malam ? L : L.filter(u => u.tg === 'j' || u.ps);
   /* bangunan yang baru saja diserang didatangi penjaga yang menganggur */
-  const B = kini.blds.filter(b => (b.foe || 0) === f && !b.duel && !b.inj && S.time - (b.lastT ?? -99) < 4 && b.last && !b.last.dead);
-  const jauh = [];
+  const B = kini.blds.filter(b => (b.foe || 0) === f && !b.duel && !b.inj && S.time - (b.lastT ?? -99) < 4 && b.last),
+    /* D = lawan di sekitar tiap bangunan itu, dicari hanya kalau penyerang terakhirnya tidak bisa dilawan */ D = new Map<any, any[]>();
+  const jauh = [],
+    bisa = (u, e) => !e.dead && !e.hid && canHit(u.type, e) && !(e === u.shun && S.time < u.shunT),
+    /* yang dilawan u untuk membela b: penyerang terakhirnya. Kalau ia sudah mati, terbang, atau tidak bisa dicapai, lawan lain yang terdekat di sekitar b */
+    lawan = (u, b) => {
+      let L = D.get(b);
+      if (!L)
+        D.set(
+          b,
+          (L = foes(b.x, b.z, 10, b).filter(e => e.k === 'unit' && (e.raid != null || e.task?.t === 'atk')))
+        );
+      let q = bisa(u, b.last) ? b.last : null;
+      for (const e of L) if (bisa(u, e) && (!q || away(e, u.x, u.z) < away(q, u.x, u.z))) q = e;
+      return q;
+    },
+    /* hero h sedang menjalankan perintah pemain. Berkelahi atau pulang atas kemauannya sendiri tidak dihitung */ sibuk = h => {
+      const k = h.task;
+      return k?.t === 'atk' ? !k.bela && (!k.home || k.man || k.terus) : !!h.path && !k?.pt;
+    },
+    /* false = tidak ada yang bisa dilawan */ bela = (u, b) => {
+      const e = lawan(u, b);
+      if (!e) return false;
+      attack(u, e, [u.x, u.z]);
+      Object.assign(u.task, { man: 1, bela: b });
+      return true;
+    };
+  if (kita) jagaPemain(f, m, h, P, J, B, A, nganggur, sibuk, bela);
+  else
   for (const u of J) {
     if (!nganggur(u)) {
       if (u.task.reg) u.task.reg = 0;
       continue;
     }
     const b = B.length ? B.reduce((a, o) => (away(o, u.x, u.z) < away(a, u.x, u.z) ? o : a)) : null;
-    if (b && away(b, u.x, u.z) < 45 && canHit(u.type, b.last)) {
-      attack(u, b.last, [u.x, u.z]);
-      u.task.man = 1;
-      continue;
-    }
+    if (b && away(b, u.x, u.z) < 45 && bela(u, b)) continue;
     if (away(h, u.x, u.z) > 13) {
       jauh.push(u);
       continue;
@@ -393,6 +524,7 @@ const tugaskan = (us, t) => {
     if (tentara(u) && !u.camp) {
       u.tg = t;
       u.lead = null;
+      u.ps = 0;
       u.jt = 0;
     }
 };

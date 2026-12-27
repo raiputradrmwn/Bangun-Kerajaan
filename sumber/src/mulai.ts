@@ -14,6 +14,7 @@ import { setMap } from './gambar/panggung';
 import * as M from './main/malam';
 import * as K from './main/pekerjaan';
 import * as G from './main/regu';
+import * as PS from './main/pasukan';
 import * as TP from './main/tempa';
 import { TEMPA } from './data/malam';
 import { search, tersambung, untuk } from './peta/jalur';
@@ -160,12 +161,14 @@ import { cmdOut, EN, asSide, guestTick, hostTick, netTake, okAct, puppet, recB, 
 import { SPOT, simDuel, simOf, simSiege, startDuel } from './main/simulasi';
 import { step } from './main/langkah';
 import { visuals } from './gambar/gerak';
-import { setGfx, size } from './gambar/mutu';
+import { setAngka, setGfx, size } from './gambar/mutu';
 import { frame, sim } from './inti/putaran';
 
 $('w-gfx').onchange = e => setGfx(+e.target.value);
+$('w-ang').onchange = e => setAngka(e.target.checked);
 const start = d => {
   setGfx(+mem.get('gfx') || 0, true);
+  setAngka(+mem.get('angka'), true);
   addEventListener('error', e => toast('Ada error di game: ' + e.message, 8));
   size();
   if (d?.v) {
@@ -190,6 +193,7 @@ window.rts = {
   malam: M,
   kerja: K,
   regu: G,
+  pasukan: PS,
   tempa: TP,
   TEMPA,
   nanti,
