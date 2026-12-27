@@ -201,7 +201,33 @@ Audit: permainan tiruan di Peta raya dan Peta 12 pemain diperiksa tiap 2 detik (
 - Versi sambungan naik ke 7. Semua pemain harus memakai versi yang sama. Kalau berbeda, game memberi tahu.
 - Pemeriksa "menyerang sekutu" di `malam.mjs` sebelumnya tidak bekerja, sekarang sudah dibetulkan.
 
-Peluang bertahan tiap malam di Peta benua dengan 12 kerajaan masih dihitung.
+**Peluang bertahan tiap malam**, di Peta benua dengan 12 kerajaan. Pemainnya tiruan, versi main 0c3f694, 6 permainan untuk tiap tingkat dan gaya, jadi 36 permainan. Semuanya selesai, tidak ada yang kehabisan waktu. Angkanya jumlah permainan yang masih bertahan setelah malam itu.
+
+| Tingkat | Gaya main | Malam 1 sampai 7 | Malam 8 | Malam 9 | Malam 10 |
+|---|---|---|---|---|---|
+| Santai | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Santai | santai | 6 dari 6 | 6 dari 6 | 6 dari 6 | 5 dari 6 |
+| Normal | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Normal | santai | 6 dari 6 | 5 dari 6 | 4 dari 6 | 0 dari 6 |
+| Sulit | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Sulit | santai | 6 dari 6 | 5 dari 6 | 2 dari 6 | 0 dari 6 |
+
+- Gaya biasa mengurus kota terus-menerus: menempa, meneliti, dan membebaskan hero. Gaya santai jauh lebih jarang bertindak, bangunannya sedikit, Balainya berhenti di level 2, dan heronya cuma satu.
+- Santai dan Normal sesuai sasaran. Sulit belum menantang untuk gaya biasa: di 5 dari 6 permainan HP Balai masih penuh setelah malam ke-10.
+- Enam permainan masih sedikit. Selisih satu atau dua permainan bisa kebetulan, dan pemain sungguhan bisa berbeda dari pemain tiruan.
+- Di satu permainan Santai, Balai jatuh pada detik yang sama dengan datangnya fajar ke-10. Game mencatat menang lalu kalah. Di tabel ini dihitung kalah.
+- `peluang.py` menulis penyebut 5, bukan 6, di malam ke-10 pada beberapa baris, karena permainannya kadang berhenti sebelum fajar ke-10 sempat dicatat. Tabel ini memakai hasil akhir tiap permainan.
+
+**Normal, versi main dibanding pull request nomor 7** (regu hero dan Pos Jaga, belum digabung), 12 permainan untuk tiap versi, juga selesai semua:
+
+| Versi | Gaya main | Malam 8 | Malam 9 | Malam 10 |
+|---|---|---|---|---|
+| Main | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Nomor 7 | biasa | 6 dari 6 | 6 dari 6 | 6 dari 6 |
+| Main | santai | 5 dari 6 | 4 dari 6 | 0 dari 6 |
+| Nomor 7 | santai | 5 dari 6 | 5 dari 6 | 1 dari 6 |
+
+Tidak terlihat jadi lebih lemah. Selisihnya terlalu kecil untuk disebut lebih kuat.
 
 ## 23. Peta acak, siang yang lebih seru, dan tampilan baru (27 Desember 2026)
 
