@@ -41,7 +41,8 @@ const play = (real, jatah) => {
     kini.msStep += (b - a - kini.msStep) * 0.04;
     if (b - mulai > jatah) break;
   }
-  HZ = kini.msStep > 7 ? 0.05 : kini.msStep < 4 ? 1 / 30 : HZ;
+  /* komputer yang sangat berat: 15 kali per detik. Gerakannya tetap halus karena digambar di antara dua langkah */
+  HZ = kini.msStep > 13 ? 1 / 15 : kini.msStep > 7 && (HZ < 0.05 || kini.msStep < 10) ? 0.05 : kini.msStep < 4 ? 1 / 30 : HZ;
 };
 /* selama digambar, semua yang bergerak ditaruh di antara dua langkah terakhir supaya halus. unmix mengembalikannya */
 let back1 = 0;
@@ -113,7 +114,8 @@ const frame = t => {
   overlay(real);
   unmix();
   watchG(nyata);
-  if ((acc += dt) > 0.12) {
+  /* panel dan peta mini: delapan kali per detik, empat kali di kualitas paling ringan */
+  if ((acc += dt) > (kini.hemat ? 0.24 : 0.12)) {
     acc = 0;
     stepMus();
     if (!kini.demo) {

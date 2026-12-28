@@ -196,6 +196,24 @@ const stepRegu = (f, m) => {
       Object.assign(u.task, { man: 1, bela: b });
       return true;
     };
+  /* yang keliling dan masih melawan sarang berhenti begitu waktunya tinggal cukup untuk pulang. Perintah serang dari pemain tidak diganggu */
+  if (kita && malam) {
+    const sisa = m.f === 'm' ? 0 : m.t - S.time,
+      l = J.filter(u => {
+        const k = u.task,
+          d = away(h, u.x, u.z);
+        return (
+          u.tg === 'k' &&
+          !u.ps &&
+          k?.t === 'atk' &&
+          !k.bela &&
+          ((u.srg && !k.man) || (k.home && !k.man && !k.terus)) &&
+          d > 26 &&
+          d / 2.6 + 12 > sisa
+        );
+      });
+    for (const u of l) pulang([u], h, null);
+  }
   if (kita) jagaPemain(f, m, h, P, J, B, A, nganggur, sibuk, bela);
   else
     for (const u of J) {
@@ -312,7 +330,9 @@ const keliling = (f, m, h, K, k, W: any) => {
       else if (D && d < 9) {
         for (const u of K) {
           const e = D.find(e => canHit(u.type, e));
-          if (e) attack(u, e);
+          if (!e) continue;
+          attack(u, e);
+          /* melawan sarang atas kemauan sendiri. Ditaruh di orangnya karena sasarannya berganti-ganti, dan dihapus perintah serang pemain */ u.srg = 1;
         }
         return;
       }

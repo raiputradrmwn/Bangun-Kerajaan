@@ -68,6 +68,7 @@ export const kini = {
   DP: undefined as any,
   /* inti/putaran */
   lt: undefined as any,
+  hemat: false as any,
   msStep: undefined as any
 };
 export const nanti = {

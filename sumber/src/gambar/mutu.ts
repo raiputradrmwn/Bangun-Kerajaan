@@ -68,6 +68,7 @@ const setG = l => {
   sun.castShadow = !!m;
   hiasan(l < 2);
   aturMutu(l);
+  kini.hemat = l > 2;
   if (m && k.mapSize.x !== m) {
     k.mapSize.set(m, m);
     (k.map as any)?.dispose();
@@ -164,7 +165,7 @@ const PIKSEL = 4.2e6;
 const size = () => {
   kini.W = $('app').clientWidth || 1;
   kini.H = $('app').clientHeight || 1;
-  kini.DP = Math.min(lvG ? 1.5 : 2, devicePixelRatio || 1);
+  kini.DP = Math.min(lvG > 2 ? 1 : lvG ? 1.5 : 2, devicePixelRatio || 1);
   R.setPixelRatio(Math.min(GQ[lvG][0], devicePixelRatio || 1, Math.max(0.75, Math.sqrt(PIKSEL / (kini.W * kini.H)))));
   R.setSize(kini.W, kini.H, false);
   ov.width = kini.W * kini.DP;

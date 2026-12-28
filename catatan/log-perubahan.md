@@ -387,6 +387,20 @@ Laporan: teman-teman dapat 18 gambar per detik di kualitas Ringan, padahal hitun
 
 Segitiga per gambar di kota malam ke-4, kualitas Ringan: jarak 30 dari 591 ribu jadi 224 ribu, jarak 60 dari 851 jadi 174, jarak 115 dari 1.294 jadi 258, jarak 170 dari 724 jadi 347.
 
+## 35. Hero keliling tidak lagi telat pulang
+
+Hero yang keliling dan sedang melawan sarang monster dulu tidak berhenti saat waktunya pulang. Sekarang ia melawan selama masih sempat, lalu mundur dan pulang sebelum malam (`stepRegu` di `regu.ts`). Perintah serang dari pemain tidak dibatalkan. Kota komputer memakai aturan lama, supaya tingkat kesulitannya tidak berubah.
+
+## 36. Lebih ringan lagi untuk laptop yang sangat lemah
+
+- Di kualitas ringan, pohon di satu potongan hutan digabung menjadi satu benda (`gabung` di `potongan.ts`). Kalau ada yang ditebang, potongan itu digambar satu per satu dulu, lalu digabung ulang setelah dua detik tenang.
+- Dua tingkat kualitas terbawah memakai pohon paling sederhana dari jauh, tanah dengan satu tekstur, dan lembar tanah yang lebih kasar.
+- Tanah digambar sesudah pohon dan bangunan, jadi yang tertutup tidak ikut dihitung. Ini berlaku di semua kualitas.
+- Di dua tingkat terbawah, panel dan peta mini diperbarui empat kali per detik. Kalau satu langkah hitungan lebih dari 13 milidetik, permainan dihitung 15 kali per detik.
+- Simpan otomatis tidak lagi mencari nomor urut pasukan satu per satu.
+
+Lama menggambar satu adegan malam ke-4 tanpa kartu grafis, tingkat paling ringan (`gambarmurni.mjs`): jarak 40 dari 37 jadi 26 milidetik, jarak 115 dari 69 jadi 36, jarak 170 dari 91 jadi 35.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

@@ -235,4 +235,16 @@ const HEMAT = {
   )
 };
 
-export { ALAM, BAYANG, HEMAT, JAUH };
+/* pohon setinggi belasan titik di layar: lima sampai dua belas segitiga saja */
+const TITIK = {
+  pine: mk([[kerucut(0.74, 2.3, 5), POHON.cemara[0], [0, 0.34, 0], nol, satu, 'jarum']], 0.6),
+  oak: mk(
+    [
+      [lembut(new T.CylinderGeometry(0.52, 0.94, 0.72, 4, 1, true).translate(0, 0.96, 0)), POHON.rindang[0], nol, nol, satu, 'daun'],
+      [lembut(new T.ConeGeometry(0.52, 0.42, 4, 1, true).translate(0, 1.53, 0)), POHON.rindang[1], nol, nol, satu, 'daun']
+    ],
+    0.55
+  )
+};
+
+export { ALAM, BAYANG, HEMAT, JAUH, TITIK };

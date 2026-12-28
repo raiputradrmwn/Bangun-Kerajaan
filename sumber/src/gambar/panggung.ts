@@ -4,11 +4,11 @@ import { kini } from '../inti/kini';
 import { EXTRA_GOLD, LINEUP, MAIN_GOLD } from '../data/aturan';
 import { CREW, DUMMIES, HALL, LAIRS, MINES, clamp, hash, hgt, noise, siapPeta, world } from '../peta/peta';
 import { GEO, col } from './model';
-import { materialTanah } from './tekstur';
+import { materialTanah, materialTanahHemat } from './tekstur';
 import { TANAH } from './warna';
 import { deep, scene } from './adegan';
 import { CH, bayangan, inst, parts, shell } from './potongan';
-import { BAYANG, HEMAT, JAUH } from './alam';
+import { BAYANG, HEMAT, JAUH, TITIK } from './alam';
 import { buatLaut } from './laut';
 import { buangTanaman, pakaiTanaman, tanam } from './tanaman';
 
@@ -36,7 +36,9 @@ const stage = w => {
       hangus = col(TANAH.hangus),
       teduhan = col(TANAH.teduhan),
       k = new T.Color(),
-      bahan = materialTanah({ rumput: col(TANAH.rumput), lebat: col(TANAH.lebat), tanah: col(TANAH.jalan), pasir: col(TANAH.pasir) });
+      warna = { rumput: col(TANAH.rumput), lebat: col(TANAH.lebat), tanah: col(TANAH.jalan), pasir: col(TANAH.pasir) },
+      bahan = materialTanah(warna),
+      bahanHemat = materialTanahHemat(warna);
     /* rapat = seberapa tertutup pohon tiap titik tanah. Di bawah pohon tanahnya lebih gelap dan rumputnya lebih lebat */
     for (const t of w.trees) {
       const a = Math.round(t.x - A),
@@ -110,8 +112,26 @@ const stage = w => {
         g.setAttribute('normal', potong(Y, I, J, w, h));
         g.setAttribute('color', potong(K, I, J, w, h));
         g.setAttribute('bobot', potong(B, I, J, w, h));
-        const o = new T.Mesh(g, bahan);
+        const o: any = new T.Mesh(g, bahan);
         o.receiveShadow = true;
+        /* digambar sesudah pohon dan bangunan, jadi tanah yang tertutup tidak ikut dihitung kartu grafis */
+        o.renderOrder = 1;
+        /* lembar kasar: kotaknya dua kali lebih lebar, titik-titiknya sama. Dipakai di kualitas paling ringan saat dilihat dari jauh */
+        let kasar = g;
+        if (w % 2 && h % 2) {
+          const y = [];
+          for (let j = 0; j < h - 1; j += 2)
+            for (let i = 0; i < w - 1; i += 2) {
+              const n = j * w + i;
+              y.push(n, n + 2 * w, n + 2 * w + 2, n, n + 2 * w + 2, n + 2);
+            }
+          kasar = new T.BufferGeometry();
+          kasar.setIndex(y);
+          kasar.attributes = g.attributes;
+          g.computeBoundingSphere();
+          kasar.boundingSphere = g.boundingSphere;
+        }
+        o.tanah = [g, kasar, bahan, bahanHemat];
         G.add(o);
       }
     buatLaut(G, P, W, A);
@@ -126,8 +146,14 @@ const stage = w => {
             const m = l.filter(t => t.sp === i).length;
             if (!m) return null;
             const o = inst(shell(g, k), m, true, G);
+            o.pohon = true;
             bayangan(o, shell([BAYANG.pine, BAYANG.oak][i], k));
-            o.bentuk2 = [o.geometry, shell([JAUH.pine, JAUH.oak][i], k), shell([HEMAT.pine, HEMAT.oak][i], k)];
+            o.bentuk2 = [
+              o.geometry,
+              shell([JAUH.pine, JAUH.oak][i], k),
+              shell([HEMAT.pine, HEMAT.oak][i], k),
+              shell([TITIK.pine, TITIK.oak][i], k)
+            ];
             return o;
           }),
           s: inst(shell(GEO.stump, k), l.length, true, G)
@@ -158,9 +184,12 @@ const buang = g => {
   for (const o of g.semua) {
     if (!o.isInstancedMesh) {
       o.geometry?.dispose();
+      o.tanah?.[0].dispose();
+      o.tanah?.[1].dispose();
       continue;
     }
     o.dispose();
+    for (const m of o.gb || []) m?.geometry.dispose();
     /* titik dan warnanya dipakai bersama semua potongan, jadi dilepas dulu dari cangkangnya. Yang dibuang hanya cangkangnya */
     for (const s of new Set<any>([o.geometry, o.bayang, ...(o.bentuk2 || [])]))
       if (s) {

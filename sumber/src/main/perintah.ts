@@ -59,6 +59,7 @@ const command: (...a: any[]) => any = (us, e, x, z) => {
     keep = e?.k === 'item' || (e?.k === 'unit' && !hostile(e) && !mends(e, us)),
     hit = (u, e) => {
       attack(u, e);
+      u.srg = 0;
       if (u.lead) Object.assign(u.task, { home: [u.x, u.z], man: 1 });
     };
   for (const u of us) {

@@ -86,7 +86,7 @@ export const tanam = (w, G, P: Float32Array, B: Float32Array, W: number, A: numb
       const m = inst(shell(GEO[k], q, sisi), l.length, k === 'rock', G);
       if (HEMAT[k]) {
         const h = shell(HEMAT[k], q, sisi);
-        m.bentuk2 = [m.geometry, h, h];
+        m.bentuk2 = [m.geometry, h, h, h];
       }
       m.kecil = KECIL.includes(k);
       m.peta = G;

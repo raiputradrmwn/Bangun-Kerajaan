@@ -1,0 +1,5 @@
+// Perintah serang pemain menjelang malam tidak dibatalkan oleh aturan pulang. Pakai: node perintahsenja.mjs <html>
+import {buka} from './peramban.mjs';const{halaman,tutup}=await buka({jam:true});
+try{const p=await halaman(process.argv[2],'laptop');console.log(await p.ev(`(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());rts.leaveHome?.();__benih(3);rts.load(null,{map:'benua',slot:0,bots:[],me:[0,0,'Kamu'],mode:'malam',hero:'knight',sl:2});const H=rts.blds.find(b=>!b.foe&&b.type==='hall'),maju=s=>{for(let k=0;k<s*30;k++)rts.step(1/30)};maju(1);
+const u=rts.units.find(u=>!u.foe&&u.type==='knight'),jr=o=>Math.hypot(o.x-H.x,o.z-H.z);u.lv=6;rts.pasukan.tempatHero('knight.k0');rts.mlm.t=rts.S.time+30;
+const e=rts.units.filter(o=>o.den!=null&&!rts.U[o.type].air&&jr(o)>35).sort((a,b)=>jr(a)-jr(b))[0];u.srg=1;rts.command([u],e);const l=[];for(let k=0;k<24;k++){maju(1);l.push(Math.round(jr(u))+(u.task?.t||'-'))}return JSON.stringify({sasaran:Math.round(jr(e)),l})})()`),p.errs)}finally{await tutup()}

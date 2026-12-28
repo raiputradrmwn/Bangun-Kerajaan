@@ -52,7 +52,14 @@ const upgrade = s => {
 };
 const save = () => {
   /* Penjaga malam tidak disimpan: dipanggil lagi saat dimuat */ const us = kini.units.filter(u => !u.duel && !u.jg),
-    bs = kini.blds.filter(b => !b.duel);
+    bs = kini.blds.filter(b => !b.duel),
+    /* nomor urut unit dan bangunan. Dicatat dulu, karena mencarinya satu per satu di daftar seribu unit membuat permainan tersendat tiap kali menyimpan */
+    urut = l => {
+      const m = new Map(l.map((o, i) => [o, i]));
+      return o => m.get(o) ?? -1;
+    },
+    nu = urut(us),
+    nb = urut(bs);
   return {
     v: 5,
     pk: 3,
@@ -118,19 +125,19 @@ const save = () => {
                 ? ['l', k.lh.x, k.lh.z, k.lh.r]
                 : ['w', k.tree.n]
               : k.t === 'tani'
-                ? ['t', bs.indexOf(k.b)]
+                ? ['t', nb(k.b)]
                 : k.t === 'build'
-                  ? ['b', bs.indexOf(k.b), kj(k.back)]
+                  ? ['b', nb(k.b), kj(k.back)]
                   : k.t === 'fix'
                     ? /* yang ketiga = kegiatan yang dilanjutkan sesudahnya */ k.b.k === 'unit'
-                      ? ['m', us.indexOf(k.b), kj(k.back)]
-                      : ['r', bs.indexOf(k.b), kj(k.back), k.all ? 1 : 0]
+                      ? ['m', nu(k.b), kj(k.back)]
+                      : ['r', nb(k.b), kj(k.back), k.all ? 1 : 0]
                     : k.t === 'board'
-                      ? ['s', us.indexOf(k.s)]
+                      ? ['s', nu(k.s)]
                       : 0;
       })(u.type === 'folk' || u.task?.t === 'sembunyi' ? u.was : jobOf(u)),
       u.dmg,
-      us.indexOf(u.ship),
+      nu(u.ship),
       U[u.type].hero || u.bag.length || u.foe || u.type === 'folk'
         ? [
             u.lv,
@@ -150,8 +157,8 @@ const save = () => {
             /* sisa waktu Hawa Panas */ u.hwt > 0 ? u.hwt : 0
           ]
         : 0,
-      u.lead ? (u.lead.dead ? u.lead.type : us.indexOf(u.lead)) : -1,
-      /* penjaga: nomor kampnya dan tempat jaganya */ u.camp ? [bs.indexOf(u.camp), ...u.hm] : 0,
+      u.lead ? (u.lead.dead ? u.lead.type : nu(u.lead)) : -1,
+      /* penjaga: nomor kampnya dan tempat jaganya */ u.camp ? [nb(u.camp), ...u.hm] : 0,
       /* tidak menyerang sebelum diperintah */ u.tn ? 1 : 0,
       /* mode Bertahan Malam: tugas pekerja, diperintah langsung, tugas pasukan, boss, jurus besar */ kini.mlm
         ? [u.pr || 0, u.pin || 0, u.tg || 0, u.bos || 0, u.jb || 0, u.ps || 0]

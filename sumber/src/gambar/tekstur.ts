@@ -79,6 +79,39 @@ export const bertekstur = (m: any) => {
   };
   return m;
 };
+/* tanah untuk kualitas paling ringan: satu tekstur saja, warnanya dicampur langsung dari bobotnya */
+export const materialTanahHemat = (warna: { rumput; lebat; tanah; pasir }) => {
+  const m: any = new T.MeshLambertMaterial({ vertexColors: true });
+  if (!ADA) return m;
+  m.onBeforeCompile = s => {
+    s.uniforms.tkTanah = { value: tkTanah };
+    for (const k in warna) s.uniforms['w_' + k] = { value: warna[k] };
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec3 bobot;\nvarying vec3 vWarna;\nvarying vec2 vTanah;\nuniform vec3 w_rumput, w_lebat, w_tanah, w_pasir;'
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vTanah = position.xz * 0.125;
+vWarna = mix( w_rumput, w_lebat, smoothstep( 0.36, 0.64, bobot.x ) );
+vWarna = mix( vWarna, w_tanah, smoothstep( 0.35, 0.65, bobot.y ) );
+vWarna = mix( vWarna, w_pasir, smoothstep( 0.35, 0.65, bobot.z ) );
+vWarna *= mix( vec3( 0.7, 0.68, 0.7 ), vec3( 1.0 ), smoothstep( -0.36, -0.1, position.y ) ) * 2.0;`
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nprecision mediump sampler2DArray;\nuniform sampler2DArray tkTanah;\nvarying vec3 vWarna;\nvarying vec2 vTanah;'
+      )
+      .replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\ndiffuseColor.rgb *= texture( tkTanah, vec3( vTanah, 0.0 ) ).rgb * vWarna;'
+      );
+  };
+  return m;
+};
 /* material tanah: rumput, rumput lebat, tanah, dan pasir dicampur menurut bobot tiap titik. Tepinya mengikuti helai rumput dan kerikil di teksturnya, jadi tidak lurus */
 export const materialTanah = (warna: { rumput; lebat; tanah; pasir }) => {
   const m: any = new T.MeshLambertMaterial({ vertexColors: true });
