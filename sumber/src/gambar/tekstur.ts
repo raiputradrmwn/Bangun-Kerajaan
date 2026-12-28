@@ -1,7 +1,7 @@
 /* Tekstur dan cara menempelkannya. Gambarnya ada di src/tekstur, dilukis oleh alat/lukis.mjs, dan boleh diganti gambar lain yang ukurannya sama.
    Nilai tengah (abu-abu 128) = netral: warna model dikali tekstur, lalu dikali dua. Jadi warna kerajaan tetap bekerja seperti biasa. */
 import * as T from 'three';
-import { R } from './render';
+import { HEMAT, R } from './render';
 
 const FILE = import.meta.glob('../tekstur/*.webp', { eager: true, import: 'default', query: '?inline' }) as Record<string, string>;
 /* urutan lapisan di dalam larik tekstur */
@@ -50,7 +50,7 @@ const muat = async (nama: string[], n: number) => {
   t.magFilter = T.LinearFilter;
   t.minFilter = T.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy());
+  t.anisotropy = Math.min(HEMAT ? 1 : 4, R.capabilities.getMaxAnisotropy());
   t.needsUpdate = true;
   return t;
 };

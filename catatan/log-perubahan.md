@@ -374,6 +374,19 @@ Peluang menang pemain tiruan gaya "biasa", 12 kerajaan, 10 malam:
 | Normal | 6 dari 6 | 5 dari 8, yang kalah jatuh di malam ke-9 dan ke-10 | 0 | 0,18 |
 | Sulit | 6 dari 6 | 0 dari 8, jatuh di malam ke-8 sampai ke-10 | 0,35 | 0,25 |
 
+## 34. Lebih ringan di laptop dan HP yang kartu grafisnya lemah
+
+Laporan: teman-teman dapat 18 gambar per detik di kualitas Ringan, padahal hitungan permainannya cuma 0,8 milidetik. Yang berat adalah menggambarnya, terutama pohon.
+
+- Pohon, batu, dan semak punya bentuk sederhana dan bentuk paling sederhana. Mulai jarak berapa dipakai ada di `BATAS` (`potongan.ts`), untuk tiap tingkat kualitas.
+- Pasukan yang terlihat kecil memakai bentuk ringkas yang dibuat otomatis (`ringkas` di `bentuk.ts`).
+- Ada tingkat kualitas kelima. Pilihan Ringan sekarang ikut turun sendiri kalau masih berat. Pilihan Bagus tetap tidak pernah diubah.
+- Penurunan otomatis menghitung jeda panjang apa adanya, turun lebih jauh kalau sangat berat, dan diingat satu hari di perangkat itu.
+- Di perangkat yang mulai dari kualitas ringan, penghalus tepi dimatikan sejak awal.
+- Angka kelancaran menampilkan nama kartu grafis. Kalau browser tidak memakai kartu grafis, pemain diberi tahu cara memperbaikinya.
+
+Segitiga per gambar di kota malam ke-4, kualitas Ringan: jarak 30 dari 591 ribu jadi 224 ribu, jarak 60 dari 851 jadi 174, jarak 115 dari 1.294 jadi 258, jarak 170 dari 724 jadi 347.
+
 ## Yang sudah dites
 - Save dari versi zip dan dari tahap 4: isinya sama, dari posisi pasukan sampai isi tas
 - Tiga permainan 30 menit dengan 6 kerajaan, diperiksa tiap 2 detik: tidak ada pasukan yang tersangkut, kas minus, atau error

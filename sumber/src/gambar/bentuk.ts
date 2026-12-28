@@ -280,6 +280,69 @@ const mk = (parts, pudar = 0) => {
   o.setAttribute('bahan', new T.BufferAttribute(b1, 3));
   return o;
 };
+/* bentuk ringkas untuk model yang terlihat kecil di layar: titik yang berdekatan (dalam satu kotak selebar s) disatukan, lalu segitiga yang jadi tak berluas atau kembar dibuang.
+   Dihitung sekali per model, saat pertama kali dibutuhkan */
+const RINGKAS = new WeakMap<any, any>();
+const ringkas = (g, s = 0.13) => {
+  let o = RINGKAS.get(g);
+  if (o) return o;
+  RINGKAS.set(g, (o = g));
+  if (!g.index || g.index.count < 180) return o;
+  const P = g.attributes.position,
+    n = P.count,
+    kotak = new Map<string, number>(),
+    ke = new Int32Array(n),
+    J: number[][] = [];
+  for (let i = 0; i < n; i++) {
+    const a = [P.getX(i), P.getY(i), P.getZ(i)],
+      k = a.map(v => Math.round(v / s)).join();
+    let q = kotak.get(k);
+    if (q == null) {
+      kotak.set(k, (q = J.length));
+      J.push([0, 0, 0, 0]);
+    }
+    ke[i] = q;
+    const j = J[q];
+    for (let e = 0; e < 3; e++) j[e] += a[e];
+    j[3]++;
+  }
+  const x: number[] = [],
+    ada = new Set<string>(),
+    I = g.index.array;
+  for (let i = 0; i < I.length; i += 3) {
+    const [a, b, c] = [ke[I[i]], ke[I[i + 1]], ke[I[i + 2]]];
+    if (a === b || b === c || a === c) continue;
+    const k = [a, b, c].sort((p, q) => p - q).join();
+    if (ada.has(k)) continue;
+    ada.add(k);
+    x.push(I[i], I[i + 1], I[i + 2]);
+  }
+  /* hanya titik yang masih dipakai yang disimpan, supaya kartu grafis tidak ikut menghitung sisanya */
+  const baru = new Map<number, number>(),
+    pakai: number[] = [],
+    ix = x.map(v => {
+      let q = baru.get(v);
+      if (q == null) {
+        baru.set(v, (q = pakai.length));
+        pakai.push(v);
+      }
+      return q;
+    });
+  o = new T.BufferGeometry();
+  o.setIndex(ix);
+  for (const k in g.attributes) {
+    const A = g.attributes[k],
+      w = A.itemSize,
+      d = new Float32Array(pakai.length * w);
+    pakai.forEach((v, i) => {
+      const j = J[ke[v]];
+      for (let e = 0; e < w; e++) d[i * w + e] = k === 'position' ? j[e] / j[3] : A.array[v * w + e];
+    });
+    o.setAttribute(k, new T.BufferAttribute(d, w));
+  }
+  RINGKAS.set(g, o);
+  return o;
+};
 const bx = (w, h, d) => new T.BoxGeometry(w, h, d).translate(0, h / 2, 0),
   cy = (a, b, h, n = 7) => new T.CylinderGeometry(a, b, h, n).translate(0, h / 2, 0),
   cone = (r, h, n = 7) => new T.ConeGeometry(r, h, n).translate(0, h / 2, 0),
@@ -693,4 +756,28 @@ const tumpul = (w, h, d) => {
   return g;
 };
 
-export { PI, Q, atap, bidang, bx, c, col, cone, corners, cy, fin, gable, gumpal, ico, kerucut, limas, mk, panji, rnd, rok, taruh, tumpul };
+export {
+  PI,
+  Q,
+  atap,
+  bidang,
+  bx,
+  c,
+  col,
+  cone,
+  corners,
+  cy,
+  fin,
+  gable,
+  gumpal,
+  ico,
+  kerucut,
+  limas,
+  mk,
+  panji,
+  ringkas,
+  rnd,
+  rok,
+  taruh,
+  tumpul
+};

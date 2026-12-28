@@ -4,6 +4,7 @@ import * as T from 'three';
 import { MAT, MATI } from './model';
 import { cam, scene } from './adegan';
 import { lihat } from './potongan';
+import { ringkas } from './bentuk';
 
 const barisan = new Set<any>(),
   kelompok = new Map<any, any>(),
@@ -36,14 +37,15 @@ const kumpul = o => {
   if (!o.visible) return;
   if (o.isMesh) {
     const cermin = o.scale.x < 0,
-      semua = cermin ? kelompokCermin : kelompok;
-    let l = semua.get(o.geometry);
-    if (!l) semua.set(o.geometry, (l = new Map()));
+      semua = cermin ? kelompokCermin : kelompok,
+      g = lihat.ringkas ? ringkas(o.geometry) : o.geometry;
+    let l = semua.get(g);
+    if (!l) semua.set(g, (l = new Map()));
     let k = l.get(o.material);
-    if (!k) l.set(o.material, (k = { n: 0, muat: 16, o: wadah(o.geometry, o.material, 16, cermin) }));
+    if (!k) l.set(o.material, (k = { n: 0, muat: 16, o: wadah(g, o.material, 16, cermin) }));
     if (k.n === k.muat) {
       const lama = k.o;
-      k.o = wadah(o.geometry, o.material, (k.muat *= 2), cermin);
+      k.o = wadah(g, o.material, (k.muat *= 2), cermin);
       k.o.instanceMatrix.array.set(lama.instanceMatrix.array);
       scene.remove(lama);
       lama.dispose();

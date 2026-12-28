@@ -38,12 +38,31 @@ export const shell = (g, k, s = CH) => {
   return o;
 };
 /* o memakai geometri g hanya saat bayangannya digambar. Daftar gambarnya sudah disusun sebelum itu, jadi yang terlihat di layar tetap bentuk aslinya */
-/* lihat.jauh = kamera di atas 120 petak: pohon memakai bentuk o.sederhana tanpa bayangan (tanah di bawahnya memang sudah gelap), dan tanaman kecil tidak digambar. Kembali lagi di bawah 116, supaya tidak bolak-balik di batasnya */
-export const lihat = { jauh: false, ganti: [] as ((v: boolean) => void)[] };
+/* lihat.jauh = kamera di atas 120 petak: pohon tidak berbayangan (tanah di bawahnya memang sudah gelap), dan tanaman kecil tidak digambar.
+   lihat.bentuk = bentuk pohon dan batu yang dipakai, urutannya sama dengan o.bentuk2 (0 asli, 1 sederhana, 2 paling sederhana). lihat.ringkas = pasukan memakai bentuk ringkas.
+   BATAS = mulai jarak berapa bentuk 1, bentuk 2, dan pasukan ringkas dipakai, untuk tiap tingkat kualitas di mutu.ts. Kembali lagi 4 petak lebih dekat, supaya tidak bolak-balik di batasnya */
+const BATAS = [
+  [90, 999, 100],
+  [70, 150, 75],
+  [0, 48, 40],
+  [0, 30, 0],
+  [0, 0, 0]
+];
+export const lihat = { jauh: false, bentuk: 0, ringkas: false, ganti: [] as ((v: boolean) => void)[] };
+let mutu = 0;
+export const aturMutu = l => {
+  mutu = l;
+  aturJauh();
+};
 export const aturJauh = () => {
-  const v = eye.d > (lihat.jauh ? 116 : 120);
-  if (v === lihat.jauh) return;
+  const lewat = (b, ya) => eye.d >= (ya && b ? b - 4 : b),
+    [b1, b2, b3] = BATAS[mutu],
+    v = lewat(120, lihat.jauh),
+    b = lewat(b2, lihat.bentuk > 1) ? 2 : lewat(b1, lihat.bentuk > 0) ? 1 : 0;
+  lihat.ringkas = lewat(b3, lihat.ringkas);
+  if (v === lihat.jauh && b === lihat.bentuk) return;
   lihat.jauh = v;
+  lihat.bentuk = b;
   for (const f of lihat.ganti) f(v);
   pakai = null;
 };
@@ -82,8 +101,8 @@ export const pilihDekat = (G: any) => {
     return F.intersectsSphere(bola);
   });
   for (const o of G.children)
-    if (o.sederhana) {
-      o.geometry = lihat.jauh ? o.sederhana : o.asli;
+    if (o.bentuk2) {
+      o.geometry = o.bentuk2[lihat.bentuk];
       o.castShadow = !lihat.jauh;
     }
   berbayang = lihat.jauh ? [] : G.children.filter(o => o.bayang);

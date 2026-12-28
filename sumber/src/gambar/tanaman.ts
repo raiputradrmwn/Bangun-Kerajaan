@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { kini } from '../inti/kini';
 import { hash, hgt, noise, rng } from '../peta/peta';
+import { HEMAT } from './alam';
 import { GEO } from './model';
 import { CH, inst, lihat, parts, shell } from './potongan';
 
@@ -83,6 +84,10 @@ export const tanam = (w, G, P: Float32Array, B: Float32Array, W: number, A: numb
     const sisi = CH * (['rock', 'semak', 'ilalang'].includes(k) ? 3 : 1.5);
     for (const [q, l] of parts(L[k], sisi)) {
       const m = inst(shell(GEO[k], q, sisi), l.length, k === 'rock', G);
+      if (HEMAT[k]) {
+        const h = shell(HEMAT[k], q, sisi);
+        m.bentuk2 = [m.geometry, h, h];
+      }
       m.kecil = KECIL.includes(k);
       m.peta = G;
       kecil.push(m);
@@ -103,11 +108,15 @@ export const tanam = (w, G, P: Float32Array, B: Float32Array, W: number, A: numb
 };
 /* tanaman di bawah bangunan dan tambang disembunyikan, lalu muncul lagi kalau bangunannya hilang */
 let jeda = 0,
+  giliran = 0,
   daftar: any[] = [];
 export const rapikanTanaman = dt => {
   if ((jeda -= dt) > 0) return;
-  jeda = 0.25;
-  for (const e of daftar) {
+  jeda = 0.03;
+  /* sepersepuluh daftar tiap kali, supaya tidak menumpuk di satu gambar */
+  const n = Math.ceil(daftar.length / 10);
+  for (let q = 0; q < n; q++) {
+    const e = daftar[(giliran = (giliran + 1) % daftar.length)];
     const o = kini.occ[e.n],
       t = !!o && o.k !== 'tree';
     if (t === e.tutup) continue;

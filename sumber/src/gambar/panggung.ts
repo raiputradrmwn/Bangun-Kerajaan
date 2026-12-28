@@ -8,7 +8,7 @@ import { materialTanah } from './tekstur';
 import { TANAH } from './warna';
 import { deep, scene } from './adegan';
 import { CH, bayangan, inst, parts, shell } from './potongan';
-import { BAYANG, JAUH } from './alam';
+import { BAYANG, HEMAT, JAUH } from './alam';
 import { buatLaut } from './laut';
 import { buangTanaman, pakaiTanaman, tanam } from './tanaman';
 
@@ -127,8 +127,7 @@ const stage = w => {
             if (!m) return null;
             const o = inst(shell(g, k), m, true, G);
             bayangan(o, shell([BAYANG.pine, BAYANG.oak][i], k));
-            o.asli = o.geometry;
-            o.sederhana = shell([JAUH.pine, JAUH.oak][i], k);
+            o.bentuk2 = [o.geometry, shell([JAUH.pine, JAUH.oak][i], k), shell([HEMAT.pine, HEMAT.oak][i], k)];
             return o;
           }),
           s: inst(shell(GEO.stump, k), l.length, true, G)
@@ -163,7 +162,7 @@ const buang = g => {
     }
     o.dispose();
     /* titik dan warnanya dipakai bersama semua potongan, jadi dilepas dulu dari cangkangnya. Yang dibuang hanya cangkangnya */
-    for (const s of new Set<any>([o.geometry, o.asli, o.bayang, o.sederhana]))
+    for (const s of new Set<any>([o.geometry, o.bayang, ...(o.bentuk2 || [])]))
       if (s) {
         s.index = null;
         s.attributes = {};

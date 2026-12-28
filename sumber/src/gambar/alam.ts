@@ -203,4 +203,36 @@ const JAUH = {
   )
 };
 
-export { ALAM, BAYANG, JAUH };
+/* paling sederhana, untuk laptop dan HP yang kartu grafisnya lemah: sekitar sepersepuluh segitiga aslinya, tingginya dan warnanya sama */
+const kerucut = (r, h, n) => new T.ConeGeometry(r, h, n, 1, true).translate(0, h / 2, 0),
+  /* halus = sisi-sisinya menyatu, supaya tajuknya tidak terlihat seperti kristal */ lembut = (g: any) => ((g.halus = -1), g),
+  bulat = r => lembut(new T.IcosahedronGeometry(r, 0));
+const HEMAT = {
+  pine: mk(
+    [
+      [kerucut(0.76, 1.5, 6), POHON.cemara[0], [0, 0.38, 0], nol, satu, 'jarum'],
+      [kerucut(0.5, 1.4, 5), POHON.cemara[1], [0, 1.22, 0], nol, satu, 'jarum']
+    ],
+    0.55
+  ),
+  oak: mk(
+    [
+      [bulat(0.86), POHON.rindang[0], [0, 1.08, 0], [0, 0.4, 0], [1, 0.62, 1], 'daun'],
+      [lembut(new T.OctahedronGeometry(0.7)), POHON.rindang[1], [0, 1.5, 0], [0, 0.9, 0], [1, 0.86, 1], 'daun']
+    ],
+    0.55
+  ),
+  rock: mk([
+    [gumpal(0.3, 0.2, 2, 0, 0.8), '#a39c8f', [0, 0.05, 0], [0.4, 0.2, 0], [1.2, 0.8, 1], 'batuan'],
+    [gumpal(0.17, 0.2, 7, 0, 0.8), '#938b80', [0.32, 0.03, 0.1], nol, [1, 0.8, 1], 'batuan']
+  ]),
+  semak: mk(
+    [
+      [bulat(0.36), '#63964a', [0, 0.18, 0], [0, 0.3, 0], [1, 0.7, 1], 'daun'],
+      [lembut(new T.OctahedronGeometry(0.27)), '#75a654', [0.24, 0.15, 0.2], nol, [1, 0.8, 1], 'daun']
+    ],
+    0.4
+  )
+};
+
+export { ALAM, BAYANG, HEMAT, JAUH };

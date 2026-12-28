@@ -96,10 +96,12 @@ kini.lt = 0;
 let acc = 0;
 const frame = t => {
   requestAnimationFrame(frame);
-  const real = Math.min(1, (t - kini.lt) / 1000 || 0),
+  /* nyata = lama gambar yang sebenarnya, untuk menilai kelancaran */
+  const nyata = Math.max(0, (t - kini.lt) / 1000 || 0),
+    real = Math.min(1, nyata),
     dt = Math.min(0.1, real);
   kini.lt = t;
-  sim(Math.max(0, real), JATAH);
+  sim(real, JATAH);
   aim(dt);
   if (kini.demo) demoCam();
   aturJauh();
@@ -110,7 +112,7 @@ const frame = t => {
   R.render(scene, cam);
   overlay(real);
   unmix();
-  watchG(real);
+  watchG(nyata);
   if ((acc += dt) > 0.12) {
     acc = 0;
     stepMus();
